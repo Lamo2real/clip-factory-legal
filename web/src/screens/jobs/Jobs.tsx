@@ -240,6 +240,7 @@ export function Jobs() {
                   <button
                     type="button"
                     className={`icon-btn job-item__delete${lift(arriving, i)}`}
+                    data-press=""
                     aria-label={`Delete job: ${jobTitle(j)}`}
                     data-tip="Delete job"
                     onClick={() => setAsking([j])}
@@ -306,6 +307,7 @@ function PickRow({ job, on, onToggle }: { job: Job; on: boolean; onToggle: () =>
       aria-checked={on}
       aria-label={jobTitle(job)}
       className={`job-row job-row--pick glass tap${on ? " is-on" : ""}`}
+      data-press=""
       onClick={onToggle}
     >
       <RowParts job={job} />
@@ -324,6 +326,7 @@ function JobRow({ job, arriving = false, extra = "", done = null }: { job: Job; 
   return (
     <A
       href={`/jobs/${job.jobId}`}
+      data-press=""
       className={`job-row glass${lift(arriving)}${extra}${done ? " done-sweep" : ""}`}
       data-help={job.status === "failed" ? "failed-job" : undefined}
     >

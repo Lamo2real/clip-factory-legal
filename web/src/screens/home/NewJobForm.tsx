@@ -38,11 +38,15 @@ import { anyAttachable, attachmentsPayload, dragHasVideo, failedChips, failedLin
 import { NotesAttach, useAttachments } from "./NotesAttach.tsx";
 import { SplitScreenPick } from "./SplitScreenPick.tsx";
 import { SPLIT_OFF, splitMissing, splitPayload, type SplitState } from "../../lib/splitScreen.ts";
+import { PressLabel, sendOff, sendTarget, usePressState } from "../../lib/press.tsx";
+import { calmNow } from "../../lib/drawIn.tsx";
 import { CAMPAIGN_ID_RE, JOB_ID_RE } from "../../lib/ids.ts";
 
 const MAX_UPLOAD = 5 * 1024 ** 3;
 /** Paste and Clear take turns in one spot: a tap this soon after they swapped is the second half of a double tap. */
 const SWAP_MS = 400;
+/** After Make clips says yes, Home holds this long so the tick shows and the cards leave for Jobs, then opens the job. */
+const SENT_HOLD_MS = 520;
 /** The notes box's hint: a phone gets the short one, so it fits on one line. */
 export const NOTES_PLACEHOLDER = "Campaign tags like #gta6, names to mention, moments to skip";
 export const NOTES_PLACEHOLDER_PHONE = "Tags, names, moments to skip";
@@ -210,8 +214,14 @@ function JobForm() {
   const pasteAct = useAction("paste");
   const clearAct = useAction("clear");
   const uploadAct = useAction("upload");
+  // Make clips' own states: the words turn to "Starting…", then a drawn tick and "On its way" once the job exists.
+  const press = usePressState();
+  // The job exists and Home is about to open it: nothing left unsent, and no second job from another tap.
+  const [started, setStarted] = useState(false);
+  // A link that arrived whole (Paste, a drop, a campaign's video): it settles into the box with one highlight.
+  const [landed, setLanded] = useState(0);
   // A pasted link that is not sent yet, or an upload in progress: Ask Clip Factory asks before leaving (§19.8).
-  useUnsaved(() => (mode === "link" && link.trim().length > 0 && !busy) || progress !== null);
+  useUnsaved(() => (mode === "link" && link.trim().length > 0 && !busy && !started) || progress !== null);
   // The file is going up (once it is all up, the job starts even if the owner leaves).
   const uploading = progress !== null && progress < 1;
   // The file can't change while it goes up (or while the job it is for starts).
@@ -463,6 +473,17 @@ function JobForm() {
     form.current?.requestSubmit();
   }, [resendNow, busy, ready]);
 
+  useEffect(() => {
+    if (!landed || calmNow()) return;
+    linkInput.current?.animate?.(
+      [
+        { opacity: 0, transform: "translateY(6px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 240, easing: "cubic-bezier(.2,.7,.2,1)" },
+    );
+  }, [landed]);
+
   async function pasteFromClipboard() {
     try {
       const text = await navigator.clipboard.readText();
@@ -472,6 +493,7 @@ function JobForm() {
         return;
       }
       takeLink(text);
+      setLanded((n) => n + 1);
       swappedAt.current = performance.now();
       setTouched(true);
     } catch {
@@ -632,6 +654,7 @@ function JobForm() {
     if (d.kind === "link") {
       setMode("link");
       takeLink(d.url);
+      setLanded((n) => n + 1);
       setTouched(true);
       pasteAct.play();
       const c = checkLink(extractLink(d.url));
@@ -683,6 +706,8 @@ function JobForm() {
     setBusy(true);
     // The upload's own win already played its sound for this tap: the start then only bursts.
     let cheered = false;
+    // Set once the job exists and Home holds for the tick: the form stays shut until the job's page opens.
+    let holding = false;
     try {
       let source: NewJobSource;
       if (mode === "link" && check.state === "ok") {
@@ -723,7 +748,7 @@ function JobForm() {
       const macFirst = source.type === "link" && check.state === "ok" && check.platform === "youtube" && canMacFetch();
       // The count and notes on screen now: they may have changed while the file went up.
       const now = latest.current;
-      const job = await api().createJob({
+      const job = await press.run(() => api().createJob({
         source,
         clipTarget: now.target,
         ...(now.notes.trim() ? { notes: now.notes.trim() } : {}),
@@ -734,7 +759,7 @@ function JobForm() {
         // A campaign the API listed (§38.5), with the soft stops he accepted.
         ...(forCampaign ? { campaignId: forCampaign, ...(campaign?.anyway.length ? { campaignAnyway: campaign.anyway } : {}) } : {}),
         ...(now.split && !forCampaign ? { splitScreen: now.split } : {}),
-      });
+      }));
       // This computer stops getting that job's video now and removes its copy (the job's stop says so too, a moment later).
       // Only when the server really stopped that job: its replace is best effort, and a job still waiting keeps its download.
       if (source.type === "upload" && start.from) void stopMacCopy(start.from, job.jobId);
@@ -748,8 +773,21 @@ function JobForm() {
       // burst (on its own layer over the page) plays on over it.
       if (mounted.current) celebrate(actions.current?.querySelector("button[type=submit]") ?? actions.current, { size: "medium", tap: !cheered, marks: false });
       void refresh().catch(() => undefined);
+      // Small cards leave the button for Jobs: that is where the work is now.
+      if (mounted.current) sendOff(actions.current?.querySelector("button[type=submit]"), sendTarget("jobs"));
       // Never held by this form's own "Leave and stop the upload?" (the file is all up by now).
-      if (mounted.current && location.pathname === "/") navigate(`/jobs/${job.jobId}`, { force: true });
+      const open = () => {
+        starting.current = false;
+        if (!mounted.current) return;
+        setStarted(false);
+        if (location.pathname === "/") navigate(`/jobs/${job.jobId}`, { force: true });
+      };
+      if (calmNow()) open();
+      else {
+        holding = true;
+        setStarted(true);
+        setTimeout(open, SENT_HOLD_MS);
+      }
     } catch (err) {
       // The server lost the file ("We could not find your upload. Upload the video again."): the next Make clips sends
       // the file again instead of the same dead key.
@@ -776,11 +814,15 @@ function JobForm() {
       setProgress(null);
       setWaitingFiles(false);
       abort.current = null;
-      starting.current = false;
+      if (!holding) starting.current = false;
     }
   }
 
   const platform = check.state === "ok" ? check.platform : check.state === "error" ? check.platform : undefined;
+  const goLabel = isCampaignLink && crOn ? "Add campaign" : homeWords && !crError ? homeWords.short : campaignWay ? "Make campaign clips" : "Make clips";
+  // Busy from the tap (a file may be going up first); the tick only once the job really exists.
+  const goState = busy && press.state === "idle" ? "busy" : press.state;
+  const goBusy = isCampaignLink ? "Adding…" : uploading ? "Uploading…" : "Starting…";
 
   return (
     <form
@@ -839,6 +881,7 @@ function JobForm() {
             YouTube, Twitch or Kick link
           </label>
           <div className={`linkbox${check.state === "ok" ? " is-ok" : ""}${showLinkError ? " is-bad" : ""}`} data-help-dodge="">
+            {landed ? <span key={landed} className="linkbox__landed" aria-hidden="true" /> : null}
             <span className={`linkbox__mark${platform ? ` is-${platform}` : ""}`} aria-hidden="true">
               {platform ? <PlatformMark platform={platform} size={22} /> : <Icon name="link" />}
             </span>
@@ -853,6 +896,9 @@ function JobForm() {
               placeholder="https://www.youtube.com/watch?v=…"
               value={link}
               onChange={(e) => takeLink(e.target.value)}
+              onPaste={(e) => {
+                if (e.clipboardData.getData("text").trim()) setLanded((n) => n + 1);
+              }}
               onBlur={() => setTouched(true)}
               aria-invalid={showLinkError || undefined}
               aria-describedby={`${id}-status`}
@@ -861,6 +907,7 @@ function JobForm() {
               <button
                 type="button"
                 className="icon-btn linkbox__clear"
+                data-press=""
                 aria-label="Clear link"
                 data-act="clear"
                 onClick={() => {
@@ -878,6 +925,7 @@ function JobForm() {
               <button
                 type="button"
                 className="linkbox__paste"
+                data-press=""
                 data-help="paste-link"
                 data-act="paste"
                 onClick={() => {
@@ -939,6 +987,7 @@ function JobForm() {
           </span>
           <label
             ref={dropzone}
+            data-press=""
             className={`dropzone${file ? " has-file" : ""}${fileError ? " is-bad" : ""}${fileLocked ? " is-locked" : ""}${uploaded && file ? " is-up" : ""}`}
             onClick={(e) => {
               if (!fileLocked) return;
@@ -978,6 +1027,13 @@ function JobForm() {
                 </>
               )}
             </span>
+            {/* Drawn as a button; the whole box is the file picker's label, so a tap on it picks. */}
+            {!file ? (
+              <span className="dropzone__pill" aria-hidden="true">
+                <Icon name="upload" size={18} />
+                Choose a file
+              </span>
+            ) : null}
           </label>
           <p className={`field__status${fileError ? " is-bad" : ""}`} id={`${id}-fs`} aria-live="polite">
             {fileError ? (
@@ -1011,7 +1067,7 @@ function JobForm() {
       {campaignWay && campaign && forCampaign && !isCampaignLink ? (
         <div className="cr-way__below">
           <CampaignRuleLines campaign={campaign} />
-          <CampaignVideos campaign={campaign} onPick={(url) => (setMode("link"), takeLink(url), setTouched(true))} />
+          <CampaignVideos campaign={campaign} onPick={(url) => (setMode("link"), takeLink(url), setLanded((n) => n + 1), setTouched(true))} />
         </div>
       ) : null}
 
@@ -1069,6 +1125,7 @@ function JobForm() {
           icon={isCampaignLink && crOn ? "plus" : "scissors"}
           act={send}
           data-help="make-clips"
+          className="newjob__go"
           disabled={!ready}
           loading={busy}
           onClickCapture={() => {
@@ -1078,7 +1135,9 @@ function JobForm() {
             }
           }}
         >
-          {isCampaignLink && crOn ? "Add campaign" : homeWords && !crError ? homeWords.short : campaignWay ? "Make campaign clips" : "Make clips"}
+          <PressLabel state={goState} busy={goBusy} done="On its way">
+            {goLabel}
+          </PressLabel>
         </Button>
         {splitLine && !busy ? (
           <p className="field__status" aria-live="polite" data-split-missing="">
@@ -1232,7 +1291,7 @@ function CampaignVideos({ campaign, onPick }: { campaign: Campaign; onPick: (url
         <div className="cr-chips" role="group" aria-label="Videos from the campaign">
           <span className="field__label">Videos from the campaign</span>
           {videos.map((v) => (
-            <button key={v.url} type="button" className="check-chip" onClick={() => onPick(v.url)}>
+            <button key={v.url} type="button" className="check-chip" data-press="" onClick={() => onPick(v.url)}>
               <Icon name="play" size={16} />
               <span className="user-text">{v.note ?? v.url}</span>
             </button>
