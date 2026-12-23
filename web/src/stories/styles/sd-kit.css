@@ -1297,3 +1297,225 @@
     radial-gradient(circle, var(--st-base) 4px, transparent 5px) 0 calc(100% - 4px) / 16px 14px repeat-x,
     linear-gradient(160deg, var(--st-action-top), var(--st-accent));
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the studio kit ---------- */
+
+.stories-app .st-s-head__title {
+  font-weight: var(--st-weight-display);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.stories-app .st-s-head__lede {
+  color: var(--st-text-muted);
+}
+.stories-app :is(.st-s-panel__title, .st-s-empty__title) {
+  font-weight: 500;
+}
+.stories-app .st-s-group__title {
+  color: var(--st-text-strong);
+  font-weight: 600;
+}
+.stories-app .st-s-back {
+  border-radius: var(--st-r-round);
+}
+
+/* Buttons keep the shell's pills. */
+.stories-app :is(.st-studio, .st-s-sheet) .st-btn {
+  border-radius: var(--st-r-round);
+  font-weight: var(--st-weight-ui);
+}
+.stories-app :is(.st-studio, .st-s-sheet) .st-s-quiet {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app :is(.st-studio, .st-s-sheet) .st-s-quiet:hover {
+  background: var(--st-hover-light);
+}
+.stories-app :is(.st-studio, .st-s-sheet) .st-s-danger {
+  color: #fff;
+  background: var(--st-coral);
+}
+.stories-app :is(.st-studio, .st-s-sheet) .st-s-danger:hover {
+  background: #9d1f17;
+}
+.stories-app :is(.st-studio, .st-s-sheet) .st-btn[aria-disabled="true"] {
+  color: var(--st-text-muted);
+  background: #e9ebf1;
+}
+.stories-app :is(.st-studio, .st-s-sheet) .st-btn--main[aria-disabled="true"] {
+  color: #fff;
+  background: #8b8e92;
+}
+.stories-app .st-btn[aria-pressed="true"] {
+  box-shadow: none;
+}
+
+/* Fields: white, or a faint grey inside a card, a blue ring when typing. */
+.stories-app .st-s-input {
+  min-height: 46px;
+  padding: var(--s2) var(--s10);
+  border-radius: var(--st-r-round);
+  box-shadow: 0 1px 2px rgb(40 50 90 / 0.08);
+}
+.stories-app .st-s-input:focus-visible {
+  box-shadow: 0 0 0 3px rgb(43 85 214 / 0.35);
+}
+.stories-app .st-s-input--area {
+  padding: var(--s5) var(--s9);
+  border-radius: var(--st-r-control);
+}
+.stories-app .st-s-input::selection {
+  color: var(--st-text-strong);
+  background: var(--st-cream-hover);
+}
+.stories-app .st-s-group {
+  padding: var(--s4) 0;
+}
+
+/* Pick-one pills: white, the chosen one pale blue. */
+.stories-app .st-s-pick__opt {
+  border-radius: var(--st-r-round);
+  font-weight: 500;
+}
+.stories-app .st-s-pick > .glide {
+  border-radius: var(--st-r-round);
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-s-pick__opt.is-on {
+  color: var(--st-text-strong);
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-s-pick.has-glide > .st-s-pick__opt.is-on {
+  background: transparent;
+}
+.stories-app .st-s-pick--big,
+.stories-app .st-s-pick--big > .glide,
+.stories-app .st-s-pick--big .st-s-pick__opt {
+  border-radius: var(--st-r-control);
+}
+.stories-app .st-s-pick--big .st-s-pick__opt.is-on {
+  background: var(--st-cream-hover);
+}
+.stories-app .st-s-pick.st-s-pick--big.has-glide > .st-s-pick__opt.is-on {
+  background: transparent;
+}
+.stories-app .st-s-chipbtn {
+  border-radius: var(--st-r-round);
+  font-weight: 500;
+}
+.stories-app .st-s-chipbtn.is-on {
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-s-chipbtn.is-on .st-s-chipbtn__tick {
+  color: #fff;
+}
+
+/* Words and tags. */
+.stories-app .st-s-tag {
+  font-weight: 500;
+}
+.stories-app .st-s-tag--sun {
+  color: var(--st-text-amber);
+  background: var(--st-cream-hover);
+}
+.stories-app .st-s-tag--plain {
+  background: rgb(40 50 90 / 0.06);
+  box-shadow: none;
+}
+.stories-app .st-s-num {
+  color: #fff;
+  background: var(--st-text-strong);
+  box-shadow: none;
+}
+
+/* Meters: 6 px, a grey track, a blue fill. */
+.stories-app .st-s-progress {
+  height: 6px;
+}
+.stories-app .st-s-progress__fill {
+  background: var(--st-accent);
+  box-shadow: none;
+}
+.stories-app .st-s-range::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(var(--st-accent), var(--st-accent)) 0 0 / var(--st-s-at) 100% no-repeat, var(--st-track);
+}
+.stories-app .st-s-range::-moz-range-track {
+  height: 6px;
+}
+.stories-app .st-s-range::-moz-range-progress {
+  height: 6px;
+}
+.stories-app .st-s-range::-webkit-slider-thumb {
+  margin-top: calc(-1 * var(--s3) - 1px);
+  box-shadow: 0 1px 4px rgb(21 22 27 / 0.28);
+}
+.stories-app .st-s-range::-moz-range-thumb {
+  box-shadow: 0 1px 4px rgb(21 22 27 / 0.28);
+}
+.stories-app .st-s-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-s-range:focus-visible::-moz-range-thumb {
+  box-shadow: var(--st-focus-ring);
+}
+
+/* The step track: the steps sit on one soft strip; the working one is a raised white tile with a black number. */
+.stories-app .st-s-track:not(.st-s-track--compact, .st-s-track--slate) .st-s-track__steps {
+  padding: 4px;
+  border-radius: calc(var(--st-r-control) + 4px);
+  background: rgb(40 50 90 / 0.05);
+}
+.stories-app .st-s-track:not(.st-s-track--compact) .st-s-track__step {
+  border-radius: var(--st-r-control);
+  background: transparent;
+  box-shadow: none;
+  font-weight: 500;
+}
+.stories-app .st-s-track__dot {
+  background: rgb(40 50 90 / 0.1);
+}
+.stories-app .st-s-track:not(.st-s-track--compact) .st-s-track__step.is-running {
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-s-track__step.is-running .st-s-track__dot {
+  color: #fff;
+  background: var(--st-text-strong);
+  box-shadow: none;
+}
+.stories-app .st-s-track__step.is-done .st-s-track__dot {
+  color: #fff;
+}
+.stories-app .st-s-track:not(.st-s-track--compact) .st-s-track__step.is-failed {
+  background: rgb(var(--st-coral-rgb) / 0.08);
+}
+
+/* A studio player is dark, and so are its words. */
+.stories-app .st-s-player__empty {
+  color: #f2f3f7;
+}
+/* Play: a white knob with a dark glyph; blue while it plays (sd-production.css). */
+.stories-app .st-s-film__play {
+  color: var(--st-text-strong);
+}
+.stories-app .st-s-film__frame[aria-pressed="true"] .st-s-film__play {
+  color: #fff;
+}
+
+.stories-app .st-s-empty__bulb::before {
+  background: radial-gradient(circle at 40% 35%, #fff, var(--st-cream-hover) 72%);
+}
+.stories-app .st-s-empty__bulb::after {
+  background: #d3d8e4;
+}
+.stories-app .st-s-empty__film {
+  background:
+    radial-gradient(circle, #fff 4px, transparent 5px) 0 4px / 16px 14px repeat-x,
+    radial-gradient(circle, #fff 4px, transparent 5px) 0 calc(100% - 4px) / 16px 14px repeat-x,
+    linear-gradient(160deg, #6f8ce6, var(--st-accent));
+}
