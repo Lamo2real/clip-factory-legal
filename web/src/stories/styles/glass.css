@@ -429,3 +429,70 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the page, the cards, the words ---------- */
+
+/* The still pastel page (Clip Factory's own, light.css): peach at the left, periwinkle at the right, a faint mint low
+   on the left and lilac along the bottom. Settings › Look's warm colours tint these same four glows (stories/look.ts
+   lookProps writes them); over a white veil where an own colour is too strong for grey words. */
+.stories-app::before,
+.st-cover__stage {
+  background:
+    var(--st-status-shade, none) 0 0 / 100% var(--status-shade-h, 0px) no-repeat,
+    linear-gradient(rgb(var(--st-veil-rgb) / var(--st-veil-page)), rgb(var(--st-veil-rgb) / var(--st-veil-page))),
+    radial-gradient(85% 34% at 0% 20%, rgb(var(--st-stage-c2-rgb) / var(--st-stage-a2)), transparent 75%),
+    radial-gradient(80% 34% at 100% 18%, rgb(var(--st-stage-c3-rgb) / var(--st-stage-a3)), transparent 75%),
+    radial-gradient(60% 22% at 20% 82%, rgb(var(--st-stage-c4-rgb) / var(--st-stage-a2)), transparent 70%),
+    radial-gradient(80% 25% at 70% 100%, rgb(var(--st-stage-c5-rgb) / var(--st-stage-a3)), transparent 72%),
+    var(--st-stage-c1);
+}
+.stories-app[data-look="picture"]::before,
+.stories-app[data-look="picture"] .st-cover__stage {
+  background:
+    var(--st-status-shade, none) 0 0 / 100% var(--status-shade-h, 0px) no-repeat,
+    linear-gradient(rgb(var(--st-veil-rgb) / var(--st-veil-page)), rgb(var(--st-veil-rgb) / var(--st-veil-page))),
+    var(--st-picture) center / cover no-repeat,
+    var(--st-base);
+}
+.stories-app[data-look="window"]::before {
+  background: rgb(var(--st-veil-rgb) / var(--st-veil-page));
+}
+
+/* One level: a white card with a hairline and a soft shadow. A card inside it has no box of its own. */
+.stories-app .st-glass,
+.stories-app .st-plate,
+.stories-app .st-cream {
+  text-shadow: none;
+}
+.stories-app .st-glass .st-glass:not(.st-glass--hero, .st-glass--bar, .st-glass--float, .st-glass--control, .st-glass--tinted, :is(.st-glass--bar, .st-glass--float, .st-glass--control, .st-glass--tinted) *) {
+  box-shadow: none;
+}
+.stories-app .st-glass .st-glass:not(.st-glass--hero, .st-glass--bar, .st-glass--float, .st-glass--control, .st-glass--tinted, :is(.st-glass--bar, .st-glass--float, .st-glass--control, .st-glass--tinted) *)::after {
+  opacity: 0;
+}
+/* A tile that asks for the owner carries its tone as a whisper over the white (its words stay ink). */
+.stories-app .st-glass--tinted {
+  background: linear-gradient(rgb(var(--st-tone-rgb, var(--st-accent-rgb)) / 0.05), rgb(var(--st-tone-rgb, var(--st-accent-rgb)) / 0.05)), var(--st-tint-card);
+}
+.stories-app .st-cream {
+  box-shadow: none;
+}
+
+.stories-app .st-display {
+  font-weight: var(--st-weight-display);
+  letter-spacing: -0.02em;
+}
+/* Captions are sentence case in Inter: no capitals, no tracking. */
+.stories-app .st-caps {
+  font-size: var(--st-fs-chip);
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+/* Settings › Look: the little pictures on the light look. */
+.stories-app .st-look__pane {
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: 0 2px 8px rgb(40 50 90 / 0.16);
+}

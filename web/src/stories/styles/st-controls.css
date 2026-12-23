@@ -181,3 +181,82 @@
 .st-cream .st-switch[aria-disabled="true"]:hover .st-toggle__track {
   background-color: var(--st-fill-well-hover);
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): pick one, tabs, switches ---------- */
+
+/* Pick one: a faint track on white, the chosen one a raised white pill that slides to it. */
+.stories-app .st-pick,
+.stories-app:is([data-look="window"], [data-look="picture"]) .st-pick {
+  border-radius: var(--st-r-round);
+  background-color: rgb(40 50 90 / 0.07);
+  box-shadow: none;
+}
+.stories-app .st-pick__opt {
+  border-radius: var(--st-r-round);
+  font-weight: 500;
+}
+.stories-app .st-pick__opt.is-on {
+  color: var(--st-text-strong);
+}
+.stories-app .st-pick__opt:not(.is-on):hover {
+  background-color: rgb(255 255 255 / 0.55);
+}
+.stories-app .has-glide > .st-pick__opt.is-on {
+  background-color: transparent;
+}
+.stories-app .st-pick > .glide--st {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+/* Stacked choices are rows of one card: the chosen one pale blue. */
+.stories-app .st-pick.st-pick--stack {
+  border-radius: var(--st-r-surface);
+  background-color: rgb(255 255 255 / 0.78);
+}
+.stories-app .st-pick--stack > .st-pick__opt,
+.stories-app .st-pick--stack > .glide--st {
+  border-radius: var(--st-r-control);
+}
+.stories-app .st-pick--stack > .glide--st {
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-pick--stack:not(.has-glide) > .st-pick__opt.is-on {
+  background-color: var(--st-cream-hover);
+}
+
+/* Tabs: white pills, the chosen one pale blue. */
+.stories-app .st-tabs__tab {
+  border-radius: var(--st-r-round);
+  font-weight: 500;
+}
+.stories-app .st-tabs__tab.is-on {
+  color: var(--st-text-strong);
+  background-color: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .has-glide > .st-tabs__tab.is-on {
+  background-color: transparent;
+}
+.stories-app .st-tabs > .glide--st {
+  border-radius: var(--st-r-round);
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+
+.stories-app :is(.st-pick__opt, .st-tabs__tab):focus-visible,
+.stories-app .has-glide > :is(.st-pick__opt, .st-tabs__tab).is-on:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+
+.stories-app .st-toggle-row__label {
+  font-weight: 500;
+}
+.stories-app .st-toggle-row__desc {
+  color: var(--st-text-muted);
+}
+.stories-app .st-switch[aria-disabled="true"] .st-toggle__knob {
+  background: #f3f4f8;
+}
