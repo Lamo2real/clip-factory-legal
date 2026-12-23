@@ -294,6 +294,11 @@ before ADR-40. There is no cost cap to configure; what a job is expected to cost
    (log outcome `kb_model_error`) until the model works. The first answer after a deploy that changed the answer
    schema can also fall back once while Bedrock compiles the schema (about 90 s, then cached for 24 hours).
 
+4. **GPT 6.3 Astra for clips (optional, the owner's step).** It is billed through AWS Marketplace and needs one
+   subscription. Signed in as an administrator, open Amazon Bedrock in **Stockholm (eu-north-1)** → **Model catalog**
+   → **GPT 6.3 Astra** → **Open in playground** → send one message, then wait a few minutes. Until then the usual
+   model makes the clips and the job says so.
+
 ### 5. API Gateway logging role (one per account and Region)
 
 The REST API's execution and access logs and the WebSocket API's logs need API Gateway's account-level CloudWatch

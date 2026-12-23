@@ -198,17 +198,19 @@ run "clip_models_are_wired" {
   command = plan
 
   assert {
-    condition     = local.models.clipModels == ["fable-5-2", "fable-5-1", "opus-5-5", "sonnet-5-5", "haiku-5-5"] && local.models.agentModel == "fable-5-1"
-    error_message = "clipModels lists the owner's five choices in display order, and the default stays Fable 5.1."
+    condition     = local.models.clipModels == ["fable-5-2", "fable-5-1", "opus-5-6", "gpt-6-3-astra", "opus-5-5", "sonnet-5-5", "haiku-5-5"] && local.models.agentModel == "fable-5-1"
+    error_message = "clipModels lists the owner's seven choices in display order, and the default stays Fable 5.1."
   }
 
   assert {
     condition = local.clip_model_ids == {
-      "fable-5-2"  = "global.anthropic.claude-fable-5-2"
-      "fable-5-1"  = "global.anthropic.claude-fable-5-1"
-      "opus-5-5"   = "global.anthropic.claude-opus-5-5"
-      "sonnet-5-5" = "global.anthropic.claude-sonnet-5-5"
-      "haiku-5-5"  = "eu.anthropic.claude-haiku-5-5"
+      "fable-5-2"     = "global.anthropic.claude-fable-5-2"
+      "fable-5-1"     = "global.anthropic.claude-fable-5-1"
+      "opus-5-6"      = "global.anthropic.claude-opus-5-6"
+      "gpt-6-3-astra" = "global.openai.gpt-6.3-astra"
+      "opus-5-5"      = "global.anthropic.claude-opus-5-5"
+      "sonnet-5-5"    = "global.anthropic.claude-sonnet-5-5"
+      "haiku-5-5"     = "eu.anthropic.claude-haiku-5-5"
     }
     error_message = "Each clip model goes through its profile: global for Fable, Opus and Sonnet, eu for Haiku."
   }
@@ -217,11 +219,15 @@ run "clip_models_are_wired" {
     condition = toset(local.clip_model_invoke_arns) == toset([
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-fable-5-2",
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-fable-5-1",
+      "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-opus-5-6",
+      "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.openai.gpt-6.3-astra",
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-opus-5-5",
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/global.anthropic.claude-sonnet-5-5",
       "arn:aws:bedrock:eu-north-1:123456789012:inference-profile/eu.anthropic.claude-haiku-5-5",
       "arn:aws:bedrock:*::foundation-model/anthropic.claude-fable-5-2",
       "arn:aws:bedrock:*::foundation-model/anthropic.claude-fable-5-1",
+      "arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-6",
+      "arn:aws:bedrock:*::foundation-model/openai.gpt-6.3-astra",
       "arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-5-5",
       "arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-5-5",
       "arn:aws:bedrock:eu-central-1::foundation-model/anthropic.claude-haiku-5-5",
@@ -230,13 +236,13 @@ run "clip_models_are_wired" {
       "arn:aws:bedrock:eu-south-2::foundation-model/anthropic.claude-haiku-5-5",
       "arn:aws:bedrock:eu-west-1::foundation-model/anthropic.claude-haiku-5-5",
       "arn:aws:bedrock:eu-west-3::foundation-model/anthropic.claude-haiku-5-5",
-    ]) && length(local.clip_model_invoke_arns) == 15
-    error_message = "The agent may call exactly the five clip models' profiles and their foundation models."
+    ]) && length(local.clip_model_invoke_arns) == 19
+    error_message = "The agent may call exactly the seven clip models' profiles and their foundation models."
   }
 
   assert {
-    condition     = length(local.clip_model_profile_arns) == 5 && local.model_id == "global.anthropic.claude-fable-5-1"
-    error_message = "ReadProfile gets the five clip model profiles; CF_MODEL_ID stays the Fable 5.1 default."
+    condition     = length(local.clip_model_profile_arns) == 7 && local.model_id == "global.anthropic.claude-fable-5-1"
+    error_message = "ReadProfile gets the seven clip model profiles; CF_MODEL_ID stays the Fable 5.1 default."
   }
 }
 

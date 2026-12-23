@@ -189,6 +189,11 @@ class Meter:
         calls: int = 1,
     ) -> None:
         key, label = self.prices.resolve(model_id)
+        price = self.prices.tokens_price(key)
+        above = _num(price.get("longAbove")) if price else None
+        # A long prompt is billed whole at its own price (only one answer's count can say how long it was).
+        if above and calls == 1 and _int(input) + _int(cache_read) + _int(cache_write) > above:
+            key, label = f"{key}-long", f"{label}, long prompt"
         row = self.rows.setdefault(key, Row(key, label))
         row.add(Row(key, label, max(0, calls), _int(input), _int(output), _int(cache_read), _int(cache_write)))
         self.used = True

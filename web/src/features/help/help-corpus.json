@@ -1,5 +1,5 @@
 {
-  "version": "13342fea4879",
+  "version": "975c2669a404",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -5212,6 +5212,9 @@
         "Opus",
         "Sonnet",
         "Haiku",
+        "GPT",
+        "Astra",
+        "OpenAI",
         "brain",
         "smart",
         "smarter",

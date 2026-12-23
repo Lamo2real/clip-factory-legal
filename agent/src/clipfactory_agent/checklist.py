@@ -224,14 +224,14 @@ RULES_LABEL = "Follows the campaign's rules (no banned content)"
 RULES_UNCHECKED = "Claude couldn't check the campaign's rules. Check it yourself."
 
 
-def judged_items(review: dict[str, Any], campaign: Campaign | None = None) -> list[Item]:
+def judged_items(review: dict[str, Any], campaign: Campaign | None = None, ai: str = "Claude") -> list[Item]:
     """Claude's checks; a campaign clip adds ``campaign_rules`` (critical). When no review came back
     (``follows_rules`` is None) it is a warning instead: the owner checks it, and the clip is not dropped unseen."""
     extra: list[Item] = []
     if campaign is not None:
         verdict = review.get("follows_rules")
         extra.append(
-            Item("campaign_rules", RULES_LABEL, False, RULES_UNCHECKED)
+            Item("campaign_rules", RULES_LABEL, False, RULES_UNCHECKED.replace("Claude", ai))
             if verdict is None
             else Item(
                 "campaign_rules",

@@ -4,15 +4,20 @@
 notes as an ``<owner_files>`` block in every prompt that already carries the notes. Images and PDFs become Converse
 ``image``/``document`` blocks on two calls (the first Converse moment window that runs and the captions call);
 the Agent SDK run and the per-clip review get the text part only. Other kinds are saved for the owner but ignored
-here. A missing, expired or unreadable file is logged and skipped: it never fails the job."""
+here. A missing, expired or unreadable file is logged and skipped: it never fails the job.
+
+A model whose Converse takes no ``document`` block (GPT 6.3 Astra, ADR-185) gets a PDF as its words and JPEG
+pictures (pdftext.py); the owner's own images come first, and ``note`` says when a PDF was not read in full."""
 
 from __future__ import annotations
 
+import asyncio
 import re
 import zlib
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from . import pdftext
 from .util import log
 
 # These bound what the files can add to a job's model cost (input tokens), whatever the owner attaches.
@@ -50,11 +55,26 @@ class Reader(Protocol):
     async def get_bytes(self, key: str) -> bytes: ...
 
 
+class OwnerFiles(list[dict[str, Any]]):
+    """The file blocks of one run. ``Bedrock.structured`` sets ``refused`` when the model would not take them:
+    "pictures" (the words still went) or "files" (nothing did)."""
+
+    refused: str = ""
+
+
 @dataclass
 class Attachments:
     text: str = ""  # the <owner_files> block, or "" when no text file was read
-    blocks: list[dict[str, Any]] = field(default_factory=list)  # Converse content blocks, lead-in text first
+    blocks: OwnerFiles = field(default_factory=OwnerFiles)  # Converse content blocks, lead-in text first
     keys: list[str] = field(default_factory=list)  # every key the job lists (for the saved-picks hash)
+    note: str = ""  # what the job tells the owner about a PDF the model could not get in full (starts with a space)
+
+    def refused_note(self, model: str) -> str:
+        """What the job tells the owner when the model refused the files (starts with a space), else ""."""
+        if not self.blocks.refused:
+            return ""
+        what = "the pictures you added" if self.blocks.refused == "pictures" else "the pictures or PDFs you added"
+        return f" {model} did not take {what}, so it worked without them."
 
     def notes(self, notes: str) -> str:
         """The owner's notes with the text files after them."""
@@ -139,8 +159,40 @@ def _text(data: bytes) -> str:
     return text.replace("<", "\u2039").replace(">", "\u203a")
 
 
-async def load(reader: Reader, user_id: str, job: dict[str, Any]) -> Attachments:
-    """Reads the job's readable files within the bounds above. Never raises for a file."""
+async def _without_documents(pdfs: list[tuple[str, bytes]], blocks: list[dict[str, Any]], model: str) -> str:
+    """Adds each PDF to ``blocks`` as words and pictures, in the room the owner's images left; returns the note."""
+    note = ""
+    for name, data in pdfs:
+        got = await asyncio.to_thread(pdftext.read, data)  # off the event loop: the heartbeat keeps going
+        added = False
+        if got.text:
+            text = _text(got.text.encode())[:MAX_TEXT_CHARS_EACH]
+            got.lost = got.lost or len(got.text) > MAX_TEXT_CHARS_EACH
+            blocks.append({"text": f'<file name="{_quote(name)}">\n{text}\n</file>'})
+            added = True
+        for jpeg in got.jpegs:
+            used = sum("image" in b for b in blocks)
+            if used >= MAX_BLOCKS or len(jpeg) > MAX_IMAGE_BYTES or _image_format(jpeg) != "jpeg":
+                got.lost = True
+                continue
+            blocks.append({"image": {"format": "jpeg", "source": {"bytes": jpeg}}})
+            added = True
+        if got.lost:
+            short = _quote(name)[:40]
+            log("warn", "attachments.pdf_partial", read=added)
+            note += (
+                f" {model} could not read all of {short}."
+                if added
+                else f" {model} could not read {short}. Add it as a picture or text file."
+            )
+    return note
+
+
+async def load(
+    reader: Reader, user_id: str, job: dict[str, Any], *, documents: bool = True, model: str = ""
+) -> Attachments:
+    """Reads the job's readable files within the bounds above. Never raises for a file. ``documents`` False: the job's
+    ``model`` takes no PDF (see the module docstring)."""
     rows = listed(job)
     out = Attachments(keys=[str(r["key"]) for r in rows])
     if not rows:
@@ -149,6 +201,7 @@ async def load(reader: Reader, user_id: str, job: dict[str, Any]) -> Attachments
     parts: list[str] = []
     used = 0
     blocks: list[dict[str, Any]] = []
+    pdfs: list[tuple[str, bytes]] = []
     for i, row in enumerate(rows, 1):
         key, kind = str(row["key"]), str(row["type"]).lower()
         name = str(row.get("name") or key.rsplit("/", 1)[-1])
@@ -161,7 +214,7 @@ async def load(reader: Reader, user_id: str, job: dict[str, Any]) -> Attachments
         if is_text and used >= MAX_TEXT_CHARS_TOTAL:
             log("info", "attachments.skipped", job=job.get("jobId"), n=i, why="text_total")
             continue
-        if not is_text and len(blocks) >= MAX_BLOCKS:
+        if not is_text and len(blocks) + len(pdfs) >= MAX_BLOCKS:
             log("info", "attachments.skipped", job=job.get("jobId"), n=i, why="blocks")
             continue
         limit = MAX_READ_BYTES if is_text else MAX_IMAGE_BYTES if kind in IMAGE_TYPES else MAX_PDF_BYTES
@@ -198,10 +251,14 @@ async def load(reader: Reader, user_id: str, job: dict[str, Any]) -> Attachments
                 why = "pages_unknown" if pages is None else "too_many_pages"
                 log("info", "attachments.skipped", job=job.get("jobId"), n=i, why=why)
                 continue
+            if not documents:
+                pdfs.append((name, data))  # after every image of the owner's, so theirs keep their places
+                continue
             blocks.append({"document": {"format": "pdf", "name": _doc_name(name, i), "source": {"bytes": data}}})
+    out.note = await _without_documents(pdfs, blocks, model or "This model")
     if parts:
         out.text = "<owner_files>\n" + FILES_NOTE + "\n" + "\n".join(parts) + "\n</owner_files>"
     if blocks:
-        out.blocks = [{"text": BLOCKS_NOTE}, *blocks]
+        out.blocks = OwnerFiles([{"text": BLOCKS_NOTE}, *blocks])
     log("info", "attachments.read", job=job.get("jobId"), listed=len(rows), text=len(parts), blocks=len(blocks))
     return out

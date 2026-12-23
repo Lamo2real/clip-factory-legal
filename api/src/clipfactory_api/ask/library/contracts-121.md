@@ -1,4 +1,6 @@
-## 121. The calm light look in both apps, and soft taps (owner request, 2026-12-21)
+## 121. Calm look (2026-12-21)
+
+Both apps turn light.
 
 The owner sent a second recording and said: "i need you to make clip factory's entire UI like this but include cool yet
 suttle animations and elegant effects when clicking some of the most process hitting buttons, same goes for clips

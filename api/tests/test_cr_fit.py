@@ -822,3 +822,10 @@ def test_the_copy_is_refused_with_the_item_a_copy_cant_change() -> None:
     assert fit.remake_refusal(expect("a normal clip that could earn"), kept=True) is None
     first = expect("a normal clip, the logo missing on the campaign page first")
     assert fit.remake_refusal(first, kept=True) == "Add the FaZe logo on the campaign page first."
+
+
+@pytest.mark.parametrize("ai", ["Claude", "GPT"])
+def test_an_unchecked_rules_row_is_not_a_judgement_whichever_model_wrote_it(ai: str) -> None:
+    row = {"pass": False, "note": f"{ai} couldn't check the campaign's rules. Check it yourself."}
+    assert not fit._judged(row)
+    assert fit._judged({"pass": False, "note": "Shows gambling at 0:12."})
