@@ -2917,7 +2917,7 @@ html .settings .find__box:focus-within {
 }
 html .settings .find:not(.find--compact) .find__results:not([hidden]) {
   gap: 0;
-  padding: 6px var(--s1);
+  padding: 6px calc(var(--s1) - 12px);
   border: 1px solid var(--lt-hair);
   border-radius: var(--r-card);
   background: rgb(255 255 255 / var(--card-w));
@@ -2929,13 +2929,13 @@ html .settings .find__results > .find-hit + .find-hit {
   border-top-right-radius: 0;
 }
 html .settings .find__results > .find-hit {
-  padding-inline: 0;
+  padding-inline: 12px;
   border-radius: 0;
   background: none;
   box-shadow: none;
 }
 html .settings .find__results > .find-hit::before {
-  inset: 4px -12px;
+  inset: 4px 0;
   border-radius: 14px;
   background: rgb(21 22 27 / 0.045);
 }
@@ -3084,8 +3084,7 @@ html .settings .model-pick::before {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 1.5px rgb(21 22 27 / 0.28);
+  background: radial-gradient(circle closest-side, #fff calc(100% - 2px), rgb(21 22 27 / 0.28) calc(100% - 1.5px) calc(100% - 0.5px), transparent);
   transition: transform var(--press-out, 200ms) var(--press-ease-spring, ease-out);
 }
 html .settings .model-pick.is-on {
@@ -3096,7 +3095,7 @@ html .settings .model-picks.has-glide .model-pick.is-on {
   background: none;
 }
 html .settings .model-pick.is-on::before {
-  box-shadow: inset 0 0 0 7px var(--accent);
+  background: radial-gradient(circle closest-side, #fff 36%, var(--accent) 41% calc(100% - 0.5px), transparent);
   transform: scale(1.06);
 }
 @media (hover: hover) {
@@ -3197,7 +3196,7 @@ html .settings .sound-card:hover {
 }
 html .settings .sound-card.is-picked {
   background: var(--accent-tint);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: 0 0 16px rgb(var(--accent-rgb) / 0.4);
 }
 html .settings .sound-card:focus-visible {
   box-shadow: var(--focus);

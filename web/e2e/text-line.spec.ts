@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
-// One text line down every page (docs/UX_DESIGN_SYSTEM.md, Layout): loose words (the breadcrumb, the page title, the
-// lines between panels) start exactly where the words and contents inside the panels and cards start, at every size.
+// One line down every page (docs/UX_DESIGN_SYSTEM.md, The light look; CONTRACTS §121.5): loose words (the breadcrumb,
+// the page title, the lines between cards) start exactly on the cards' left edge, at every size.
 
 /** Where an element's first piece of content starts: its first glyph, or its first element child (an icon tile, a
  * thumbnail), whichever comes first in the document. */
@@ -35,19 +35,24 @@ async function startX(page: Page, selector: string): Promise<number | null> {
   }, selector);
 }
 
-const PAGES: { path: string; parts: string[]; below?: number; from?: number }[] = [
-  { path: "/settings/look-and-feel", parts: [".crumbs__item:first-child .crumbs__link", ".page-head__lede", ".branch-card"] },
-  { path: "/settings/look-and-feel/sounds", parts: [".page-head__lede", ".apple-panel .apple__name"] },
-  { path: "/", parts: [".hero__title", ".home-row__intro h2", ".getapp-banner"] },
-  { path: "/review", parts: [".review-count", ".review-card__hook"], below: 768 },
-  // From a tablet's width the card is two columns (CONTRACTS §100.6): the clip's picture starts at the line, its words
-  // beside it.
-  { path: "/review", parts: [".review-count", ".review-card__media"], from: 768 },
-  { path: "/jobs", parts: [".job-row"] },
+/** `words` are loose on the page (their first glyph counts); `cards` are boxes (their left edge counts). */
+const PAGES: { path: string; words?: string[]; cards?: string[]; below?: number; from?: number }[] = [
+  { path: "/settings/look-and-feel", words: [".crumbs__item:first-child .crumbs__link", ".page-head__lede"], cards: [".branch-cards"] },
+  { path: "/settings/look-and-feel/sounds", words: [".page-head__lede"], cards: [".apple-panel"] },
+  { path: "/", words: [".hero__title", ".home-row__intro h2"], cards: [".getapp-banner", ".newjob"] },
+  { path: "/review", words: [".review-count"], cards: [".review-card"] },
+  { path: "/jobs", cards: [".job-row"] },
   // The views total leads the Library on phones; on wider screens it sits in the second column.
-  { path: "/library", parts: [".lib-card"] },
-  { path: "/library", parts: [".stat"], below: 768 },
+  { path: "/library", cards: [".lib-card"] },
+  { path: "/library", cards: [".stat"], below: 768 },
 ];
+
+async function boxX(page: Page, selector: string): Promise<number | null> {
+  return page.evaluate((sel) => {
+    const el = Array.from(document.querySelectorAll<HTMLElement>(sel)).find((e) => e.getClientRects().length > 0);
+    return el ? el.getBoundingClientRect().left : null;
+  }, selector);
+}
 
 for (const width of [320, 390, 768, 1440]) {
   test(`loose words and panel contents share one line at ${width} px`, async ({ page }) => {
@@ -61,8 +66,12 @@ for (const width of [320, 390, 768, 1440]) {
       const title = await startX(page, ".page-head__title");
       const line = title ?? (await startX(page, ".home-row__intro h2"));
       expect(line, `${p.path}: no text line`).not.toBeNull();
-      for (const part of p.parts) {
-        const x = await startX(page, part);
+      const parts: [string, typeof startX][] = [
+        ...(p.words ?? []).map((w): [string, typeof startX] => [w, startX]),
+        ...(p.cards ?? []).map((c): [string, typeof startX] => [c, boxX]),
+      ];
+      for (const [part, measure] of parts) {
+        const x = await measure(page, part);
         if (x === null) continue;
         if (Math.abs(x - line!) > 1) fails.push(`${p.path} ${part}: starts at ${x.toFixed(1)}, the line is at ${line!.toFixed(1)}`);
       }

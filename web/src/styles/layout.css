@@ -582,7 +582,7 @@ nav.tabbar.glass {
   font-family: var(--font-num);
   font-size: var(--fs-tab);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1; /* whole pixels: the folded foot rows stay 48 px, so the Live chip lands exactly */
   letter-spacing: -0.02em;
   text-align: center;
 }

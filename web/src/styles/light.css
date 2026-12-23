@@ -349,10 +349,13 @@ h3 {
 /* The Live chip is one box in both apps (a fixed height, whatever face each app's words are in): the switch is in
    exactly the same place in Clip Factory and Clips Funded (CONTRACTS §45.38). */
 .topbar > .live-dot,
-.ws-switch-host--topbar .live-dot {
+.ws-switch-host--topbar .live-dot,
+.sidebar__live .live-dot:not(.live-dot--compact),
+.ws-dock__live > .live-dot:not(.live-dot--compact) {
   box-sizing: border-box;
   height: 28px;
   width: 62px;
+  padding-inline: 8px; /* "Live" at 13 px fits the 62 px box in Linux's wider Inter too */
   justify-content: center;
 }
 
@@ -504,11 +507,11 @@ section > h2,
   box-shadow: inset 0 0 0 1px #cdd1da;
 }
 .btn--ghost {
-  background: transparent;
+  background: rgb(21 22 27 / 0.045); /* a fill: it reads as a button with no ring */
   box-shadow: none;
 }
 .btn--ghost:hover:not([aria-disabled="true"]) {
-  background: rgb(21 22 27 / 0.05);
+  background: rgb(21 22 27 / 0.08);
   box-shadow: none;
 }
 .btn--bone {
@@ -1260,11 +1263,14 @@ html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
 
 /* In a narrow two-column Home layout, keep the setup controls out of Ask's corner. */
 @media (min-width: 768px) and (max-width: 1023.98px) {
-  .home .hero:not(.hero--bare):has(> .home-setup > *) {
-    grid-template-areas:
-      "main side"
-      "work work"
-      "setup setup";
+  /* Only where Home really is two columns: under 840 px it stacks in one (vm-home-jobs.css, §121.5). */
+  @container home (min-width: 840px) {
+    .home .hero:not(.hero--bare):has(> .home-setup > *) {
+      grid-template-areas:
+        "main side"
+        "work work"
+        "setup setup";
+    }
   }
 }
 
@@ -1674,8 +1680,13 @@ html .job-steps__number {
 
 /* Words that sit straight on the page start on the cards' edge. Over a picture, colours or the desktop they keep their
    plate, and with it the inset. */
-:root:not(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]) {
+:root:not(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]),
+:root:not(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]) .page.review {
   --loose-x: 0px;
+}
+/* The breadcrumb's first word too: its tap padding reaches out past the line. */
+:root:not(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]) .crumbs__item:first-child .crumbs__link {
+  margin-inline-start: calc(-1 * var(--s6));
 }
 
 /* One heading style for every page's title. */
