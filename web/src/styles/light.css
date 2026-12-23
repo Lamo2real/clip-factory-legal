@@ -1388,6 +1388,10 @@ html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
   .app:has(.sidebar.is-collapsed) .shell {
     padding-left: calc(var(--w9) + var(--v1) + var(--air));
   }
+  /* A clip's page fans its five columns out from 1060 px of room: it keeps the whole width. */
+  .app:has(.page.perf) .shell {
+    --air: var(--gutter);
+  }
   .app:has(> .setup-todo[data-mode="rail"]) .shell {
     --air: var(--gutter);
     padding-right: calc(max(24px, env(safe-area-inset-right)) + var(--todo-w) + 24px);
@@ -1395,6 +1399,11 @@ html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
   .page {
     gap: clamp(40px, 3.4vw, 52px);
   }
+}
+
+/* With the page this wide the clip can be a few pixels narrower than its column: it keeps to the text line. */
+.review .review-card__media .player {
+  justify-self: start;
 }
 
 /* One level: inside a card, rows are told apart by space and a thin divider, never a second box. */
