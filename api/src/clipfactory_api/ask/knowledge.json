@@ -1,5 +1,5 @@
 {
- "version": "9055929210eb",
+ "version": "76aa8f3c4f51",
  "parts": [
   {
    "id": "app-map",
@@ -718,6 +718,12 @@
    "title": "CONTRACTS: 115. Light look (owner request, 2026-12-18)",
    "line": "One light look for all of Clip Factory.",
    "chars": 4935
+  },
+  {
+   "id": "contracts-121",
+   "title": "CONTRACTS: 121. The calm light look in both apps, and soft taps (owner request, 2026-12-21)",
+   "line": "The owner sent a second recording and said: \"i need you to make clip factory's entire UI like this but include cool yet",
+   "chars": 3065
   },
   {
    "id": "adr-01",
@@ -1792,6 +1798,12 @@
    "title": "DECISIONS: ADR-181 The light look",
    "line": "One light token set, one flat card, one blur.",
    "chars": 1092
+  },
+  {
+   "id": "adr-186",
+   "title": "DECISIONS: ADR-186 One calm light look and one motion kit for both apps",
+   "line": "Both apps light; taps answer through one small kit.",
+   "chars": 871
   },
   {
    "id": "architecture-overview",

@@ -4130,3 +4130,14 @@ the compositor cost of the lens, the SVG filters and the canvas copies was the b
 blur on the bars is what the video shows. The page change is one Web Animation on the page root's children
 (`pageIn.ts`), so it never turns a fixed dock inside a page into a child of the page. The older style tests keep reading
 the dark system through `test/lightSplit.ts`; `test/lightLook.test.ts` holds the light look to its own rules.
+
+## ADR-186 One calm light look and one motion kit for both apps
+Both apps light; taps answer through one small kit.
+
+The second recording (§121) asks for the same look in both apps and soft effects on the main buttons. Clips Funded keeps
+its own `--st-*` names and takes light values, so its screens change without renaming anything. The motion is one file
+both apps share (`lib/press.tsx`, `styles/press.css`): a delegated `data-press` listener, a label that goes idle, busy,
+done or error, and a send-off drawn on its own layer over the page. It only moves transform and opacity, reads one calm
+check (`calmNow`), and never owns the action: the handler runs on the tap and the picture follows. "Done" follows the
+server's answer, never a timer. The one hold is Review's card, about 0.4 s after the server said yes, because the card
+would otherwise leave with its tick.
