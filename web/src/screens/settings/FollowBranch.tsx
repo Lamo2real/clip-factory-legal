@@ -31,6 +31,7 @@ import { sounds } from "../../lib/sounds.ts";
 import { CopyChip } from "./setup/bits.tsx";
 import { copyText } from "../../lib/clipboard.ts";
 import { Apple, Panel } from "./parts.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 
 export const FOLLOW_LABEL: Record<FollowPlatform, string> = { youtube: "YouTube", twitch: "Twitch", kick: "Kick" };
 const KEY_LABEL: Record<FollowKeyPlatform, string> = { twitch: "Twitch", kick: "Kick", "youtube-read": "YouTube" };
@@ -279,7 +280,7 @@ function AddStreamer({ onAdded }: { onAdded: (f: Follow) => void }) {
           </p>
           <div className="follow-which__buttons">
             {FOLLOW_PLATFORMS.map((p) => (
-              <button key={p} type="button" className={`follow-which__btn is-${p}`} data-platform={p} disabled={busy} onClick={() => void find(p)}>
+              <button data-press="" key={p} type="button" className={`follow-which__btn is-${p}`} data-platform={p} disabled={busy} onClick={() => void find(p)}>
                 <PlatformMark platform={p} size={30} />
                 <span>{FOLLOW_LABEL[p]}</span>
               </button>
@@ -313,7 +314,7 @@ function AddStreamer({ onAdded }: { onAdded: (f: Follow) => void }) {
             </p>
             {step.creator.platform === "youtube" ? <p className="follow-ask__more">YouTube does not allow downloading videos without permission.</p> : null}
             <div className="follow-ask__buttons">
-              <button type="button" className={`follow-yes${yes ? " is-on" : ""}`} aria-pressed={yes} aria-describedby={`${id}-ask`} onClick={() => setYes((v) => !v)}>
+              <button data-press="" type="button" className={`follow-yes${yes ? " is-on" : ""}`} aria-pressed={yes} aria-describedby={`${id}-ask`} onClick={() => setYes((v) => !v)}>
                 <span className="follow-yes__box" aria-hidden="true">
                   {/* The tick draws itself in when he ticks it (lib/drawIn.tsx; shown at once under calm motion). */}
                   {yes ? <DrawIcon name="check" size={18} /> : null}
@@ -589,6 +590,7 @@ function KeySlot({ slot, kickWebhookUrl, onView }: { slot: FollowKeySlot; kickWe
     }
   }
 
+  const press = usePressState();
   async function check(): Promise<boolean> {
     setChecking(true);
     try {
@@ -645,8 +647,8 @@ function KeySlot({ slot, kickWebhookUrl, onView }: { slot: FollowKeySlot; kickWe
           </p>
           {slot.check ? <p className={`follow-key__check${slot.check.ok ? " is-ok" : " is-bad"}`}>{slot.check.message}</p> : null}
           <div className="follow-key__actions">
-            <Button size="sm" variant="action" icon="checkCircle" loading={checking} onClick={() => check()}>
-              Check it
+            <Button size="sm" variant="action" icon="checkCircle" loading={checking} onClick={() => press.run(check)}>
+              <PressLabel state={press.state}>Check it</PressLabel>
             </Button>
             <Button size="sm" variant="ghost" icon="trash" onClick={() => setRemoving(true)}>
               Remove {optional ? "key" : "keys"}
@@ -739,7 +741,7 @@ export function HoldButton({ label, onDone, ms = HOLD_MS }: { label: string; onD
     if (e.key === " " || e.key === "Enter") stop();
   };
   return (
-    <button
+    <button data-press=""
       type="button"
       className={`btn btn--danger btn--md hold-btn${holding ? " is-holding" : ""}`}
       style={{ ["--hold-ms" as string]: `${ms}ms` }}

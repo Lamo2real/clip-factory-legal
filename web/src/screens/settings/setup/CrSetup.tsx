@@ -44,6 +44,7 @@ import { BrandText, CrStepCard, GreenButton, Lines, Note } from "../../campaigns
 import { CopyChip } from "./bits.tsx";
 import { CrConnectControls, CrResultCard, useCrConnect } from "./CrConnect.tsx";
 import { useSetup } from "./useSetup.ts";
+import { PressLabel, usePressState } from "../../../lib/press.tsx";
 
 /** The coin mark Content Rewards' card wears. */
 export function CrMark({ size = 30 }: { size?: number }) {
@@ -112,6 +113,7 @@ const statusKey = (c: CrConnection | null) => (c ? `${c.status}:${c.reason ?? ""
 
 export function CrSetup() {
   const cr = useCr();
+  const checkPress = usePressState();
   const conn = cr.state === "ok" ? cr.data.connection : cr.state === "error" ? (cr.data?.connection ?? null) : null;
   const campaigns = cr.state === "ok" ? cr.data.campaigns : [];
   const setup = useSetup();
@@ -562,8 +564,8 @@ export function CrSetup() {
             </p>
           ) : null}
           <div className="done-panel__actions">
-            <Button variant="glass" icon="checkCircle" act="tick" onClick={checkIt}>
-              Check it
+            <Button variant="glass" icon="checkCircle" act="tick" loading={checkPress.state === "busy"} onClick={() => checkPress.run(checkIt)}>
+              <PressLabel state={checkPress.state}>Check it</PressLabel>
             </Button>
             {!soonMain && bridge ? <CrConnectControls run={run} primary={main === "reconnect"} label="Connect again" /> : null}
             <Button variant="ghost" icon="logout" act={disconnectAct} disabled={leaving} onClick={disconnect}>
@@ -760,7 +762,7 @@ function PilotCard({
               </a>
             ) : (
               // No email yet: Mail would pick its own default account, so the box comes first.
-              <button
+              <button data-press=""
                 type="button"
                 className={`btn btn--${emailMain ? "primary" : "glass"} btn--lg`}
                 data-help-clear={emailMain ? "" : undefined}
@@ -777,7 +779,7 @@ function PilotCard({
           </div>
           <div className="cr-email">
             <p className="gstep__note">An email asking Content Rewards to let Clip Factory send your clips.</p>
-            <button type="button" className="text-link" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+            <button data-press="" type="button" className="text-link" aria-expanded={more} onClick={() => setMore((m) => !m)}>
               {more ? "Show less" : "Show more"}
             </button>
             {more ? (

@@ -56,7 +56,7 @@ export function CopyChip({ label, value, quiet = false }: { label: string; value
           {value ?? "Loading…"}
         </code>
       </span>
-      <button
+      <button data-press=""
         type="button"
         className="copy-chip__btn"
         onClick={() => void copy(value)}

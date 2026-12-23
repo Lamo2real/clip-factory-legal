@@ -91,7 +91,7 @@ export function UploadRing({ value, name }: { value: number | undefined; name: s
 export function CopyButton({ text, label, className = "" }: { text: string; label: string; className?: string }) {
   const act = useAction("copy");
   return (
-    <button
+    <button data-press=""
       type="button"
       className={`ask-copy ${className}`}
       data-act="copy"

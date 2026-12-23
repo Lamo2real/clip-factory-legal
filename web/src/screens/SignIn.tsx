@@ -8,6 +8,7 @@ import { Button, Segmented, Swash } from "../components/ui.tsx";
 import { useAction } from "../lib/motion.ts";
 import { PasswordInput } from "./PasswordInput.tsx";
 import { SignUp, type SignUpStep } from "./signup/SignUp.tsx";
+import { PressLabel } from "../lib/press.tsx";
 
 export function SignIn({ onDone, note: firstNote }: { onDone: () => void; note?: string | null }) {
   // Sign in, or (when the owner switched it on, §112) Sign up. The status is public: it needs no sign-in.
@@ -199,7 +200,7 @@ export function SignIn({ onDone, note: firstNote }: { onDone: () => void; note?:
                 </p>
               ) : null}
               <Button type="submit" variant="primary" size="lg" block loading={busy} icon="key" act={connect}>
-                {step === "credentials" ? "Sign in" : "Save password and continue"}
+                <PressLabel state={busy ? "busy" : "idle"} busy="Signing in…">{step === "credentials" ? "Sign in" : "Save password and continue"}</PressLabel>
               </Button>
               {step === "new_password" ? (
                 <Button type="button" variant="ghost" block act="retry" onClick={startAgain} disabled={busy}>
