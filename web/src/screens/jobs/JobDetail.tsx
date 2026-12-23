@@ -17,6 +17,7 @@ import { wantsMac } from "../../lib/macFetch.ts";
 import { NotifyCard } from "../settings/NotifyBranch.tsx";
 import { JobStatusPill, jobTitle, sourceMeta, SourceThumb, StepTimeline } from "../../components/JobBits.tsx";
 import { useToast } from "../../components/Toasts.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { gameLabel } from "../../lib/splitScreen.ts";
 import { A, Button, Empty, ErrorPanel, LinkButton, Pill, Progress, Skeleton } from "../../components/ui.tsx";
 import { clipModelLabel } from "../../lib/models.ts";
@@ -43,7 +44,9 @@ export function JobDetail({ jobId }: { jobId: string }) {
   const { data, error, missing, reload, setData } = useLoad(() => api().getJob(jobId), jobId);
   const { refresh } = useSession();
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
+  // Try again stays a moment after the server said yes, with its tick, though the job has already started over.
+  const retryPress = usePressState();
+  const retrying = retryPress.state === "busy" || retryPress.state === "done";
   // A Stop waiting for its Undo lives outside this page (pendingStops.ts), so leaving and coming back keeps it.
   const stopping = useStopping(jobId);
   const wasStopping = useRef(stopping);
@@ -132,17 +135,15 @@ export function JobDetail({ jobId }: { jobId: string }) {
   }, [stopping]);
 
   async function retry() {
-    setBusy(true);
+    if (retrying) return;
     try {
-      const updated = await api().retryJob(jobId);
+      const updated = await retryPress.run(() => api().retryJob(jobId));
       setData((d) => (d ? { ...d, job: updated } : d));
       toast.info("Starting again from the beginning.");
       void refresh().catch(() => undefined);
     } catch (e) {
       retryAct.fail({ sound: false });
       toast.error(friendlyMessage(e));
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -286,9 +287,11 @@ export function JobDetail({ jobId }: { jobId: string }) {
                 Open the new job
               </LinkButton>
             ) : null}
-            {(job.status === "failed" || job.status === "canceled") && !job.replacedBy ? (
-              <Button variant="primary" icon="retry" act={retryAct} data-help="try-again" loading={busy} onClick={retry}>
-                Try again
+            {(job.status === "failed" || job.status === "canceled" || retrying) && !job.replacedBy ? (
+              <Button variant="primary" icon="retry" act={retryAct} className="press-once" data-help="try-again" loading={retryPress.state === "busy"} onClick={retry}>
+                <PressLabel state={retryPress.state} busy="Starting…" done="Started">
+                  Try again
+                </PressLabel>
               </Button>
             ) : null}
             {/* Also while the job waits for a Mac (nobody may have the app, a PC user reads "your Mac") and after Stop:
@@ -523,7 +526,7 @@ function ClipTile({ clip, arriving = false }: { clip: Clip; arriving?: boolean }
     </>
   );
   return href ? (
-    <A href={href} className={`clip-tile glass${lift(arriving)}`}>
+    <A href={href} data-press="" className={`clip-tile glass${lift(arriving)}`}>
       {body}
     </A>
   ) : (
