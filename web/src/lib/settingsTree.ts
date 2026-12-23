@@ -85,7 +85,7 @@ export const TREES: Tree[] = [
             id: "ai-model",
             name: "AI model",
             leaf: "The AI that finds your moments and writes your captions. Your pick is used for your next clips.",
-            words: ["model", "AI", "Claude", "Fable", "Opus", "Sonnet", "Haiku", "brain", "smart", "smarter", "cheap", "fast", "Bedrock"],
+            words: ["model", "AI", "Claude", "Fable", "Opus", "Sonnet", "Haiku", "GPT", "Astra", "OpenAI", "brain", "smart", "smarter", "cheap", "fast", "Bedrock"],
           },
           {
             id: "your-take",

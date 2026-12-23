@@ -14,6 +14,7 @@ for the picker) next to `modelId`. `agentModel` is the default and must be in th
 | `fable-5-2` | Claude Fable 5.2 | Smartest. Best at finding moments. | `global.anthropic.claude-fable-5-2` |
 | `fable-5-1` (default) | Claude Fable 5.1 | Very smart. The usual one. | `global.anthropic.claude-fable-5-1` |
 | `opus-5-6` | Claude Opus 5.6 | For detailed picks and captions. | `global.anthropic.claude-opus-5-6` |
+| `gpt-6-3-astra` | GPT 6.3 Astra | From OpenAI. A different kind of smart. | `global.openai.gpt-6.3-astra` (§120) |
 | `opus-5-5` | Claude Opus 5.5 | Smart and quicker. | `global.anthropic.claude-opus-5-5` |
 | `sonnet-5-5` | Claude Sonnet 5.5 | Good and fast. Costs less. | `global.anthropic.claude-sonnet-5-5` |
 | `haiku-5-5` | Claude Haiku 5.5 | Cheapest, fastest. Simpler picks. | `eu.anthropic.claude-haiku-5-5` (its own `profilePrefix`) |
@@ -47,7 +48,7 @@ existed keeps every other choice. The field is additive: nothing is renamed or d
   pick. A model that answered once is not asked again.
 * The Job item gains `model` (the key actually used, written in `resolve`) and `modelWanted` (the pick, only after a
   fallback; removed again when a retry uses the pick).
-* Requests stay valid on all five models: no `thinking` (each runs adaptive thinking when it is left out; a thinking
+* Requests stay valid on every Claude model (Astra: §120): no `thinking` (each runs adaptive thinking when it is left out; a thinking
   budget or `thinking: disabled` is refused), no `temperature`/`top_p`/`top_k`, `maxTokens` only. A refused forced
   `toolChoice` or cache point is switched off per client and the call sent again, as before. The Agent SDK keeps
   `effort: "high"` (every model takes it).

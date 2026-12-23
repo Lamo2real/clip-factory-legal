@@ -13,6 +13,10 @@ Model calls run in their own small thread pool, not asyncio's default one: the d
 calls in flight, and on two CPUs the default pool (six threads) would queue the job's heartbeat writes behind them.
 Every answer's token counts are logged as ``bedrock.usage``, so what a job really costs can be read from the logs.
 
+A model that is not Claude says how it takes a request in config/models.json (``requestShape``, ``Traits``): GPT 6.3
+Astra gets no cache points or forced tool choice, no reasoning block or toolResult status back, and, if it refuses
+tools, is asked for the same answer as plain JSON (ADR-185).
+
 No request sets ``thinking``, ``temperature``, ``top_p`` or ``top_k`` (docs/DECISIONS.md ADR-42): every model the
 owner may pick (Fable 5.2 and 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5) refuses a thinking budget, ``thinking: disabled``
 or non-default sampling, and runs adaptive thinking when ``thinking`` is left out. ``probe`` makes one small call
@@ -23,6 +27,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -98,6 +103,49 @@ class ModelAccessError(Exception):
 _MODEL_OPERATIONS = frozenset({"Converse", "ConverseStream", "InvokeModel", "InvokeModelWithResponseStream"})
 
 
+_REASONING = re.compile(r"<reasoning>.*?</reasoning>", re.DOTALL)
+
+
+def json_answer(blocks: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The JSON object a model wrote as text instead of calling its tool (fenced or with words around it), or None."""
+    text = _REASONING.sub("", "".join(b["text"] for b in blocks if isinstance(b.get("text"), str)))
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        return None
+    try:
+        value = json.loads(text[start : end + 1])
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+@dataclass(frozen=True)
+class Traits:
+    """How one model takes a Converse request: config/models.json ``requestShape``. The defaults are Claude's."""
+
+    cache_points: bool = True
+    forced_tool_choice: bool = True
+    documents: bool = True
+    echo_reasoning: bool = True
+    tool_result_status: bool = True
+    agent_sdk: bool = True
+    plain_json_fallback: bool = False
+
+
+def _prices() -> usage_mod.Prices:
+    """config/models.json as the running job read it, else from the image."""
+    meter = usage_mod.current()
+    return meter.prices if meter else usage_mod.Prices.load(Path(os.environ.get("CF_CONFIG_DIR", "/app/config")))
+
+
+def traits_of(model_id: str) -> Traits:
+    prices = _prices()
+    entry = prices.models.get(prices.resolve(model_id)[0]) or {}
+    raw = entry.get("requestShape") or {}
+    camel = {name: re.sub(r"_(\w)", lambda m: m.group(1).upper(), name) for name in Traits.__dataclass_fields__}
+    return Traits(**{name: bool(raw[key]) for name, key in camel.items() if key in raw})
+
+
 def model_unavailable(e: BaseException) -> bool:
     """True when Bedrock refused a call because the model cannot be used here (access, existence or offer), not
     because the request or the moment was wrong (docs/DECISIONS.md ADR-42)."""
@@ -113,10 +161,12 @@ def model_unavailable(e: BaseException) -> bool:
     code = str(err.get("Code") or "")
     if code in _UNAVAILABLE_CODES:
         return True
+    msg = f"{err.get('Message') or ''} {e}".lower()
+    if "marketplace" in msg and code != "ThrottlingException":
+        return True  # a third-party model whose AWS Marketplace subscription is missing or still being made
     if code != "ValidationException":
         return False
-    msg = f"{err.get('Message') or ''} {e}".lower()
-    if any(w in msg for w in ("tool", "cache", "image", "token")):
+    if any(w in msg for w in ("tool", "cache", "image", "token", "document", "reasoning")):
         return False  # a request setting the model does not take (structured switches those off itself)
     return ("model" in msg or "profile" in msg) and any(w in msg for w in _UNAVAILABLE_WORDS)
 
@@ -226,8 +276,11 @@ class Bedrock:
                 ),
             )
         self.client = client
-        self.forced_tool_choice = True
-        self.cache_points = cache_points  # False for a model whose prompt cache is smaller than the skills block
+        self.traits = traits_of(model_id)
+        self.forced_tool_choice = self.traits.forced_tool_choice
+        self.use_tools = True  # False once a ``plain_json_fallback`` model has refused them
+        # False for a model that takes none, or whose prompt cache is smaller than the skills block
+        self.cache_points = cache_points and self.traits.cache_points
         # The most images one request may carry, once the model has refused more (watch.learn_image_limit). None
         # until then: Bedrock's user guide sets no image count of its own, while the Converse API reference names 20
         # per message, so the first refusal teaches the real number and every later call is sized to it.
@@ -257,9 +310,7 @@ class Bedrock:
 
     def label(self) -> str:
         """The model's name as Settings shows it (config/models.json), or CHOSEN_MODEL for an id it does not list."""
-        meter = usage_mod.current()
-        prices = meter.prices if meter else usage_mod.Prices.load(Path(os.environ.get("CF_CONFIG_DIR", "/app/config")))
-        _, label = prices.resolve(self.model_id)
+        _, label = _prices().resolve(self.model_id)
         return label if label != self.model_id else CHOSEN_MODEL
 
     def _log_usage(self, tool: str, r: dict[str, Any]) -> None:
@@ -327,23 +378,33 @@ class Bedrock:
         more without them, so a file never fails the call."""
         from botocore.exceptions import ClientError
 
-        nudge = f"\n\nAnswer only by calling the {tool} tool once, with every required field."
+        use_tools = self.use_tools
+
+        def nudge() -> str:
+            if use_tools:
+                return f"\n\nAnswer only by calling the {tool} tool once, with every required field."
+            return f"\n\nAnswer with one JSON object only, no other words, that fits this JSON schema: {json.dumps(schema)}"
+
+        def first() -> list[dict[str, Any]]:
+            return [{"role": "user", "content": [*content, *extra, {"text": nudge().strip()}]}]
+
         extra = list(files or [])
-        messages: list[dict[str, Any]] = [{"role": "user", "content": [*content, *extra, {"text": nudge.strip()}]}]
+        messages = first()
         tool_config: dict[str, Any] = {
             "tools": [{"toolSpec": {"name": tool, "description": description, "inputSchema": {"json": schema}}}]
         }
         attempt = -1
         while attempt < 2:
             attempt += 1
-            tool_config["toolChoice"] = {"tool": {"name": tool}} if self.forced_tool_choice else {"auto": {}}
             kwargs = {
                 "modelId": self.model_id,
                 "system": compose_system(skills, system, cache_point=self.cache_points),
                 "messages": messages,
-                "toolConfig": tool_config,
                 "inferenceConfig": {"maxTokens": max_tokens},
             }
+            if use_tools:
+                tool_config["toolChoice"] = {"tool": {"name": tool}} if self.forced_tool_choice else {"auto": {}}
+                kwargs["toolConfig"] = tool_config
             try:
                 r = await self._call(kwargs)
             except ClientError as e:
@@ -360,22 +421,25 @@ class Bedrock:
                     self.cache_points = False
                     attempt -= 1
                     continue
-                if (
-                    invalid
-                    and self.forced_tool_choice
-                    and ("tool_choice" in msg or "toolchoice" in msg or "tool choice" in msg)
-                ):
+                if invalid and self.forced_tool_choice and ("tool" in msg or "forced" in msg):
                     log("info", "bedrock.forced_tool_choice_off", model=self.model_id)
                     self.forced_tool_choice = False
                     attempt -= 1
                     continue
+                if invalid and self.traits.plain_json_fallback and use_tools and len(messages) == 1 and "tool" in msg:
+                    log("info", "bedrock.tools_off", model=self.model_id, detail=msg[:300])
+                    use_tools = False
+                    messages = first()
+                    attempt -= 1
+                    continue
                 if invalid and extra and attempt == 0:
                     log("warn", "bedrock.files_refused", model=self.model_id, files=len(extra), detail=msg[:300])
-                    messages = [{"role": "user", "content": [*content, {"text": nudge.strip()}]}]
                     extra = []
+                    messages = first()
                     attempt -= 1
                     continue
                 raise
+            self.use_tools = use_tools  # only an answered request shows that tools are what was refused
             self._log_usage(tool, r)
             stop = r.get("stopReason")
             if stop in ("guardrail_intervened", "content_filtered") or stop == "refusal":
@@ -383,7 +447,11 @@ class Bedrock:
             blocks = ((r.get("output") or {}).get("message") or {}).get("content") or []
             use = next((b["toolUse"] for b in blocks if "toolUse" in b and b["toolUse"].get("name") == tool), None)
             if use is None:
-                problems = [f"You did not call {tool}."]
+                value = json_answer(blocks)
+                if value is None:
+                    problems = [f"You did not call {tool}." if use_tools else "The answer was not a JSON object."]
+                else:
+                    problems = check(schema, value)
             else:
                 value = use.get("input")
                 if isinstance(value, str):
@@ -392,31 +460,27 @@ class Bedrock:
                     except ValueError:
                         value = None
                 problems = check(schema, value) if isinstance(value, dict) else ["The tool input is not an object."]
-                if not problems:
-                    assert isinstance(value, dict)
-                    return value
+            if not problems:
+                assert isinstance(value, dict)
+                return value
             if attempt == 2:
                 break
             # Show the model its own answer and what is wrong with it.
-            messages.append({"role": "assistant", "content": blocks or [{"text": "(no answer)"}]})
-            feedback = "Problems: " + "; ".join(problems[:20]) + nudge
-            if use is not None:
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "toolResult": {
-                                    "toolUseId": use["toolUseId"],
-                                    "content": [{"text": feedback}],
-                                    "status": "error",
-                                }
-                            }
-                        ],
-                    }
-                )
-            else:
-                messages.append({"role": "user", "content": [{"text": feedback}]})
+            echo = blocks
+            if not self.traits.echo_reasoning:
+                echo = [b for b in blocks if "reasoningContent" not in b and b.get("text") != ""]
+            messages.append({"role": "assistant", "content": echo or [{"text": "(no answer)"}]})
+            feedback = "Problems: " + "; ".join(problems[:20]) + nudge()
+            # Every tool call in the answer needs its result, or the next request is refused.
+            status = {"status": "error"} if self.traits.tool_result_status else {}
+            results: list[dict[str, Any]] = [
+                {"toolResult": {"toolUseId": b["toolUse"]["toolUseId"], "content": [{"text": feedback}], **status}}
+                for b in blocks
+                if "toolUse" in b
+            ]
+            if not results:
+                results = [{"text": feedback}]
+            messages.append({"role": "user", "content": results})
             if stop == "max_tokens":
                 raise TransientError("The model ran out of room for its answer.")
         raise ModelError(f"The model's answer did not fit the expected shape ({'; '.join(problems[:3])}).")

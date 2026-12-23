@@ -608,6 +608,7 @@ class Pipeline:
         model_id = self.cfg.clip_models[key] if key and key != default_key else self.cfg.model_id
         st.model_key, st.model_id, st.model_wanted = key, model_id, None
         st.bedrock = self.bedrock if model_id == self.cfg.model_id else self._client(model_id)
+        livestatus.using(model_id)
         log("info", "model.chosen", job=st.job_id, model=st.model_key, modelId=st.model_id)
 
     async def check_model(self, st: JobState) -> None:
@@ -631,10 +632,18 @@ class Pipeline:
         )
         st.model_wanted, st.model_key = st.model_key, self.cfg.default_model_key
         st.model_id, st.bedrock = self.cfg.model_id, self.bedrock
+        livestatus.using(st.model_id)
         fields, drop = self._model_fields(st)
         await self.store.update_job(
             st.user_id, st.job_id, fields, unless_canceled=True, session_id=st.session_id, remove=drop
         )
+
+    async def _load_attachments(self, st: JobState) -> attachments_mod.Attachments:
+        """The owner's files, shaped for the job's model (a PDF goes as words and pictures to one that takes none)."""
+        model = self.claude(st)
+        if model is None or model.traits.documents:  # no client: nothing will read them
+            return await attachments_mod.load(self.store, st.user_id, st.job)
+        return await attachments_mod.load(self.store, st.user_id, st.job, documents=False, model=model.label())
 
     def _model_fields(self, st: JobState) -> tuple[dict[str, Any], tuple[str, ...]]:
         """The job record's ``model`` (the key actually used) and ``modelWanted`` (only when the pick fell back)."""
@@ -1403,7 +1412,7 @@ class Pipeline:
         if st.follow_up is not None:
             st.skills_block = with_section(st.skills_block, st.follow_up.section_text(), name="hit")
         await self.check_model(st)
-        st.attachments = await attachments_mod.load(self.store, st.user_id, st.job)
+        st.attachments = await self._load_attachments(st)
         taught = await learnings.load(self.store, st.user_id, creator_keys(st.source), datetime.now(UTC))
         st.week_learnings, st.prior = taught.week, taught.prior
         st.similar = await self._similar(st)
@@ -1421,7 +1430,7 @@ class Pipeline:
         note = f" {count(unread, 'skill')} could not be read." if unread else ""
         wild = chat_mod.summary(st.chat)
         crowd = f" Chat went wild {count(wild, 'time')}." if wild else ""
-        return f"Found {count(spikes, 'loud moment')}.{crowd}{note}"
+        return f"Found {count(spikes, 'loud moment')}.{crowd}{note}{st.attachments.note}"
 
     async def _reference_style(self, st: JobState) -> None:
         """The owner's reference videos (§57): their merged style goes on the job for the cut, and the "Reference
@@ -1595,11 +1604,11 @@ class Pipeline:
         )
         await self._reference_style(st)
         await self.check_model(st)
-        st.attachments = await attachments_mod.load(self.store, st.user_id, st.job)
+        st.attachments = await self._load_attachments(st)
         taught = await learnings.load(self.store, st.user_id, creator_keys(st.source), datetime.now(UTC))
         st.week_learnings, st.prior = taught.week, taught.prior
         log("info", "analyze.copy", job=st.job_id, skills=len(st.skills.docs), learnings=len(taught), loud=len(st.loud))
-        return StepDone(COPY_SKIPPED, skipped=True)
+        return StepDone(f"{COPY_SKIPPED}{st.attachments.note}", skipped=True)
 
     async def _similar(self, st: JobState) -> list[vectors_mod.Hit]:
         """The owner's past clips most like this video, for "What worked before" (never fails the job)."""
@@ -1979,6 +1988,7 @@ class Pipeline:
             skill_names=[s.name for s in st.skills.docs],
             skills=st.block,
             on_progress=(lambda f: tr.report(0.8 * f)) if looking else tr.report,
+            use_sdk=self.claude(st).traits.agent_sdk,  # the Agent SDK runs Claude only
         )
         await self._second_look(st, tr)
         for m in (*st.chosen, *st.spares):
@@ -2729,7 +2739,7 @@ class Pipeline:
                 error=type(e).__name__,
                 detail=str(e)[:200],
             )
-            note = "Claude could not review this clip; check it yourself."
+            note = f"{livestatus.maker(st.model_id)} could not review this clip; check it yourself."
             return {
                 "zero_context": True,
                 "zero_context_note": note,
@@ -2755,12 +2765,16 @@ class Pipeline:
                 st.length,
                 has_speech=self._has_speech(st, c.moment),
                 campaign=st.campaign,
-            ) + judged_items(review, st.campaign)
+            ) + judged_items(review, st.campaign, ai=livestatus.maker(st.model_id))
             return review, items
 
         review, items = await asyncio.wait_for(first(), CHECK_CLIP_SECONDS)
         if review.get("verdict") == "drop":
-            return Outcome(False, Candidate(c.moment, c.render, items, index=index), "Claude judged it unfixable.")
+            return Outcome(
+                False,
+                Candidate(c.moment, c.render, items, index=index),
+                f"{livestatus.maker(st.model_id)} judged it unfixable.",
+            )
         fixes: list[str] = []
         if any(not i.passed for i in items):
             fixed, fixes = plan_fix(
@@ -2795,6 +2809,7 @@ class Pipeline:
                         "hook_ok": review.get("hook_ok") or any(f.startswith("New hook") for f in fixes),
                     },
                     st.campaign,
+                    ai=livestatus.maker(st.model_id),
                 )
                 items = measured + judged
         bad = critical_failure(items)
@@ -3044,7 +3059,9 @@ class Pipeline:
     async def _items_again(self, st: JobState, c: Candidate) -> list[Item]:
         """The checks of a clip that passed in an earlier run whose results were not saved: the measured ones again,
         and Claude's review as passed (it did, or the clip would not be in ``clips.json``)."""
-        passed = Item("review", "Claude's review", True, "Kept by the check on the run before.")
+        passed = Item(
+            "review", f"{livestatus.maker(st.model_id)}'s review", True, "Kept by the check on the run before."
+        )
         try:
             got = await measure(c.render.video)
         except (proc.CommandError, OSError, ValueError) as e:

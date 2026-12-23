@@ -500,12 +500,15 @@ def test_clip_models_match_config() -> None:
     assert config["agentModel"] in config["clipModels"]
     for key in config["clipModels"]:
         entry = config["models"][key]
-        assert entry["modelId"].startswith("anthropic.claude-")
-        assert entry["label"].startswith("Claude ")
+        maker, name = ("openai.gpt-", "GPT ") if key.startswith("gpt-") else ("anthropic.claude-", "Claude ")
+        assert entry["modelId"].startswith(maker)
+        assert entry["label"].startswith(name)
         assert 0 < len(entry["line"]) <= 60
 
 
-@pytest.mark.parametrize("value", ["fable-5-2", "fable-5-1", "opus-5-6", "opus-5-5", "sonnet-5-5", "haiku-5-5"])
+@pytest.mark.parametrize(
+    "value", ["fable-5-2", "fable-5-1", "opus-5-6", "gpt-6-3-astra", "opus-5-5", "sonnet-5-5", "haiku-5-5"]
+)
 def test_put_clip_model_saved(call: Call, value: str) -> None:
     status, body = call("PUT", "/v1/settings", {"clipModel": value})
     assert status == 200
