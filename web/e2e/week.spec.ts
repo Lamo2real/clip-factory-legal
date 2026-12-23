@@ -144,3 +144,38 @@ test("each clip's apps show as readable pills: no bare dashes, the best app in v
     expect(result.page).toBeLessThanOrEqual(result.viewport);
   }
 });
+
+test("every number sits in the middle of its pill, and a phone's pills are two by two at one width", async ({ page }) => {
+  for (const size of [
+    { width: 320, height: 700 },
+    { width: 402, height: 874 }, // iPhone 17
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/library?view=week");
+    await settle(page);
+    const card = page.locator(".week-card", { hasText: CLIPS.all });
+    await expect(card.locator(".week-card__mark").first()).toBeVisible();
+    // From one digit to the longest number the app writes.
+    const pills = await card.locator(".week-card__mark").evaluateAll((els) => {
+      const texts = ["8", "328", "14.2K", "0", "999.9K"];
+      els.forEach((el, i) => (el.querySelector("span[aria-hidden]")!.textContent = texts[i % texts.length]!));
+      return els.map((el) => {
+        const box = el.getBoundingClientRect();
+        const mark = el.querySelector("svg")!.getBoundingClientRect();
+        const num = el.querySelector("span[aria-hidden]")!.getBoundingClientRect();
+        return { x: box.x, y: box.y, w: box.width, left: mark.left - box.left, right: box.right - num.right };
+      });
+    });
+    expect(pills.length).toBeGreaterThanOrEqual(4);
+    for (const p of pills) {
+      expect(p.left, `${size.width}: ${JSON.stringify(p)}`).toBeGreaterThanOrEqual(7.5);
+      expect(Math.abs(p.left - p.right), `${size.width}: ${JSON.stringify(p)}`).toBeLessThanOrEqual(1);
+    }
+    if (size.width < 480) {
+      expect(pills[1]!.y).toBeCloseTo(pills[0]!.y, 0);
+      expect(pills[2]!.x).toBeCloseTo(pills[0]!.x, 0);
+      expect(Math.abs(pills[1]!.w - pills[0]!.w)).toBeLessThanOrEqual(1);
+    }
+  }
+});

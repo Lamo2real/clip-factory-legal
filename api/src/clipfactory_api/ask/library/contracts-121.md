@@ -36,3 +36,7 @@ failures and delete. Confetti uses the light colours.
 
 **121.6 Kept (conflicts reported to the owner).** On phones and on the campaign finder the screen's main button stays
 pinned over the page (§38.1, §41.1). The phone tab labels are 12 px (§115.2), every other word at least 13 px.
+
+**121.7 This week's view pills (owner request, 2026-12-23).** Each app's mark and number sit in the middle of one pill
+with at least 8 px free on both sides. On a phone the pills stand two by two at one width; a pair too wide for the row
+wraps, so a number never leaves its pill. The starred clip's ring is the star's blue.

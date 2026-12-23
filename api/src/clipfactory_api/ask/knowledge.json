@@ -1,5 +1,5 @@
 {
- "version": "52be395e35bb",
+ "version": "6f88885c4ee4",
  "parts": [
   {
    "id": "app-map",
@@ -735,7 +735,7 @@
    "id": "contracts-121",
    "title": "CONTRACTS: 121. Calm look (2026-12-21)",
    "line": "Both apps turn light.",
-   "chars": 3035
+   "chars": 3360
   },
   {
    "id": "adr-01",

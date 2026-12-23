@@ -162,20 +162,32 @@
   gap: 8px 20px;
 }
 
-/* ---------- This week: each app's views are a mark and a number; only the best one carries the soft blue ---------- */
+/* ---------- This week: each app's views, one even pill each; only the best one carries the soft blue ----------
+   Every pill has the same room on both sides of its mark and number (§121.7). On a phone they stand two by two, all one
+   width; a pair too wide for the row (999.9K twice) wraps, so a number never leaves its pill. */
 .week-card__marks {
-  column-gap: 14px;
+  gap: 6px;
 }
 .week-card__mark {
-  padding: 0;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
   border-radius: 999px;
-  background: none;
-  box-shadow: none;
   font-weight: 500;
 }
 .week-card__mark.is-best {
-  padding-inline: 10px;
-  background: var(--accent-tint);
-  box-shadow: none;
   font-weight: 600;
+}
+@media (max-width: 479px) {
+  .week-card__mark {
+    box-sizing: border-box;
+    flex: 0 0 calc(50% - 3px);
+    min-width: max-content;
+    gap: 5px;
+    padding-inline: 8px;
+  }
+}
+/* The starred clip's ring is the blue of its own star, not the old green. */
+.week-card.is-best {
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.35), var(--glass-shadow-panel);
 }
