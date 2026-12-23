@@ -57,3 +57,15 @@
     --mh: calc(100dvh - 2 * var(--v1));
   }
 }
+
+/*@light-look*/
+/* The light look's rounder corners (docs/CONTRACTS.md §115): the same codes, one step up, in step with the light
+   --st-r-* values (surface 24, control 18, inner 14, tiny 10). The derived codes above follow by themselves, so every
+   nested corner stays concentric (R2 = 24 − 6 = 18, R7 = 18 − 4 = 14). */
+.stories-app {
+  --r1: 24px;
+  --r3: 18px;
+  --r5: 24px;
+  --r8: 14px;
+  --r9: 10px;
+}

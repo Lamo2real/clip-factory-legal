@@ -4,11 +4,14 @@
 // radii from Stories' own --st-r-* scale only (never Clip Factory's --r-*, styles/GLASS-CONTRACT.md), no type below
 // 0.78rem, light only (no dark-scheme rules), nothing outside .stories-app
 // (or an st- class), and AA contrast: every --st-* text colour on the stage and the panels, words on the sunshine
-// and on each tinted chip, and the status fills at 3:1 where they are icons and marks.
+// and on each tinted chip, and the status fills at 3:1 where they are icons and marks. The structural rules (cursor,
+// borders, radii, sizes, scope) are read over the whole of every sheet; the dark system's tokens, fonts and contrast
+// without the light look's marked block (test/lightSplit.ts; test/storiesLightLook.test.ts holds that block).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { legacy } from "./lightSplit.ts";
 
 const DIR = join(import.meta.dirname, "..", "src", "stories", "styles");
 // The faces both apps use (CONTRACTS §59): in the main stylesheet, read here on their own.
@@ -16,6 +19,8 @@ const FACES_CSS = join(import.meta.dirname, "..", "src", "styles", "fonts.css");
 const files = readdirSync(DIR)
   .filter((f) => f.endsWith(".css"))
   .map((f) => [f, readFileSync(join(DIR, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")] as const);
+/** The same sheets as the dark system wrote them (the light block cut before the comments go). */
+const darkFiles = files.map(([f]) => [f, legacy(f, readFileSync(join(DIR, f), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "")] as const);
 
 /** Every innermost `selector { declarations }` of a file (rules inside @media included). */
 function rules(text: string): { selector: string; body: string }[] {
@@ -54,7 +59,7 @@ const contrast = (a: Rgb, b: Rgb) => {
 /** The --st-* tokens declared on .stories-app, with var() references resolved. */
 function tokens(): Map<string, string> {
   const out = new Map<string, string>();
-  for (const [, text] of files) for (const r of rules(text)) if (r.selector === ".stories-app") for (const [k, v] of decls(r.body)) if (k.startsWith("--st-")) out.set(k, v);
+  for (const [, text] of darkFiles) for (const r of rules(text)) if (r.selector === ".stories-app") for (const [k, v] of decls(r.body)) if (k.startsWith("--st-")) out.set(k, v);
   for (const [k, v] of out) {
     const ref = /^var\((--st-[a-z0-9-]+)\)$/.exec(v);
     if (ref && out.has(ref[1]!)) out.set(k, out.get(ref[1]!)!);
@@ -211,7 +216,7 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
 
 
   it("set Clips Funded' toasts in Fraunces: the shell draws them outside .stories-app, so .toasts .st-toast gets --st-font's very stack", () => {
-    const toast = files.flatMap(([, text]) => rules(text).filter((r) => r.selector === ".toasts .st-toast").flatMap((r) => decls(r.body)));
+    const toast = darkFiles.flatMap(([, text]) => rules(text).filter((r) => r.selector === ".toasts .st-toast").flatMap((r) => decls(r.body)));
     const d = new Map(toast);
     expect(d.get("--st-font")).toBe(tokens().get("--st-font"));
     expect(d.get("font-family")).toBe("var(--st-font)");
