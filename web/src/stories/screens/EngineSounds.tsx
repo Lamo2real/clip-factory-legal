@@ -14,6 +14,7 @@ import "../styles/sd-engine.css";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { putFile } from "../../api/upload.ts";
 import { A } from "../../components/ui.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
 import { ReloadSpark } from "../../components/UpdateBar.tsx";
 import { useToast } from "../../components/Toasts.tsx";
@@ -183,7 +184,7 @@ export function EngineSoundsScreen({ ws }: { ws: string }) {
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           {/* on the head's plate, as on Characters and Production: never loose words on the picture */}
-          <A href={storiesHref({ name: "cars" })} className="st-s-back st-s-back--orb">
+          <A data-press="" href={storiesHref({ name: "cars" })} className="st-s-back st-s-back--orb">
             <span className="st-s-back__orb">‹</span> Vehicles
           </A>
           <h1 className="st-s-head__title">{W.library}</h1>
@@ -193,13 +194,13 @@ export function EngineSoundsScreen({ ws }: { ws: string }) {
       {player.state === "off" ? (
         <div className="st-sd-hint" role="status">
           <span className="st-sd-hint__text">{SAMPLE_WORDS.soundsOff}</span>
-          <button type="button" className="st-btn st-sd-hint__btn" onClick={() => setStoriesDevicePref("sound.enabled", true)}>
+          <button data-press="" type="button" className="st-btn st-sd-hint__btn" onClick={() => setStoriesDevicePref("sound.enabled", true)}>
             {SAMPLE_WORDS.turnOn}
           </button>
         </div>
       ) : null}
       {error && !lib ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void reload()}>Try again</button>}>
           {error}
         </Notice>
       ) : !lib ? (
@@ -263,7 +264,7 @@ function BuiltInEngines({ ws, lib, hear, replace }: { ws: string; lib: EngineLib
             const h = heardEngine(lib, engineFrom(s));
             return (
               <SlotRow key={s.id} slot={engineSlot(s.id)} label={label} line={s.line} lib={lib} replace={replace} hear={hear(`sound:${s.id}`, label, h.spec, h.ref)}>
-                <button type="button" className="st-btn" aria-label={`${W.remove} ${label}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenSounds: [...lib.hiddenSounds, s.id] }, `${label} is removed.`)}>
+                <button data-press="" type="button" className="st-btn" aria-label={`${W.remove} ${label}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenSounds: [...lib.hiddenSounds, s.id] }, `${label} is removed.`)}>
                   {W.remove}
                 </button>
               </SlotRow>
@@ -287,7 +288,7 @@ function BuiltInEngines({ ws, lib, hear, replace }: { ws: string; lib: EngineLib
                     <span className="st-eng-row__name">{label}</span>
                     <span className="st-eng-row__line">{s.line}</span>
                   </span>
-                  <button type="button" className="st-btn" aria-label={`${W.bringBack} ${label}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenSounds: lib.hiddenSounds.filter((x) => x !== s.id) }, `${label} is back.`)}>
+                  <button data-press="" type="button" className="st-btn" aria-label={`${W.bringBack} ${label}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenSounds: lib.hiddenSounds.filter((x) => x !== s.id) }, `${label} is back.`)}>
                     {W.bringBack}
                   </button>
                 </li>
@@ -480,12 +481,12 @@ function YourSounds({ ws, lib, hear, hearSample, failed }: { ws: string; lib: En
 
   const sendingIds = new Set(sending.map((x) => x.soundId).filter(Boolean));
   const del = (s: OwnEngineSound, main = false) => (
-    <button type="button" className={main ? "st-btn st-btn--main" : "st-btn"} aria-label={`${W.delete} ${s.name}`} onClick={() => setDeleting(s)}>
+    <button data-press="" type="button" className={main ? "st-btn st-btn--main" : "st-btn"} aria-label={`${W.delete} ${s.name}`} onClick={() => setDeleting(s)}>
       {W.delete}
     </button>
   );
   const edit = (s: OwnEngineSound) => (
-    <button type="button" className="st-btn" aria-label={`${W.edit} ${s.name}`} onClick={() => setEditing(s)}>
+    <button data-press="" type="button" className="st-btn" aria-label={`${W.edit} ${s.name}`} onClick={() => setEditing(s)}>
       {W.edit}
     </button>
   );
@@ -539,7 +540,7 @@ function YourSounds({ ws, lib, hear, hearSample, failed }: { ws: string; lib: En
             <span className="st-eng-row__line st-eng-row__problem">{problemLine(s)}</span>
           </span>
           <span className="st-eng-row__btns">
-            <button type="button" className="st-btn st-btn--main" aria-label={`${W.checkAgain} ${s.name}`} onClick={() => void checkAgain(s)}>
+            <button data-press="strong" type="button" className="st-btn st-btn--main" aria-label={`${W.checkAgain} ${s.name}`} onClick={() => void checkAgain(s)}>
               {W.checkAgain}
             </button>
             {edit(s)}
@@ -618,6 +619,11 @@ function YourSounds({ ws, lib, hear, hearSample, failed }: { ws: string; lib: En
       <EngineSelect label={W.engineType} value={like} onChange={(v) => setLike(v as EngineSoundId)} />
       <RevHint from={hintLo} to={hintHi} onFrom={setHintLo} onTo={setHintHi} problem={hintTried ? hint.problem : null} />
       <div className={`st-eng-drop${drop.over ? " is-over" : ""}`}>
+        <span className="st-fan" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
         <span className="st-eng-drop__words">{W.drop}</span>
         <input
           type="file"
@@ -637,7 +643,7 @@ function YourSounds({ ws, lib, hear, hearSample, failed }: { ws: string; lib: En
             if (files.length) send(files);
           }}
         />
-        <label htmlFor={`${id}-f`} className="st-btn st-btn--main" aria-disabled={full || undefined}>
+        <label data-press="strong" htmlFor={`${id}-f`} className="st-btn st-btn--main" aria-disabled={full || undefined}>
           <StIcon name="plus" size={20} />
           {W.pickFile}
         </label>
@@ -754,11 +760,13 @@ function EditSound({ ws, sound, hear, onClose }: { ws: string; sound: OwnEngineS
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onClose}>
+          <button data-press="" type="button" className="st-btn" onClick={onClose}>
             {W.cancel}
           </button>
-          <button type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void save()}>
-            {busy ? "Saving…" : W.save}
+          <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void save()}>
+            <PressLabel state={busy ? "busy" : problem ? "error" : "idle"} busy="Saving…">
+              {W.save}
+            </PressLabel>
           </button>
         </>
       }
@@ -831,10 +839,10 @@ function RevPresets({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hear: H
               p.name,
               ownPresetItem(p).engine,
               <>
-                <button type="button" className="st-btn" aria-label={`${W.edit} ${p.name}`} onClick={() => setEditing(p)}>
+                <button data-press="" type="button" className="st-btn" aria-label={`${W.edit} ${p.name}`} onClick={() => setEditing(p)}>
                   {W.edit}
                 </button>
-                <button type="button" className="st-btn" aria-label={`${W.delete} ${p.name}`} onClick={() => setDeleting(p)}>
+                <button data-press="" type="button" className="st-btn" aria-label={`${W.delete} ${p.name}`} onClick={() => setDeleting(p)}>
                   {W.delete}
                 </button>
               </>,
@@ -842,7 +850,7 @@ function RevPresets({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hear: H
           )}
         </ul>
       ) : null}
-      <button
+      <button data-press=""
         type="button"
         className="st-btn st-eng-add"
         aria-disabled={full || undefined}
@@ -862,7 +870,7 @@ function RevPresets({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hear: H
             p.id,
             p.name,
             p.engine,
-            <button type="button" className="st-btn" aria-label={`${W.remove} ${p.name}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenPresets: [...lib.hiddenPresets, p.id] }, `${p.name} is removed.`)}>
+            <button data-press="" type="button" className="st-btn" aria-label={`${W.remove} ${p.name}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenPresets: [...lib.hiddenPresets, p.id] }, `${p.name} is removed.`)}>
               {W.remove}
             </button>,
           ),
@@ -877,7 +885,7 @@ function RevPresets({ ws, lib, hear }: { ws: string; lib: EngineLibrary; hear: H
                 p.id,
                 p.name,
                 p.engine,
-                <button type="button" className="st-btn" aria-label={`${W.bringBack} ${p.name}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenPresets: lib.hiddenPresets.filter((x) => x !== p.id) }, `${p.name} is back.`)}>
+                <button data-press="" type="button" className="st-btn" aria-label={`${W.bringBack} ${p.name}`} aria-disabled={hide.busy || undefined} onClick={() => void hide.save({ hiddenPresets: lib.hiddenPresets.filter((x) => x !== p.id) }, `${p.name} is back.`)}>
                   {W.bringBack}
                 </button>,
               ),
@@ -954,11 +962,13 @@ function PresetSheet({ ws, lib, preset, hear, onClose }: { ws: string; lib: Engi
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onClose}>
+          <button data-press="" type="button" className="st-btn" onClick={onClose}>
             {W.cancel}
           </button>
-          <button type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void save()}>
-            {busy ? "Saving…" : W.save}
+          <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void save()}>
+            <PressLabel state={busy ? "busy" : problem ? "error" : "idle"} busy="Saving…">
+              {W.save}
+            </PressLabel>
           </button>
         </>
       }
@@ -1133,10 +1143,10 @@ function useReplace(ws: string, lib: EngineLibrary | null): Replace {
             onClose={() => setBacking(null)}
             actions={
               <>
-                <button type="button" className="st-btn" onClick={() => setBacking(null)}>
+                <button data-press="" type="button" className="st-btn" onClick={() => setBacking(null)}>
                   {W.keepFile}
                 </button>
-                <button type="button" className="st-btn st-btn--main" onClick={() => void goBack(backing)}>
+                <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={() => void goBack(backing)}>
                   {W.goBack}
                 </button>
               </>
@@ -1156,7 +1166,7 @@ function useReplace(ws: string, lib: EngineLibrary | null): Replace {
             onSave={(name) => void saveName(renaming, name)}
             extra={
               lib?.names?.[renaming] ? (
-                <button type="button" className="st-btn" aria-disabled={busy || undefined} onClick={() => !busy && void saveName(renaming, null)}>
+                <button data-press="" type="button" className="st-btn" aria-disabled={busy || undefined} onClick={() => !busy && void saveName(renaming, null)}>
                   {W.resetName}
                 </button>
               ) : null
@@ -1198,15 +1208,15 @@ function SlotRow({ slot, label, line, lib, replace, hear, children }: { slot: En
         {drop.refused ? <span className="st-eng-row__line st-eng-row__problem">{drop.refused}</span> : null}
       </span>
       <span className="st-eng-row__btns">
-        <button type="button" className="st-btn" aria-label={`${W.useMine}: ${label}`} aria-disabled={progress !== undefined || undefined} onClick={() => progress === undefined && replace.pick(slot)}>
+        <button data-press="" type="button" className="st-btn" aria-label={`${W.useMine}: ${label}`} aria-disabled={progress !== undefined || undefined} onClick={() => progress === undefined && replace.pick(slot)}>
           {W.useMine}
         </button>
         {replaced || waiting ? (
-          <button type="button" className="st-btn" aria-label={`${W.back}: ${label}`} onClick={() => replace.back(slot)}>
+          <button data-press="" type="button" className="st-btn" aria-label={`${W.back}: ${label}`} onClick={() => replace.back(slot)}>
             {W.back}
           </button>
         ) : null}
-        <button type="button" className="st-btn" aria-label={`${W.rename} ${label}`} onClick={() => replace.rename(slot)}>
+        <button data-press="" type="button" className="st-btn" aria-label={`${W.rename} ${label}`} onClick={() => replace.rename(slot)}>
           {W.rename}
         </button>
         {children}

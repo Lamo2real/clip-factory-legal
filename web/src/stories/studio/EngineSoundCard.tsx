@@ -197,11 +197,11 @@ export function EngineSoundCard({ ws, engine, onChange }: { ws: string | null; e
               <span className="st-sd-hearrow__word">{W.hearLaunch}</span>
             </HearButton>
           ) : null}
-          <button type="button" className="st-btn" aria-haspopup="dialog" onClick={() => setListing(true)}>
+          <button data-press="" type="button" className="st-btn" aria-haspopup="dialog" onClick={() => setListing(true)}>
             {engine ? W.change : W.pick}
           </button>
           {engine ? (
-            <button type="button" className="st-btn" onClick={() => onChange(undefined)}>
+            <button data-press="" type="button" className="st-btn" onClick={() => onChange(undefined)}>
               {W.none}
             </button>
           ) : null}
@@ -209,7 +209,7 @@ export function EngineSoundCard({ ws, engine, onChange }: { ws: string | null; e
       </div>
 
       {error && !lib ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void reload()}>Try again</button>}>
           {error}
         </Notice>
       ) : null}
@@ -228,7 +228,7 @@ export function EngineSoundCard({ ws, engine, onChange }: { ws: string | null; e
           ))}
         </div>
         {presets.length > FIRST_PRESETS ? (
-          <button type="button" className="st-btn st-sd-more" aria-expanded={morePresets} onClick={() => setMorePresets(!morePresets)}>
+          <button data-press="" type="button" className="st-btn st-sd-more" aria-expanded={morePresets} onClick={() => setMorePresets(!morePresets)}>
             {morePresets ? "Fewer presets" : "More presets"}
           </button>
         ) : null}
@@ -269,7 +269,7 @@ export function EngineSoundCard({ ws, engine, onChange }: { ws: string | null; e
           <GearboxFold engine={engine} onChange={(gearbox) => onChange(gearbox ? { ...engine, gearbox } : withoutGearbox(engine))} onCommit={(gearbox) => playLaunch(gearbox ? { ...engine, gearbox } : withoutGearbox(engine))} />
           {problem ? <Notice tone="bad">{problem}</Notice> : null}
           <div className="st-eng-card__btns">
-            <button
+            <button data-press=""
               type="button"
               className="st-btn"
               aria-disabled={!ws || !!problem || undefined}
@@ -284,13 +284,13 @@ export function EngineSoundCard({ ws, engine, onChange }: { ws: string | null; e
             >
               {W.savePreset}
             </button>
-            <A href={storiesHref({ name: "engine_sounds" })} className="st-btn st-eng-link">
+            <A data-press="" href={storiesHref({ name: "engine_sounds" })} className="st-btn st-eng-link">
               {W.library}
             </A>
           </div>
         </div>
       ) : (
-        <A href={storiesHref({ name: "engine_sounds" })} className="st-btn st-eng-link">
+        <A data-press="" href={storiesHref({ name: "engine_sounds" })} className="st-btn st-eng-link">
           {W.library}
         </A>
       )}
@@ -355,7 +355,7 @@ function EngineList({
                     <span className="st-eng-row__name">{s.name}</span>
                     <span className="st-eng-row__line">{readyLine(s)}</span>
                   </span>
-                  <button type="button" className={`st-btn${on ? "" : " st-eng-row__pick"}`} aria-pressed={on} onClick={() => onPick(spec)}>
+                  <button data-press="" type="button" className={`st-btn${on ? "" : " st-eng-row__pick"}`} aria-pressed={on} onClick={() => onPick(spec)}>
                     {on ? (
                       <>
                         Picked <StIcon name="check" size={16} />
@@ -386,7 +386,7 @@ function EngineList({
                   <span className="st-eng-row__name">{label}</span>
                   <span className="st-eng-row__line">{r ? usingLine(r.name) : s.line}</span>
                 </span>
-                <button type="button" className="st-btn" aria-pressed={on} onClick={() => onPick(on ? engine! : spec)}>
+                <button data-press="" type="button" className="st-btn" aria-pressed={on} onClick={() => onPick(on ? engine! : spec)}>
                   {on ? (
                     <>
                       Picked <StIcon name="check" size={16} />
@@ -506,7 +506,7 @@ function GearboxFold({ engine, onChange, onCommit }: { engine: VehicleEngine; on
           />
         )}
         {own ? (
-          <button
+          <button data-press=""
             type="button"
             className="st-btn st-eng-link"
             onClick={() => {

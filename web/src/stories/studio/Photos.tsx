@@ -232,6 +232,13 @@ export function Photos({
         {label}
       </span>
       <div className={`st-s-photos__zone${drop.over ? " is-over" : ""}`} role="group" aria-labelledby={`${id}-l`} aria-describedby={`${id}-h`} {...drop.bind} onPaste={onPaste}>
+        {photos.length ? null : (
+          <span className="st-fan" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
         {photos.length ? (
           <ul className="st-s-photos__list">
             {photos.map((p, i) => {
@@ -239,7 +246,7 @@ export function Photos({
               return (
                 <li key={p.key} className={`st-s-photos__item is-${p.state}`}>
                   {p.state === "failed" ? (
-                    <button type="button" className="st-s-photos__retry" aria-label={`${Noun} ${i + 1} didn't send. Tap to try again`} onClick={() => retry(p.key)}>
+                    <button data-press="" type="button" className="st-s-photos__retry" aria-label={`${Noun} ${i + 1} didn't send. Tap to try again`} onClick={() => retry(p.key)}>
                       {pic}
                       <span className="st-s-photos__again" aria-hidden="true">
                         Tap to try again
@@ -249,7 +256,7 @@ export function Photos({
                     <span className="st-s-photos__pic">{pic}</span>
                   )}
                   {p.state === "sending" ? <ProgressBar value={progress[p.key] ?? 0} label={`Sending ${noun} ${i + 1}`} /> : null}
-                  <button type="button" className="st-s-iconbtn st-s-photos__remove" aria-label={`Remove ${noun} ${i + 1}`} onClick={() => remove(p.key)}>
+                  <button data-press="" type="button" className="st-s-iconbtn st-s-photos__remove" aria-label={`Remove ${noun} ${i + 1}`} onClick={() => remove(p.key)}>
                     <span aria-hidden="true">×</span>
                   </button>
                 </li>
@@ -278,7 +285,7 @@ export function Photos({
               if (files.length) add(files);
             }}
           />
-          <label htmlFor={`${id}-f`} className="st-btn" aria-disabled={full || undefined}>
+          <label data-press="" htmlFor={`${id}-f`} className="st-btn" aria-disabled={full || undefined}>
             Add photos
           </label>
         </span>

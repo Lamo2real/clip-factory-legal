@@ -7,6 +7,7 @@
 // its editor has only Sounds (its engine sound and car sounds, §45.54) and Name, beside its big moving preview. Its
 // looks change only by Design with AI again (from its photos).
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { isCar, type CarInput, type CharacterInput, type PersonInput } from "../api/types.ts";
 import { CATALOG } from "../engine/catalog.ts";
 import type { ActionId, CharacterLook, Expression } from "../engine/types.ts";
@@ -115,7 +116,8 @@ export function CharacterEditor({
   startPart?: EditorPart;
   mode: "new" | "edit";
   saving: boolean;
-  onSave: (c: CharacterInput) => void;
+  /** answers true once the server saved it, false when it did not (the button then shows which) */
+  onSave: (c: CharacterInput) => void | Promise<boolean>;
   /** What the server said about the last Save. */
   serverProblem?: ReactNode;
   /** More under the preview (the reference pictures, the AI picture). */
@@ -132,6 +134,7 @@ export function CharacterEditor({
   const [face, setFace] = useState<Expression>(() => showFace(initial));
   const [move, setMove] = useState<ActionId>("idle");
   const [problem, setProblem] = useState<string | null>(null);
+  const press = usePressState();
   const [trait, setTrait] = useState("");
   const [box, width] = useWidth<HTMLDivElement>(220);
   // a vehicle is long and low: its stage may be a little bigger (§45.48)
@@ -188,9 +191,11 @@ export function CharacterEditor({
     if (why) {
       setProblem(why);
       setPart(partFor(why, !!car));
+      void press.run(() => false);
       return;
     }
-    onSave({ ...c, name: c.name.trim(), traits: c.traits.map((t) => t.trim()).filter(Boolean) });
+    const sent = onSave({ ...c, name: c.name.trim(), traits: c.traits.map((t) => t.trim()).filter(Boolean) });
+    if (sent) void press.run(() => sent);
   }
 
   function toggleFace(e: Expression) {
@@ -294,7 +299,7 @@ export function CharacterEditor({
                       <Chip on={on} onToggle={() => toggleFace(e.id)} locked={e.id === "neutral"} lockedWhy="Every character keeps the Neutral face.">
                         {on ? "Uses it" : "Use it"}
                       </Chip>
-                      <button
+                      <button data-press=""
                         type="button"
                         className="st-btn st-s-small"
                         aria-pressed={face === e.id}
@@ -398,7 +403,7 @@ export function CharacterEditor({
                     }
                   }}
                 />
-                <button type="button" className="st-btn" aria-disabled={!trait.trim() || undefined} onClick={addTrait}>
+                <button data-press="" type="button" className="st-btn" aria-disabled={!trait.trim() || undefined} onClick={addTrait}>
                   Add
                 </button>
               </span>
@@ -406,7 +411,7 @@ export function CharacterEditor({
                 <ul className="st-s-chips">
                   {c.traits.map((t) => (
                     <li key={t}>
-                      <button type="button" className="st-s-chipbtn is-on" aria-label={`Remove ${t}`} onClick={() => set({ traits: c.traits.filter((x) => x !== t) })}>
+                      <button data-press="" type="button" className="st-s-chipbtn is-on" aria-label={`Remove ${t}`} onClick={() => set({ traits: c.traits.filter((x) => x !== t) })}>
                         {t} <span aria-hidden="true">×</span>
                       </button>
                     </li>
@@ -422,18 +427,20 @@ export function CharacterEditor({
 
         <div className="st-s-actionbar">
           {at > 0 ? (
-            <button type="button" className="st-btn" onClick={() => goTo(parts[at - 1]!.value)}>
+            <button data-press="" type="button" className="st-btn" onClick={() => goTo(parts[at - 1]!.value)}>
               Back
             </button>
           ) : null}
           {!last ? (
-            <button type="button" className={`st-btn${mode === "new" ? " st-btn--main" : ""}`} onClick={() => goTo(parts[at + 1]!.value)}>
+            <button data-press="" type="button" className={`st-btn${mode === "new" ? " st-btn--main" : ""}`} onClick={() => goTo(parts[at + 1]!.value)}>
               Next: {parts[at + 1]!.label}
             </button>
           ) : null}
           {mode === "edit" || last ? (
-            <button type="button" className="st-btn st-btn--main" aria-disabled={saving || undefined} onClick={() => !saving && save()}>
-              {saving ? "Saving…" : mode === "new" ? (car ? "Save vehicle" : "Save character") : "Save changes"}
+            <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={saving || undefined} onClick={() => !saving && save()}>
+              <PressLabel state={saving && press.state === "idle" ? "busy" : press.state} busy="Saving…" done="Saved">
+                {mode === "new" ? (car ? "Save vehicle" : "Save character") : "Save changes"}
+              </PressLabel>
             </button>
           ) : null}
         </div>
