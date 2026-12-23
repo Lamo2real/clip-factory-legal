@@ -47,6 +47,8 @@ const MAX_UPLOAD = 5 * 1024 ** 3;
 const SWAP_MS = 400;
 /** After Make clips says yes, Home holds this long so the tick shows and the cards leave for Jobs, then opens the job. */
 const SENT_HOLD_MS = 520;
+/** Make clips' send-off cards start this long after its burst. */
+const SEND_OFF_AFTER_MS = 250;
 /** The notes box's hint: a phone gets the short one, so it fits on one line. */
 export const NOTES_PLACEHOLDER = "Campaign tags like #gta6, names to mention, moments to skip";
 export const NOTES_PLACEHOLDER_PHONE = "Tags, names, moments to skip";
@@ -773,8 +775,8 @@ function JobForm() {
       // burst (on its own layer over the page) plays on over it.
       if (mounted.current) celebrate(actions.current?.querySelector("button[type=submit]") ?? actions.current, { size: "medium", tap: !cheered, marks: false });
       void refresh().catch(() => undefined);
-      // Small cards leave the button for Jobs: that is where the work is now.
-      if (mounted.current) sendOff(actions.current?.querySelector("button[type=submit]"), sendTarget("jobs"));
+      // Small cards leave the button for Jobs: that is where the work is now. A beat after the burst, so each is seen.
+      if (mounted.current) sendOff(actions.current?.querySelector("button[type=submit]"), sendTarget("jobs"), { delay: SEND_OFF_AFTER_MS });
       // Never held by this form's own "Leave and stop the upload?" (the file is all up by now).
       const open = () => {
         starting.current = false;

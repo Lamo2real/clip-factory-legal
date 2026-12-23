@@ -1,8 +1,10 @@
 // Throw away from a list (the owner's recording, 2026-12-21): a copy of the row tips and fades off while the rows under
 // it glide up into its place. Only a picture: the throw itself already happened, and calm motion shows none of it.
+import { calmNow } from "../../lib/drawIn.tsx";
+
 export function flickAway(row: Element | null | undefined) {
   if (!(row instanceof HTMLElement) || typeof row.animate !== "function") return;
-  if (document.documentElement.classList.contains("reduce-motion") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (calmNow()) return;
   const box = row.getBoundingClientRect();
   const ghost = row.cloneNode(true) as HTMLElement;
   ghost.setAttribute("aria-hidden", "true");

@@ -7,6 +7,7 @@
 //  - usePressState + PressLabel: idle -> busy (a thin ring) -> done (a tick draws itself) or error (a short nudge).
 //  - sendOff(from, to): small cards lift out of a button and glide to where the work went; the target pulses once.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { calmNow } from "./drawIn.tsx";
 
 export const PRESS_IN_MS = 90;
 export const PRESS_OUT_MS = 240;
@@ -19,12 +20,6 @@ export const PRESS_ERROR_MS = 900;
 /** The same curves as --press-ease-out and --press-ease-spring (styles/press.css). */
 const EASE_OUT = "cubic-bezier(.2,.7,.2,1)";
 const EASE_SPRING = "cubic-bezier(.3,1.4,.5,1)";
-
-/** Calm motion as the page on screen sees it. */
-function calm(): boolean {
-  if (document.documentElement.classList.contains("reduce-motion")) return true;
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 /** element.animate where there is one; motion is never worth an error. */
 function play(el: Element, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | null {
@@ -115,7 +110,7 @@ export function installPress(root: Document = document): () => void {
 
   const press = (key: number | "key", el: HTMLElement, x?: number, y?: number) => {
     release(key, true);
-    if (calm()) return;
+    if (calmNow()) return;
     const box = light(el, x, y);
     const down = play(el, [{ scale: "1" }, { scale: String(PRESS_SCALE) }], { duration: PRESS_IN_MS, easing: EASE_OUT, fill: "forwards" });
     el.dataset.pressed = "";
@@ -225,7 +220,7 @@ export function PressLabel({ state, busy, done, children }: { state: PressState;
   });
 
   useEffect(() => {
-    if (state !== "error" || calm()) return;
+    if (state !== "error" || calmNow()) return;
     const button = ref.current?.closest("button, a");
     if (!button) return;
     play(button, [{ translate: "0" }, { translate: "-6px" }, { translate: "6px" }, { translate: "-6px" }, { translate: "6px" }, { translate: "0" }], {
@@ -259,11 +254,11 @@ export function sendTarget(name: string): HTMLElement | null {
 
 /**
  * Up to three small cards lift out of `from`, fan, and glide along a curve into `to`, which answers with one soft
- * pulse. Call it in the tap itself (the button's place is read at once). Nothing happens when either end is missing
- * or unseen, or under calm motion.
+ * pulse. Call it in the tap itself (the button's place is read at once). `delay` holds the cards back that long, so a
+ * burst on the same button is seen first. Nothing happens when either end is missing or unseen, or under calm motion.
  */
-export function sendOff(from: Element | null | undefined, to: Element | null | undefined, { cards = 3 }: { cards?: number } = {}): void {
-  if (!from || !to || calm()) return;
+export function sendOff(from: Element | null | undefined, to: Element | null | undefined, { cards = 3, delay = 0 }: { cards?: number; delay?: number } = {}): void {
+  if (!from || !to || calmNow()) return;
   const a = from.getBoundingClientRect();
   const b = to.getBoundingClientRect();
   if (!a.width || !a.height || !b.width || !b.height) return;
@@ -273,48 +268,52 @@ export function sendOff(from: Element | null | undefined, to: Element | null | u
   const ex = b.left + b.width / 2;
   const ey = b.top + b.height / 2;
 
-  const layer = document.createElement("div");
-  layer.className = "press-send";
-  layer.setAttribute("aria-hidden", "true");
-  document.body.appendChild(layer);
+  const fly = () => {
+    const layer = document.createElement("div");
+    layer.className = "press-send";
+    layer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(layer);
 
-  const stagger = 40;
-  const flight = SEND_OFF_MS - (count - 1) * stagger;
-  // The card in front is drawn last, so it lies on top of the two it fans from.
-  const spreads = count === 3 ? [-1, 1, 0] : count === 2 ? [-0.6, 0.6] : [0];
-  spreads.forEach((spread, i) => {
-    const card = document.createElement("span");
-    card.className = i === count - 1 ? "press-send__card press-send__card--front" : "press-send__card";
-    layer.appendChild(card);
-    // Where the card stands after lifting out, and the bow of its path from there.
-    const lx = sx + spread * 18;
-    const ly = sy - 34 + Math.abs(spread) * 5;
-    const cx = (lx + ex) / 2;
-    const cy = Math.max(12, Math.min(ly, ey) - Math.min(140, 36 + Math.abs(ex - lx) * 0.14));
-    const at = (x: number, y: number, turn: number, size: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${turn}deg) scale(${size})`;
-    const lift = 0.28;
-    const frames: Keyframe[] = [
-      { offset: 0, transform: at(sx, sy, 0, 0.45), opacity: 0 },
-      { offset: lift, transform: at(lx, ly, spread * 13, 1), opacity: 1 },
-    ];
-    for (let step = 1; step <= 8; step++) {
-      const s = step / 8;
-      // Slow out of the fan, quick in the middle, soft into the target.
-      const t = s * s * (3 - 2 * s);
-      const u = 1 - t;
-      frames.push({
-        offset: lift + (1 - lift) * s,
-        transform: at(u * u * lx + 2 * u * t * cx + t * t * ex, u * u * ly + 2 * u * t * cy + t * t * ey, spread * 13 * u, 1 - 0.68 * t),
-        opacity: s > 0.85 ? (1 - s) / 0.15 : 1,
-      });
-    }
-    play(card, frames, { duration: flight, delay: i * stagger, fill: "both" });
-  });
+    const stagger = 40;
+    const flight = SEND_OFF_MS - (count - 1) * stagger;
+    // The card in front is drawn last, so it lies on top of the two it fans from.
+    const spreads = count === 3 ? [-1, 1, 0] : count === 2 ? [-0.6, 0.6] : [0];
+    spreads.forEach((spread, i) => {
+      const card = document.createElement("span");
+      card.className = i === count - 1 ? "press-send__card press-send__card--front" : "press-send__card";
+      layer.appendChild(card);
+      // Where the card stands after lifting out, and the bow of its path from there.
+      const lx = sx + spread * 18;
+      const ly = sy - 34 + Math.abs(spread) * 5;
+      const cx = (lx + ex) / 2;
+      const cy = Math.max(12, Math.min(ly, ey) - Math.min(140, 36 + Math.abs(ex - lx) * 0.14));
+      const at = (x: number, y: number, turn: number, size: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${turn}deg) scale(${size})`;
+      const lift = 0.28;
+      const frames: Keyframe[] = [
+        { offset: 0, transform: at(sx, sy, 0, 0.45), opacity: 0 },
+        { offset: lift, transform: at(lx, ly, spread * 13, 1), opacity: 1 },
+      ];
+      for (let step = 1; step <= 8; step++) {
+        const s = step / 8;
+        // Slow out of the fan, quick in the middle, soft into the target.
+        const t = s * s * (3 - 2 * s);
+        const u = 1 - t;
+        frames.push({
+          offset: lift + (1 - lift) * s,
+          transform: at(u * u * lx + 2 * u * t * cx + t * t * ex, u * u * ly + 2 * u * t * cy + t * t * ey, spread * 13 * u, 1 - 0.68 * t),
+          opacity: s > 0.85 ? (1 - s) / 0.15 : 1,
+        });
+      }
+      play(card, frames, { duration: flight, delay: i * stagger, fill: "both" });
+    });
 
-  setTimeout(() => {
-    layer.remove();
-    if (!to.isConnected || !(to instanceof HTMLElement)) return;
-    play(to, [{ scale: "1" }, { scale: "1.07", offset: 0.4 }, { scale: "1" }], { duration: 360, easing: EASE_OUT });
-    light(to);
-  }, SEND_OFF_MS);
+    setTimeout(() => {
+      layer.remove();
+      if (!to.isConnected || !(to instanceof HTMLElement)) return;
+      play(to, [{ scale: "1" }, { scale: "1.07", offset: 0.4 }, { scale: "1" }], { duration: 360, easing: EASE_OUT });
+      light(to);
+    }, SEND_OFF_MS);
+  };
+  if (delay > 0) setTimeout(fly, delay);
+  else fly();
 }

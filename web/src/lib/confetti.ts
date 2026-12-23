@@ -2,12 +2,8 @@ import { prefersReducedMotion } from "./prefs.ts";
 import { clipsHidden } from "../app/shell.ts";
 import { pixelBurst } from "./pixel.ts";
 
-/**
- * Vermilion, bone and leaf for the green glass, plus one raised green (#1B4A3B) that shows when the glass is light
- * (see-through over a light desktop), where the bone and cream pieces fade. Each backdrop keeps at least three
- * colours that show.
- */
-export const CONFETTI_COLORS = ["#E8392B", "#EFE7DA", "#F07A6C", "#5FA585", "#FFF8EE", "#1B4A3B"] as const;
+/** The light look's colours: the accent and a paler blue, ink, soft peach and lilac. Each shows on the pale page. */
+export const CONFETTI_COLORS = ["#2B55D6", "#7D9CF0", "#15161B", "#F2AD8C", "#B7A2E6", "#5C7DE8"] as const;
 const COLORS = CONFETTI_COLORS;
 
 /** How long one ribbon burst lasts. */

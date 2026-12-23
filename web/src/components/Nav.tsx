@@ -205,6 +205,7 @@ export function Sidebar({ route }: { route?: Route } = {}) {
             <A
               href={item.href}
               className={`sidebar__item${active === item.key ? " is-active" : ""}`}
+              data-press=""
               data-help={`nav-${item.key}`}
               data-send-target={item.key}
               aria-current={active === item.key ? "page" : undefined}
@@ -298,6 +299,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
               <A
                 href={item.href}
                 className={`tabbar__item${active === item.key ? " is-active" : ""}`}
+                data-press=""
                 data-help={`nav-${item.key}`}
                 data-send-target={item.key}
                 aria-current={active === item.key ? "page" : undefined}
@@ -319,6 +321,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
             ref={moreBtn}
             type="button"
             className={`tabbar__item tabbar__more${inMore ? " is-active" : ""}`}
+            data-press=""
             data-help="nav-more"
             data-send-target="jobs" // Jobs lives in More on a phone: what is sent there lands on it (lib/press.tsx).
             aria-haspopup="dialog"
