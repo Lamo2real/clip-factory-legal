@@ -1,5 +1,5 @@
 {
- "version": "598fc776b2d1",
+ "version": "30d01ef8e9a4",
  "parts": [
   {
    "id": "app-map",
@@ -729,7 +729,7 @@
    "id": "contracts-120",
    "title": "CONTRACTS: 120. GPT 6.3 Astra for clip jobs (2026-12-23)",
    "line": "Settings offers it after Opus 5.6 (§23.1), on Converse. Its requestShape in config/models.json sets: no cache",
-   "chars": 620
+   "chars": 1227
   },
   {
    "id": "adr-01",
