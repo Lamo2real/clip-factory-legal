@@ -3264,3 +3264,9 @@ html .getapp__hint:not(.is-now) {
   background: none;
   box-shadow: none;
 }
+/* A tablet: the four-level trail on a platform's setup page stays on one row. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  html .settings .crumbs__list {
+    column-gap: 0;
+  }
+}
