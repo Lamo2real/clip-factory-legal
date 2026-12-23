@@ -32,6 +32,7 @@ import {
   veilsFor,
   VEIL,
   type StoriesLook,
+  LIGHT,
 } from "../src/stories/look.ts";
 import { LookSection } from "../src/stories/settings/LookSection.tsx";
 import { AppPanes, useAppActive } from "../src/stories/pane.tsx";
@@ -186,8 +187,8 @@ describe("the figures", () => {
 });
 
 describe("the background is Stories' own", () => {
-  it("defaults to Colours › Ember and keeps a choice in cf.stories.prefs only", () => {
-    expect(storiesLook()).toMatchObject({ mode: "colours", strength: "clear", colours: [...EMBER] });
+  it("defaults to Colours › Light and keeps a choice in cf.stories.prefs only", () => {
+    expect(storiesLook()).toMatchObject({ mode: "colours", strength: "clear", colours: [...LIGHT] });
     setStoriesLook({ mode: "see-through", strength: "frosted" });
     expect(storiesLook()).toMatchObject({ mode: "see-through", strength: "frosted" });
     expect(localStorage.getItem("cf.prefs")).toBeNull();
@@ -299,18 +300,18 @@ describe("the background is Stories' own", () => {
     for (const bar of Array.from(host.querySelectorAll("[role=radiogroup]"))) expect(bar.querySelector(":scope > .glide")).not.toBeNull();
   });
 
-  it("Settings › Look shows what each choice gives, Ember first among the colours, a picture row in Picture", () => {
+  it("Settings › Look shows what each choice gives, Light first among the colours, a picture row in Picture", () => {
     setStoriesLook({ mode: "colours", colours: [...EMBER] });
     render(<LookSection />);
     const art = Array.from(host.querySelectorAll(".st-look__art"));
     expect(art.map((a) => a.className.replace("st-look__art ", ""))).toEqual(["st-look__art--window", "st-look__art--picture", "st-look__art--colours"]);
     expect(art.every((a) => a.getAttribute("aria-hidden") === "true")).toBe(true);
-    // Colours (the default): the presets, Ember chosen, each with its three swatches
+    // Colours (the default): the presets, the picked Ember chosen, each with its three swatches
     const presets = Array.from(host.querySelectorAll<HTMLButtonElement>('[aria-label="Colours"] [role=radio]'));
-    expect(presets.map((p) => p.querySelector(".st-stg-pick__label")?.textContent)).toEqual(["Ember", "Rose", "Lagoon"]);
-    expect(presets[0]!.getAttribute("aria-checked")).toBe("true");
+    expect(presets.map((p) => p.querySelector(".st-stg-pick__label")?.textContent)).toEqual(["Light", "Ember", "Rose", "Lagoon"]);
+    expect(presets[1]!.getAttribute("aria-checked")).toBe("true");
     expect(presets[0]!.querySelectorAll(".st-look__swatch")).toHaveLength(3);
-    act(() => presets[1]!.click());
+    act(() => presets[2]!.click());
     expect(storiesLook().colours).toEqual(["#21121a", "#c8546a", "#f59a7a"]);
     // Picture: until one is chosen, a preview of Ember and the button to choose one (never disabled)
     act(() => host.querySelectorAll<HTMLButtonElement>('[aria-label="Background"] [role=radio]')[1]!.click());

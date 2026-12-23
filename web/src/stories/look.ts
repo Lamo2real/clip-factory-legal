@@ -1,5 +1,10 @@
 // Clips Funded's own background (Stories › Settings › Look): the same three choices as Clip Factory's
-// (BackgroundBranch, CONTRACTS §22.5) with Stories' own colours, numbers and prefs. Never Clip Factory's: the choice
+// (BackgroundBranch, CONTRACTS §22.5) with Stories' own colours, numbers and prefs.
+//
+// The light look (§115) is what is drawn now: the still pastel page is the default (Colours › Light), the warm presets
+// tint its glows, and a picture or the desktop sits under white cards with dark ink. The veil maths further down is the
+// dark system's, kept as Clip Factory keeps its own (lib/background.ts) for the tests that guard it; lookProps draws
+// from the light functions above it. Never Clip Factory's: the choice
 // lives in Stories' own cf.stories.prefs (`look.*` under `more`) and the picture in its own localStorage entry
 // (cf.stories.picture), and nothing here writes Clip Factory's settings.
 //
@@ -53,13 +58,16 @@ export const GLASS_STRENGTHS: readonly GlassStrength[] = ["clear", "frosted"];
 const TIERS: readonly GlassTier[] = ["liquid", "simple", "solid"];
 
 /** The keys in cf.stories.prefs (`more`). `look.glass` is a device override, for checks only (no switch shows it). */
-export const LOOK_KEYS = { mode: "look.mode", strength: "look.strength", colours: "look.colours", glass: "look.glass" } as const;
+export const LOOK_KEYS = { mode: "look.mode", strength: "look.strength", colours: "look.colours", picked: "look.picked", glass: "look.glass" } as const;
 /** The picture's own entry: too big for cf.stories.prefs, and never Clip Factory's cf.background. */
 export const PICTURE_KEY = "cf.stories.picture";
 
-/** Ember: the owner's warm reference (espresso, copper light, amber light). The default of the whole Look. */
+/** Light: the still pastel page (Clip Factory's own base, peach and periwinkle). The default of the whole Look. */
+export const LIGHT: readonly string[] = ["#eaecf0", "#f2ddd5", "#d6dffa"];
+/** Ember: the owner's warm reference (espresso, copper light, amber light). The default until the light look. */
 export const EMBER: readonly string[] = ["#1c130e", "#e2621f", "#ff9a45"];
 export const PRESETS: readonly { id: string; name: string; colours: readonly string[] }[] = [
+  { id: "light", name: "Light", colours: LIGHT },
   { id: "ember", name: "Ember", colours: EMBER },
   { id: "rose", name: "Rose", colours: ["#21121a", "#c8546a", "#f59a7a"] },
   { id: "lagoon", name: "Lagoon", colours: ["#0d1a1b", "#2c8a86", "#e8a65a"] },
@@ -146,6 +154,45 @@ export function minVeil(under: Rgb, inks: readonly Rgb[] = INK_RGB, target = AA)
     const bg = mix(VEIL, under, v);
     if (inks.every((t) => contrast(t, bg) >= target)) return Math.round(v * 100) / 100;
   }
+  return 1;
+}
+
+// ---------- The light look's page (§115) ----------
+
+const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((c, i) => c === b[i]);
+/** The helper grey (glass-tokens.css --st-text-muted): the faintest word that can sit loose on the page. */
+export const LIGHT_GREY: Rgb = [93, 95, 107];
+
+export interface LightStage {
+  base: string;
+  /** the four glows, in the order glass.css draws them: left, right, low left, bottom */
+  glows: readonly [Rgb, Rgb, Rgb, Rgb];
+}
+
+/** A colour as a pastel: white added, as little as keeps helper grey readable on it (AA, with room for two that meet). */
+export function pastel(c: Rgb): Rgb {
+  for (let w = 0; w <= 100; w++) {
+    const p = mix(WHITE, c, w / 100).map(Math.round) as [number, number, number];
+    if (contrast(LIGHT_GREY, p) >= 4.65) return p;
+  }
+  return WHITE;
+}
+
+/** What the light page draws for these colours: Clip Factory's own four pastels, or the chosen colours as pastels. */
+export function lightStage(colours: readonly string[]): LightStage {
+  if (same(colours, LIGHT)) return { base: LIGHT[0]!, glows: [hexToRgb(LIGHT[1]!), hexToRgb(LIGHT[2]!), [220, 234, 236], [224, 216, 238]] };
+  // (the first of two or three colours was the dark ground, so the lights carry the hue; one colour alone tints by itself)
+  const [c1, c2 = c1, c3 = c2] = colours.map(hexToRgb) as Rgb[];
+  const [a, b] = [pastel(c2!), pastel(c3!)];
+  return { base: LIGHT[0]!, glows: [a, b, b, a] };
+}
+
+/** The white veil over the page that keeps helper grey at AA where two glows meet (0 for every preset). */
+export function lightPageVeil(colours: readonly string[]): number {
+  const { glows } = lightStage(colours);
+  // (two glows can meet: the worst spot is one laid half over its neighbour)
+  const spots = glows.map((g, i) => mix(glows[(i + 1) % 4]!, g, 0.5));
+  for (let v = 0; v <= 100; v++) if (spots.every((s) => contrast(LIGHT_GREY, mix(WHITE, s, v / 100)) >= AA)) return v / 100;
   return 1;
 }
 
@@ -570,7 +617,7 @@ const isMode = (v: unknown): v is LookMode => typeof v === "string" && (LOOK_MOD
 const isStrength = (v: unknown): v is GlassStrength => typeof v === "string" && (GLASS_STRENGTHS as readonly string[]).includes(v);
 const isTier = (v: unknown): v is GlassTier => typeof v === "string" && (TIERS as readonly string[]).includes(v);
 
-/** 1 to 3 distinct lower-case #rrggbb colours; anything unusable is Ember. */
+/** 1 to 3 distinct lower-case #rrggbb colours; anything unusable is Ember (storiesLook then draws the default). */
 export function normaliseColours(v: unknown): string[] {
   const out: string[] = [];
   if (Array.isArray(v))
@@ -600,7 +647,16 @@ function readPicture(): string | null {
 let picture: string | null | undefined;
 const pictureListeners = new Set<() => void>();
 
-/** Stories' own look on this device (each part unset is its default: Colours › Ember, Clear). */
+/** The colours kept on this device. Ember was the default until the light look, so Ember that the owner has not picked
+ *  since (look.picked) is no choice of theirs: it becomes Light, like nothing kept at all. Every other colour is theirs. */
+function keptColours(more: Record<string, unknown>): string[] {
+  const raw = more[LOOK_KEYS.colours];
+  const kept = raw === undefined ? null : normaliseColours(raw);
+  if (more[LOOK_KEYS.picked] !== true && (!kept || same(kept, EMBER))) return [...LIGHT];
+  return kept ?? [...LIGHT];
+}
+
+/** Stories' own look on this device (each part unset is its default: Colours › Light, Clear). */
 export function storiesLook(): StoriesLook {
   const more = storiesPrefs().more;
   if (picture === undefined) picture = readPicture();
@@ -609,7 +665,7 @@ export function storiesLook(): StoriesLook {
   return {
     mode: isMode(mode) ? mode : DEFAULT_MODE,
     strength: isStrength(strength) ? strength : DEFAULT_STRENGTH,
-    colours: normaliseColours(more[LOOK_KEYS.colours]),
+    colours: keptColours(more),
     picture,
   };
 }
@@ -617,7 +673,10 @@ export function storiesLook(): StoriesLook {
 /** Keeps part of the choice. Picking a strength picks See-through, colours pick Colours, a picture picks Picture. */
 export function setStoriesLook(patch: Partial<Pick<StoriesLook, "mode" | "strength" | "colours">>): void {
   if (patch.strength !== undefined && isStrength(patch.strength)) setStoriesPref(LOOK_KEYS.strength, patch.strength);
-  if (patch.colours !== undefined) setStoriesPref(LOOK_KEYS.colours, normaliseColours(patch.colours));
+  if (patch.colours !== undefined) {
+    setStoriesPref(LOOK_KEYS.colours, normaliseColours(patch.colours));
+    setStoriesPref(LOOK_KEYS.picked, true);
+  }
   if (patch.mode !== undefined && isMode(patch.mode)) setStoriesPref(LOOK_KEYS.mode, patch.mode);
 }
 
@@ -646,7 +705,7 @@ function snapshot(): StoriesLook {
   look = { more, picture, value };
   return value;
 }
-const SERVER_LOOK: StoriesLook = { mode: DEFAULT_MODE, strength: DEFAULT_STRENGTH, colours: [...EMBER], picture: null };
+const SERVER_LOOK: StoriesLook = { mode: DEFAULT_MODE, strength: DEFAULT_STRENGTH, colours: [...LIGHT], picture: null };
 
 /** Re-renders when the look changes, here or on another screen. */
 export function useStoriesLook(): StoriesLook {
@@ -709,25 +768,28 @@ export { LENS_BUDGET };
 
 // ---------- Putting it on the page ----------
 
-const rgbOf = (hex: string) => hexToRgb(hex).join(" ");
 
 /** The attributes and custom properties for .stories-app. */
 export function lookProps(value: StoriesLook, glass: string = nativeGlass(), tier: GlassTier = "simple", pictureTop: Rgb | null = null): { attrs: Record<string, string>; style: Record<string, string> } {
   const kind = lookKind(value, glass);
+  const colours = stageColours(value);
+  const stage = lightStage(colours);
+  // Loose words on the page: Colours veils the page only as much as the chosen colours need; a picture shows as it is
+  // (words sit on white plates there); Frosted keeps its 0.30 frost over the desktop.
+  const page = kind === "colours" ? lightPageVeil(colours) : kind === "window" && value.strength === "frosted" ? FROST_PAGE : 0;
   // Inline, so it beats every rule: solid glass must come from here (glass-tokens.css's @media is only the first paint).
-  // Every other tier leaves the glass veils to glass-tokens.css: the one grey smoke of every glass (--glass-smoke, §63
-  // G14), never a number per look; only the page's own veil (loose words over the owner's colours) is written.
-  const v = veilsFor(value, glass, tier);
   const style: Record<string, string> = {};
-  if (tier === "solid") for (const k of Object.keys(v) as (keyof Veils)[]) style[`--st-veil-${k}`] = String(v[k]);
-  else style["--st-veil-page"] = String(v.page);
-  const [c1, c2 = c1, c3 = c2] = stageColours(value);
-  style["--st-stage-c1"] = c1!;
-  style["--st-stage-c2-rgb"] = rgbOf(c2!);
-  style["--st-stage-c3-rgb"] = rgbOf(c3!);
-  // The shade under the phone's clock (glass.css .stories-app::before's top layer): as little as the white clock needs
-  // over the stage's top strip, a picture's own pixels there once they are read (`pictureTop`), none over Ember.
-  const scrim = statusScrim(statusBarUnder(kind, stageColours(value), v.page, pictureTop));
+  if (tier === "solid") {
+    const veils = solidVeils(kind === "colours" ? page : SOLID_PAGE);
+    for (const k of Object.keys(veils) as (keyof Veils)[]) style[`--st-veil-${k}`] = String(veils[k]);
+  } else style["--st-veil-page"] = String(page);
+  style["--st-stage-c1"] = stage.base;
+  stage.glows.forEach((g, i) => (style[`--st-stage-c${i + 2}-rgb`] = g.join(" ")));
+  style["--st-stage-a2"] = "1";
+  style["--st-stage-a3"] = "1";
+  // The shade under the phone's clock (glass.css .stories-app::before's top layer): only over the owner's picture, as
+  // little as the white clock needs over it. The light page has no band across the top, as Clip Factory's.
+  const scrim = kind === "picture" ? statusScrim(statusBarUnder(kind, colours, Number(style["--st-veil-page"]), pictureTop)) : 0;
   // The number the shade is worked out from: no style sheet reads it, it is kept for the checks that read how strong
   // the shade is (e2e/phone-edge-to-edge.spec.ts).
   style["--st-status-scrim"] = String(scrim);
@@ -777,10 +839,13 @@ export function statusScrim(under: Rgb): number {
   return 1;
 }
 
-/** The theme colour of the window while Stories is on screen. */
-export const THEME_COLOUR = "#1C130E";
+/** The theme colour of the window while Stories is on screen: the light page's own (no band across the top). */
+export const THEME_COLOUR = "#eaecf0";
 
-const STYLE_KEYS = ["--st-veil-page", "--st-veil-card", "--st-veil-tinted", "--st-veil-hero", "--st-veil-rail", "--st-veil-bar", "--st-veil-float", "--st-veil-plate", "--st-stage-c1", "--st-stage-c2-rgb", "--st-stage-c3-rgb", "--st-picture", "--st-status-scrim", "--st-status-shade"];
+/** The lens is off in the light look (§115.3, as app/useLiquidGlass.ts LENS_ON): cards are flat white. */
+export const LENS_ON = false;
+
+const STYLE_KEYS = ["--st-veil-page", "--st-veil-card", "--st-veil-tinted", "--st-veil-hero", "--st-veil-rail", "--st-veil-bar", "--st-veil-float", "--st-veil-plate", "--st-stage-c1", "--st-stage-c2-rgb", "--st-stage-c3-rgb", "--st-stage-c4-rgb", "--st-stage-c5-rgb", "--st-stage-a2", "--st-stage-a3", "--st-picture", "--st-status-scrim", "--st-status-shade"];
 
 /** Writes the look onto .stories-app (attributes and custom properties only: React draws neither). */
 export function applyStoriesLook(el: HTMLElement, value: StoriesLook, glass: NativeGlass = nativeGlass(), tier: GlassTier = glassTier(readGlassEnv()), pictureTop: Rgb | null = null): LookKind {
@@ -833,7 +898,7 @@ export function useStoriesBackground(root: RefObject<HTMLElement | null>, active
   // is nothing to bend). It restarts when the look changes (which surfaces blur depends on it).
   useEffect(() => {
     const el = root.current;
-    if (!el || !active || el.dataset.glass !== "liquid" || el.dataset.look === "window") return;
+    if (!LENS_ON || !el || !active || el.dataset.glass !== "liquid" || el.dataset.look === "window") return;
     const env = readGlassEnv();
     return watchLenses(el, { mirror: gpu, bend: env.refract, ...(env.lowPower && env.refract ? { budget: 12, maxArea: 6 } : {}) });
   }, [root, value, active, lessTransparency, gpu]);

@@ -32,7 +32,8 @@ describe("a glass control loose on the page over the owner's own colours", () =>
     });
   it("Ember, Rose and Lagoon keep their page as it is (no veil: their loose controls measure 4.87:1 or more where they sit)", () => {
     const ink = hexToRgb(INKS.ink!);
-    for (const p of PRESETS) {
+    // (Light is the light look's page: test/storiesLightLook.test.ts)
+    for (const p of PRESETS.filter((x) => x.id !== "light")) {
       const v = colours(p.colours);
       expect(v.page, p.name).toBe(0);
       // what the OWN loop above holds them to: a loose control's words at its top, at rest and hovered
