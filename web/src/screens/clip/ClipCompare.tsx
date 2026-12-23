@@ -76,7 +76,7 @@ export function ClipCompare({ perf }: { perf: ClipPerformance }) {
               <ul className="perf-cmp__choices" aria-label="Pick a clip">
                 {choices.map((c) => (
                   <li key={c.clipId}>
-                    <button type="button" className="perf-cmp__choice" aria-busy={busy === c.clipId || undefined} onClick={() => void pick(c.clipId)}>
+                    <button type="button" className="perf-cmp__choice" data-press="" aria-busy={busy === c.clipId || undefined} onClick={() => void pick(c.clipId)}>
                       {c.coverUrl ? <img className="perf-cmp__cover" src={c.coverUrl} alt="" /> : <span className="perf-cmp__cover" aria-hidden="true" />}
                       <span className="perf-cmp__hook user-text">{c.hook}</span>
                     </button>
