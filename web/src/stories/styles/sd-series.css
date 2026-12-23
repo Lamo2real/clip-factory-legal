@@ -738,3 +738,8 @@
 .reduce-motion .stories-app :is(.st-series-card, .st-series-ep):hover .st-series-cover .st-icon {
   transform: none;
 }
+
+/* Over the owner's picture or the desktop the series cards are all but solid. */
+.stories-app:is([data-look="picture"], [data-look="window"]) :is(.st-series-card, .st-series-empty, .st-series-head, .st-series-section) {
+  background: rgb(255 255 255 / 0.94);
+}

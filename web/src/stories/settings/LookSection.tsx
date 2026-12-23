@@ -78,12 +78,13 @@ function Art({ kind, look }: { kind: LookMode; look: StoriesLook }) {
   );
 }
 
-/** Three dots of a preset's colours. */
+/** Three dots of what a preset draws: the page and its two main glows (the same pastels lookProps paints). */
 function Swatches({ colours }: { colours: readonly string[] }) {
+  const { base, glows } = lightStage(colours);
   return (
     <span className="st-look__swatches" aria-hidden="true">
-      {colours.map((c) => (
-        <span key={c} className="st-look__swatch" style={{ background: c }} />
+      {[base, ...glows.slice(0, 2).map((g) => `rgb(${g.join(" ")})`)].map((c, i) => (
+        <span key={i} className="st-look__swatch" style={{ background: c }} />
       ))}
     </span>
   );

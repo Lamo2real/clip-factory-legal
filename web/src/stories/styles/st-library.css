@@ -968,3 +968,12 @@ a.st-file__title:hover {
 .stories-app .st-run + .st-run {
   background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
 }
+
+/* Over the owner's picture or the desktop the kinds' bar is all but solid, and Move is a white pill of its own. */
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-library__kinds {
+  background: rgb(255 255 255 / 0.95);
+}
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-project__move > .st-series-move {
+  background-color: #fff;
+  box-shadow: var(--st-sheen-control);
+}

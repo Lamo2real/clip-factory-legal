@@ -800,6 +800,10 @@ button.st-s-place.is-on:hover {
 .stories-app .st-s-place--off {
   color: var(--st-text-soft);
 }
+/* An account that can't be picked is a row of its own (mark, words, Connect): air over and under each one. */
+.stories-app .st-s-places > li.st-s-place--off {
+  padding-block: 12px;
+}
 .stories-app .st-s-place__tick {
   border-radius: 50%;
   background: rgb(40 50 90 / 0.08);
@@ -878,7 +882,7 @@ button.st-s-place.is-on:hover {
   }
 }
 
-/* ---------- After Upload: the chosen places light up in order (decoration, once) ---------- */
+/* ---------- After Upload: each place lights up once the video is up there (decoration, once) ---------- */
 .stories-app .st-s-lit {
   display: flex;
   flex-wrap: wrap;
@@ -890,8 +894,16 @@ button.st-s-place.is-on:hover {
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  background: #f1f3f8;
+  opacity: 0.45;
+}
+.stories-app .st-s-lit__mark.is-failed {
+  opacity: 1;
+}
+.stories-app .st-s-lit__mark.is-lit {
   background: #fff;
   box-shadow: 0 4px 14px rgb(40 50 90 / 0.14);
+  opacity: 1;
   animation: st-s-lit 420ms var(--st-ease-out) backwards;
 }
 @keyframes st-s-lit {
@@ -905,10 +917,10 @@ button.st-s-place.is-on:hover {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stories-app .st-s-lit__mark {
+  .stories-app .st-s-lit__mark.is-lit {
     animation: none;
   }
 }
-.reduce-motion .stories-app .st-s-lit__mark {
+.reduce-motion .stories-app .st-s-lit__mark.is-lit {
   animation: none;
 }

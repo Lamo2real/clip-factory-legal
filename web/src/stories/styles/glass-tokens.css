@@ -916,6 +916,7 @@
   --st-fill-well: #ffffff;
   --st-fill-well-hover: #fafbfd;
   --st-track: #dbe0ea;
+  --st-field-line: #d9dce2; /* the one thin line round a white field, as Clip Factory's (--lt-field-line) */
   --st-panel: rgba(255, 255, 255, 0.78);
   --st-panel-strong: #ffffff;
   --st-panel-hover: #f4f5f9;

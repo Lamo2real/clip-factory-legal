@@ -732,9 +732,10 @@
 .stories-app .st-s-sfx__title {
   font-weight: 600;
 }
-/* A field on a white card is a soft fill, so it reads as a field. */
-.stories-app :is(.st-s-cue, .st-s-sfx, .st-sc-scene) :is(.st-s-input, .st-s-select):not(.is-bad *) {
-  background-color: #f1f3f8;
+/* A field on a white card is white with its thin line, so it reads as a field (sd-kit.css; the pick lists too). */
+.stories-app :is(.st-s-cue, .st-s-sfx, .st-sc-scene) .st-s-select:not(.is-bad *) {
+  background-color: #fbfbfb;
+  box-shadow: inset 0 0 0 1px var(--st-field-line);
 }
 /* The words of each scene: no well round them. */
 .stories-app .st-studio .st-s-captions .st-s-group {

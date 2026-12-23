@@ -2542,14 +2542,16 @@
 .stories-app .st-chat-input,
 .stories-app .st-chat-box {
   border-radius: var(--st-r-control);
-  box-shadow: 0 1px 2px rgb(40 50 90 / 0.08);
+  background: #fbfbfb;
+  box-shadow: inset 0 0 0 1px var(--st-field-line);
 }
 .stories-app .st-chat-input {
   min-height: 48px;
 }
 .stories-app .st-chat-input:focus-visible,
 .stories-app .st-chat-box:focus-visible {
-  box-shadow: 0 0 0 3px rgb(43 85 214 / 0.35);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--st-field-line), 0 0 0 3px rgb(43 85 214 / 0.35);
 }
 .stories-app .st-chat-empty__title,
 .stories-app .st-chat-sheet__title,
@@ -2827,12 +2829,6 @@
 }
 .stories-app .st-chat-compose .st-chat-box {
   border-radius: var(--st-r-surface);
-  background: #f0f2f7;
-  box-shadow: none;
-}
-.stories-app .st-chat-compose .st-chat-box:focus-visible {
-  background: #fff;
-  box-shadow: 0 0 0 3px rgb(43 85 214 / 0.35);
 }
 .stories-app .st-chat-send {
   border-radius: var(--st-r-round);
@@ -3053,4 +3049,13 @@
   .stories-app .st-chat-compose .st-chat-send {
     padding: 0 16px;
   }
+}
+
+/* A reference's actions are loose on the page: over the owner's picture or the desktop Delete is a white pill too, and
+   the drop area is all but solid. */
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-ref-actions > .st-chat-btn--danger:not([aria-disabled="true"]) {
+  background: #fff;
+}
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-ref-drop.st-glass {
+  background-color: rgb(255 255 255 / 0.94);
 }

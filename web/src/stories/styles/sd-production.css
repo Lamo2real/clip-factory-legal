@@ -810,7 +810,7 @@
   white-space: nowrap;
 }
 .stories-app .st-s-track .st-s-track__bar .st-s-track__step.is-at {
-  flex: 1 1 100%;
+  flex: 0 1 auto;
   grid-template-columns: auto minmax(0, auto);
   justify-items: start;
   padding: 6px 10px;
@@ -850,8 +850,8 @@
 .stories-app .st-s-track__bar .st-s-track__msg {
   grid-column: 2;
 }
-/* Wide: eight even columns, each with its name under its number. */
-@container (min-width: 760px) {
+/* Wide (from a tablet's page up): eight even columns, each with its name under its number. */
+@container (min-width: 640px) {
   .stories-app .st-s-track .st-s-track__bar .st-s-track__step,
   .stories-app .st-s-track .st-s-track__bar .st-s-track__step.is-at {
     flex: 1 1 0;
@@ -1157,4 +1157,22 @@
 }
 .reduce-motion .stories-app .st-s-track__bar .st-s-track__dot {
   transition: none;
+}
+
+/* ---------- Over the owner's picture or the desktop ----------
+   No dark word sits straight on it: a section with no card of its own stands on a white plate, the step bar is all but
+   solid, and the white boxes inside a plate are told apart by a thin line. */
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-panel.st-s-bare:not(.st-s-steps),
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-review__side > .st-s-panel.st-s-bare {
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: var(--st-r-surface);
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: var(--st-depth-1);
+}
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-track__bar {
+  background: rgb(255 255 255 / 0.95);
+}
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-bare .st-s-num {
+  background: rgb(40 50 90 / 0.07);
+  box-shadow: none;
 }

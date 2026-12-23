@@ -802,3 +802,31 @@ div.st-needs__text {
 .stories-app .st-needs__mark .st-reel-tile {
   background: none;
 }
+
+/* Over a picture or the desktop an off button on a card is the same grey pill as everywhere (the dark system's smoke
+   above would leave the black button's white words on white). */
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn),
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn):hover {
+  color: var(--st-text-muted);
+  background-color: #e9ebf1;
+}
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn.st-btn--main:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn),
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn.st-btn--main:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn):hover {
+  color: #fff;
+  background-color: #8b8e92;
+}
+
+/* While its work runs (and while its tick shows) the main button stays black: it is working, not off. One rule for
+   every main button of Clips Funded. */
+.stories-app .st-btn.st-btn--main:has(.press-label.is-busy),
+.stories-app .st-btn.st-btn--main:has(.press-label.is-done),
+.stories-app .st-chat-btn.st-chat-btn--main:has(.press-label.is-busy),
+.stories-app .st-chat-btn.st-chat-btn--main:has(.press-label.is-done),
+.stories-app[data-look="window"] :is(.st-glass, .st-plate) .st-btn.st-btn--main:has(.press-label.is-busy):not(.st-cream .st-btn),
+.stories-app[data-look="window"] :is(.st-glass, .st-plate) .st-btn.st-btn--main:has(.press-label.is-done):not(.st-cream .st-btn),
+.stories-app[data-look="picture"] :is(.st-glass, .st-plate) .st-btn.st-btn--main:has(.press-label.is-busy):not(.st-cream .st-btn),
+.stories-app[data-look="picture"] :is(.st-glass, .st-plate) .st-btn.st-btn--main:has(.press-label.is-done):not(.st-cream .st-btn) {
+  color: #fff;
+  background: var(--st-action);
+  box-shadow: var(--st-glow-action);
+}

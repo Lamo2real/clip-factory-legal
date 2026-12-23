@@ -608,17 +608,21 @@
   color: var(--st-text-strong);
 }
 
-/* Pick the account: rows of a list, each a soft press. */
+/* Pick the account: rows on the card, parted by thin lines; the one under the finger pale blue. */
 .stories-app .st-choose__list {
-  gap: var(--s6);
+  gap: 0;
+}
+.stories-app .st-choose__list > li + li {
+  background: linear-gradient(#e3e6ee, #e3e6ee) top / 100% 1px no-repeat;
+  padding-top: 1px;
 }
 .stories-app .st-choice {
   border-radius: var(--st-r-inner);
-  background: #f3f4f8;
+  background: transparent;
   box-shadow: none;
 }
 .stories-app .st-choice:hover {
-  background: var(--st-cream);
+  background: #dce4f5;
   box-shadow: none;
 }
 .stories-app .st-choice__go {
@@ -635,12 +639,6 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
-}
-
-/* While its work runs a main button stays black with its ring turning, not the greyed "cannot be used". */
-.stories-app :is(.st-conn, .st-setup) .st-btn.st-btn--main:has(.press-label.is-busy) {
-  color: #fff;
-  background-color: var(--st-action);
 }
 
 /* The way back to the setup: one slim card. */

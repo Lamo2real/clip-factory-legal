@@ -2253,11 +2253,6 @@
 .stories-app .st-stg-btn--small {
   min-height: var(--tc);
 }
-/* While its work runs the main button stays black with its ring turning, not the greyed "cannot be used". */
-.stories-app .st-stg-btn.st-btn--main:has(.press-label.is-busy) {
-  background: var(--st-action);
-  color: #fff;
-}
 .stories-app :is(.st-stg-btn, .st-stg-select, .st-stg-input, .st-stg-textarea, .st-stg-tab, .st-stg-switch, .st-stg-toggle, .st-stg-round):focus-visible {
   box-shadow: var(--st-focus-ring);
 }
@@ -2538,24 +2533,24 @@
   box-shadow: none;
 }
 
-/* ---- fields: a faint grey on the white card, white with a soft blue ring while typing ---- */
+/* ---- fields: white with one thin line (as Clip Factory's), a soft blue ring while typing ---- */
 .stories-app .st-stg-select,
 .stories-app .st-stg-input,
 .stories-app .st-stg-textarea {
   min-height: 48px;
   border-radius: var(--st-r-inner);
-  background-color: #f0f2f7;
-  box-shadow: none;
+  background-color: #fbfbfb;
+  box-shadow: inset 0 0 0 1px var(--st-field-line);
 }
 .stories-app .st-stg-select:hover,
 .stories-app .st-stg-input:hover,
 .stories-app .st-stg-textarea:hover {
-  background-color: #eaecf3;
+  background-color: #fff;
 }
 .stories-app .st-stg-input:focus,
 .stories-app .st-stg-textarea:focus {
   background-color: #fff;
-  box-shadow: 0 0 0 3px rgb(43 85 214 / 0.35);
+  box-shadow: inset 0 0 0 1px var(--st-field-line), 0 0 0 3px rgb(43 85 214 / 0.35);
 }
 .stories-app .st-stg-textarea {
   min-height: 96px;
@@ -2651,4 +2646,22 @@
 }
 .stories-app .st-stg-buddy__shine {
   fill: #dce4f5;
+}
+
+/* The five agents are a pick-one card: white, the chosen one pale blue (spec: Pick one). */
+.stories-app .st-stg-agentpick.st-stg-pick.st-glass {
+  background: rgb(255 255 255 / 0.82);
+}
+.stories-app .st-stg-agentpick.st-stg-pick.st-glass > .glide {
+  background: #dce4f5;
+  box-shadow: none;
+}
+.stories-app .st-stg-agentpick:not(.has-glide) > .st-stg-pick__opt.is-on {
+  background: #dce4f5;
+  box-shadow: none;
+}
+/* Over the owner's picture or the desktop the bars loose on the page are all but solid. */
+.stories-app:is([data-look="picture"], [data-look="window"]) :is(.st-stg-tabs, .st-stg-pick.st-glass, .st-stg-agentpick.st-stg-pick.st-glass),
+.stories-app:is([data-look="picture"], [data-look="window"]) :is(.st-stg-section, .st-stg-cards) > .st-stg-pick.st-stg-pick--stack {
+  background: rgb(255 255 255 / 0.95);
 }

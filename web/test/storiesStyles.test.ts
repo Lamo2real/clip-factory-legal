@@ -93,6 +93,12 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
     expect(bad).toEqual([]);
   });
 
+  // The one exception (the calm light look): a text field on a white card is white itself, so it is told apart by the
+  // one thin field line, the token and nothing else, on fields only. Cards, buttons and glass stay without it.
+  const FIELD_LINE = "inset 0 0 0 1px var(--st-field-line)";
+  const FIELD = /\.st-(s-input|s-select|stg-input|stg-select|stg-textarea|chat-input|chat-box)(?![-\w])/;
+  const isFieldLine = (selector: string, shadow: string) => shadow === FIELD_LINE && selector.split(/,(?![^(]*\))/).every((s) => FIELD.test(s));
+
   it("fake no border with a thin inset shadow either (a hairline ring reads as an edge)", () => {
     const rings: string[] = [];
     for (const [f, text] of files)
@@ -101,7 +107,7 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
           if (k !== "box-shadow") continue;
           // Split on commas outside parentheses: each shadow on its own.
           for (const one of v.split(/,(?![^(]*\))/).map((x) => x.trim())) {
-            if (!/\binset\b/.test(one)) continue;
+            if (!/\binset\b/.test(one) || isFieldLine(r.selector, one)) continue;
             const lengths = one.replace(/rgba?\([^)]*\)|var\([^)]*\)|#[0-9a-f]+/gi, "").match(/-?\d*\.?\d+(px)?/g) ?? [];
             const [, , blur = "0", spread = "0"] = lengths.map((n) => n.replace("px", ""));
             if (Number(blur) <= 1 && Math.abs(Number(spread)) <= 2) rings.push(`${f}: ${r.selector} { box-shadow: ${one} }`);

@@ -496,3 +496,8 @@
   background: rgb(255 255 255 / 0.82);
   box-shadow: 0 2px 8px rgb(40 50 90 / 0.16);
 }
+
+/* The preset dots are the colours the page will take (pale): a thin ring tells them from the white row. */
+.stories-app .st-look__swatch {
+  box-shadow: 0 0 0 1px rgb(40 50 90 / 0.18);
+}
