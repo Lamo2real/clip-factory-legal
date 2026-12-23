@@ -205,6 +205,7 @@ export function Switch({
         type="button"
         role="switch"
         className="st-s-switch st-toggle"
+        data-press=""
         aria-checked={checked}
         aria-labelledby={`${id}-l`}
         aria-describedby={line ? `${id}-d` : undefined}
@@ -431,6 +432,7 @@ export function Chip({
     <button
       type="button"
       className={`st-s-chipbtn${on ? " is-on" : ""}`}
+      data-press=""
       aria-pressed={on}
       aria-disabled={locked || undefined}
       title={locked ? lockedWhy : undefined}
@@ -591,7 +593,7 @@ export function ShowMore({ list, what }: { list: { hasMore: boolean; busy: boole
     <div className="st-s-more-row">
       {list.problem ? <Notice tone="bad">{list.problem}</Notice> : null}
       {list.hasMore ? (
-        <button type="button" className="st-btn" aria-disabled={list.busy || undefined} onClick={() => !list.busy && void list.more()}>
+        <button type="button" className="st-btn" data-press="" aria-disabled={list.busy || undefined} onClick={() => !list.busy && void list.more()}>
           {list.busy ? `Getting more ${what}…` : "Show more"}
         </button>
       ) : null}

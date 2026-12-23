@@ -15,6 +15,7 @@ import "./styles/stories.css";
 import { flushSync } from "react-dom";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ApiError } from "../api/errors.ts";
+import { playPageIn } from "../lib/pageIn.ts";
 import { notePage, usePageAgain } from "../lib/pageSeen.ts";
 import { appSwitched, onDockRoom, setStoriesWorkspaceShown, setSwitchBare } from "../app/shell.ts";
 import { TopBarSwitch } from "../app/WorkspaceDock.tsx";
@@ -110,10 +111,10 @@ export function shortName(word: string, label: string): string | undefined {
 }
 
 /**
- * The phone's tabs (§101 S13, ADR-169; icons only since §106): Home, Ideas, Make, Review and More. No word is drawn (the
- * owner, 2026-12-16: "remove the text on the navigation bar completely"); each word stays as the tab's name for screen
- * readers and voice control (its aria-label). Chat is the round button beside the bar (where Clip Factory has Ask), and
- * More holds every other page, so all twelve stay one or two taps away.
+ * The phone's tabs (§101 S13, ADR-169): Home, Ideas, Make, Review and More, each an icon over its word since the light
+ * look (§115.6, as Clip Factory's bar; icons only from §106 until then). The aria-label starts with the word on screen.
+ * Chat is the round button at the end of the bar (where Clip Factory had Ask), and More holds every other page, so all
+ * twelve stay one or two taps away.
  */
 const TABS: { item: NavItem; word: string }[] = [
   { item: byName("dashboard"), word: "Home" },
@@ -401,6 +402,7 @@ function MoreSheet({ on, onClose }: { on: (item: NavItem) => boolean; onClose: (
             <A
               href={storiesHref(item.page)}
               className={`st-more__item${on(item) ? " is-active" : ""}`}
+              data-press=""
               aria-current={on(item) ? "page" : undefined}
               aria-label={tileWord(item) === item.label ? undefined : item.label}
             >
@@ -448,6 +450,7 @@ function NavList({ full, on, ws, listRef, id, tabAfter }: { full: boolean; on: (
             <li>
               <A
                 href={storiesHref(item.page)}
+                data-press=""
                 className={`st-rail__item${on(item) ? " is-active" : ""}`}
                 aria-current={on(item) ? "page" : undefined}
                 aria-label={shortName(word, item.label)}
@@ -496,7 +499,7 @@ function RailSheet({ on, ws, onClose }: { on: (item: NavItem) => boolean; ws: st
       <button type="button" className="st-railsheet__shade fade-in fade-in--scrim" aria-label="Close" tabIndex={-1} onClick={() => onClose(false)} />
       <nav className="st-rail st-railsheet__panel st-glass st-glass--float lift-in seq-surface" aria-label="Clips Funded">
         <div className="st-rail__top">
-          <button type="button" className="st-rail__fold" aria-label="Hide menu" aria-expanded="true" onClick={() => onClose(true)}>
+          <button type="button" className="st-rail__fold" data-press="" aria-label="Hide menu" aria-expanded="true" onClick={() => onClose(true)}>
             <FoldMark open />
           </button>
           <Brand />
@@ -609,6 +612,15 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   if (active) notePage(`stories:${drawnKey}`);
   // (marked on the page's own <main>, written with it: draw.css stops its entrances)
   const again = usePageAgain(active, drawnKey);
+  // The page change (§115.7, lib/pageIn.ts, as Clip Factory's shell): the new page's parts sharpen in the frame they are
+  // drawn. Keyed by the page's name, so a jump within a page (a Settings section, a conversation) does not replay it.
+  const playKey = drawn.name === "chat_conv" ? "chat" : drawn.name;
+  const playedKey = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!active) return;
+    if (playedKey.current !== null && playedKey.current !== playKey) playPageIn(main.current);
+    playedKey.current = playKey;
+  }, [playKey, active]);
   // A page change's jump to the top waits for the new page (lib/router.ts holdPageTop), so the old page never jumps up a
   // frame before the new one replaces it.
   useLayoutEffect(() => {
@@ -870,6 +882,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
               type="button"
               ref={foldButton}
               className="st-rail__fold"
+              data-press=""
               aria-label={foldLabel}
               aria-expanded={sheet ? railSheet : !folded}
               aria-controls={sheet ? undefined : "st-rail-list"}
@@ -935,12 +948,14 @@ function StoriesShell({ page }: { page: StoriesPage }) {
                 <A
                   href={storiesHref(item.page)}
                   className={`st-tabbar__item${on(item) ? " is-active" : ""}`}
+                  data-press=""
                   aria-current={on(item) ? "page" : undefined}
                   aria-label={tabName(word, item.label)}
                 >
                   <span className="st-tabbar__lens" aria-hidden="true" />
                   <span className="st-tabbar__dot" aria-hidden="true" />
                   <StIcon name={item.icon} size={26} />
+                  <span className="st-tabbar__word">{word}</span>
                   {item.label === "Review" ? <ReviewCount ws={ws} /> : null}
                 </A>
               </li>
@@ -950,6 +965,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
                 type="button"
                 className={`st-tabbar__item${moreOn && !more ? " is-active" : ""}${more ? " is-open" : ""}`}
                 ref={moreButton}
+                data-press=""
                 aria-label="More pages"
                 aria-expanded={more}
                 aria-controls="st-more"
@@ -958,6 +974,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
                 <span className="st-tabbar__lens" aria-hidden="true" />
                 <span className="st-tabbar__dot" aria-hidden="true" />
                 <StIcon name="more" size={26} />
+                <span className="st-tabbar__word">More</span>
               </button>
             </li>
           </ul>
@@ -970,9 +987,11 @@ function StoriesShell({ page }: { page: StoriesPage }) {
           className={`st-circle${on(CIRCLE) ? " is-active" : ""}`}
           aria-current={on(CIRCLE) ? "page" : undefined}
           aria-label={CIRCLE.label}
+          data-press=""
         >
           <span className="st-tabbar__dot" aria-hidden="true" />
           <StIcon name={CIRCLE.icon} size={26} />
+          <span className="st-tabbar__word">{CIRCLE.label}</span>
         </A>
       )}
       {more ? (
