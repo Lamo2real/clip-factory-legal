@@ -67,3 +67,36 @@
     scroll-margin-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + var(--s6));
   }
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the job page is one card, the vehicle stands on it ---------- */
+.stories-app .st-vjob__card {
+  gap: var(--s10);
+  padding: var(--s11);
+}
+.stories-app .st-vjob__now {
+  gap: var(--s5) var(--s11);
+}
+.stories-app .st-vjob__stage {
+  padding: 0;
+  border-radius: 0;
+  background: radial-gradient(40% 12% at 50% 92%, rgb(43 85 214 / 0.12), transparent 72%);
+  box-shadow: none;
+  animation: st-part-in 260ms var(--press-ease-out) backwards;
+}
+.stories-app .st-vjob__card > .st-s-actionbar:last-of-type {
+  justify-content: flex-end;
+}
+@media (max-width: 767px) {
+  .stories-app .st-vjob__card {
+    padding: var(--s10) var(--s9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-vjob__stage {
+    animation: none;
+  }
+}
+.reduce-motion .stories-app .st-vjob__stage {
+  animation: none;
+}

@@ -554,10 +554,10 @@ export function ConfirmDelete({ draft, onKeep, onDelete }: { draft: VehicleDraft
       onClose={onKeep}
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onKeep}>
+          <button data-press="" type="button" className="st-btn" onClick={onKeep}>
             Keep it
           </button>
-          <button type="button" className="st-btn st-btn--main" onClick={onDelete}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={onDelete}>
             Delete
           </button>
         </>
@@ -632,7 +632,7 @@ export function DesignJobCard({
   const helper = draft.model ? ` with ${cardLine(info, draft)}` : "";
   return (
     <li ref={box} className={cx("st-glass st-lens st-djc", `st-djc--${draft.status}`, lift.className)} style={lift.style} data-status={draft.status} data-kind={kind} data-stage={designing ? (stageOf(draft.stage) ?? "") : undefined}>
-      <A href={href} className="st-djc__main" aria-label={`${title}. ${word}.`}>
+      <A data-press="" href={href} className="st-djc__main" aria-label={`${title}. ${word}.`}>
         <span className="st-djc__photos" aria-hidden="true">
           {photos.length ? (
             photos.map((p) => <img key={p.assetId} src={p.url} alt="" width={56} height={56} />)
@@ -665,24 +665,24 @@ export function DesignJobCard({
       </A>
       <span className="st-djc__actions">
         {designing ? (
-          <button type="button" className="st-btn" aria-label={`Cancel ${title}`} onClick={onCancel}>
+          <button data-press="" type="button" className="st-btn" aria-label={`Cancel ${title}`} onClick={onCancel}>
             Cancel
           </button>
         ) : draft.status === "ready" ? (
           <>
-            <A href={href} className="st-btn st-btn--main" aria-label={`Open ${title}`}>
+            <A data-press="strong" href={href} className="st-btn st-btn--main" aria-label={`Open ${title}`}>
               Open
             </A>
-            <button type="button" className="st-btn" aria-label={`Delete ${title}`} onClick={onDelete}>
+            <button data-press="" type="button" className="st-btn" aria-label={`Delete ${title}`} onClick={onDelete}>
               Delete
             </button>
           </>
         ) : (
           <>
-            <button type="button" className="st-btn st-btn--main" onClick={onTryAgain}>
+            <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={onTryAgain}>
               Try again
             </button>
-            <button type="button" className="st-btn" aria-label={`Delete ${title}`} onClick={onDelete}>
+            <button data-press="" type="button" className="st-btn" aria-label={`Delete ${title}`} onClick={onDelete}>
               Delete
             </button>
           </>
