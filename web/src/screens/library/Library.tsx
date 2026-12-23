@@ -142,11 +142,11 @@ export function Library({ view = "all", week = null }: { view?: "all" | "week"; 
       />
       <nav className="lib-tabs" aria-label="Library views">
         <Glide active=".lib-tab.is-on" className="glide--dark" />
-        <A href="/library" className={`lib-tab${view === "all" ? " is-on" : ""}`} aria-current={view === "all" ? "page" : undefined}>
+        <A href="/library" data-press="" className={`lib-tab${view === "all" ? " is-on" : ""}`} aria-current={view === "all" ? "page" : undefined}>
           <Icon name="library" size={18} />
           All clips
         </A>
-        <A href="/library?view=week" className={`lib-tab${view === "week" ? " is-on" : ""}`} aria-current={view === "week" ? "page" : undefined} data-help="this-week-tab">
+        <A href="/library?view=week" data-press="" className={`lib-tab${view === "week" ? " is-on" : ""}`} aria-current={view === "week" ? "page" : undefined} data-help="this-week-tab">
           <Icon name="star" size={18} />
           This week
         </A>
@@ -555,7 +555,7 @@ function LibraryCard({
         </span>
       ) : null}
       {p.url ? (
-        <a className="icon-btn post__open" href={p.url} target="_blank" rel="noreferrer noopener" aria-label={`Open the ${PLATFORM_LABEL[p.platform]} post`}>
+        <a className="icon-btn post__open" data-press="" href={p.url} target="_blank" rel="noreferrer noopener" aria-label={`Open the ${PLATFORM_LABEL[p.platform]} post`}>
           <Icon name="external" size={16} />
         </a>
       ) : null}
