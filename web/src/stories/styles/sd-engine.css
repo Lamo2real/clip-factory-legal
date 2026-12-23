@@ -265,3 +265,167 @@
 .st-s-sfx__engine .st-s-field__hint {
   overflow-wrap: anywhere;
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): engine rows are lines, not boxes ---------- */
+.stories-app .st-eng-page {
+  gap: var(--s13);
+}
+.stories-app .st-eng-box {
+  gap: var(--s9);
+  padding: var(--s11);
+}
+.stories-app .st-eng-box__title {
+  font-size: var(--st-fs-h2);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.stories-app .st-eng-list__head {
+  color: var(--st-text-muted);
+  font-weight: 600;
+}
+.stories-app .st-eng-list {
+  gap: 0;
+}
+.stories-app .st-eng-row,
+.stories-app .st-eng-row:hover {
+  padding: var(--s5) 0;
+  border-radius: 0;
+  background: linear-gradient(var(--st-track), var(--st-track)) left bottom / 100% 1px no-repeat;
+  box-shadow: none;
+}
+.stories-app .st-eng-row:last-child {
+  background: none;
+}
+.stories-app .st-eng-row.is-on,
+.stories-app .st-eng-row.is-on:hover {
+  padding-inline: var(--s5);
+  border-radius: var(--st-r-inner);
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-eng-row__name {
+  font-weight: 550;
+}
+.stories-app .st-eng-row__line {
+  color: var(--st-text-muted);
+}
+.stories-app .st-eng-row__problem {
+  color: var(--st-coral-ink);
+}
+.stories-app .st-eng-row__problem::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--s4);
+  border-radius: 50%;
+  background: var(--st-coral);
+}
+.stories-app .st-eng-row__yours {
+  color: var(--st-accent);
+}
+/* Three buttons on twenty rows stay quiet until pointed at; a main one stays black. */
+.stories-app .st-eng-row .st-btn:not(.st-btn--main):where(:not([aria-pressed])) {
+  color: var(--st-text-soft);
+  background-color: transparent;
+  box-shadow: none;
+}
+.stories-app .st-eng-row .st-btn:not(.st-btn--main):where(:not([aria-pressed])):hover {
+  color: var(--st-text-strong);
+  background-color: rgb(40 50 90 / 0.07);
+}
+.stories-app .st-eng-row .st-btn:not(.st-btn--main):focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-eng-row .st-round-btn.st-s-hear {
+  color: var(--st-text-strong);
+  background: rgb(40 50 90 / 0.06);
+  box-shadow: none;
+}
+.stories-app .st-eng-row .st-round-btn.st-s-hear.is-playing {
+  color: #fff;
+  background: var(--st-accent);
+}
+
+/* A file landing on a row, or a file taking over a built-in sound. */
+.stories-app .st-eng-slot.is-over {
+  border-radius: var(--st-r-inner);
+  background: rgb(43 85 214 / 0.08);
+  box-shadow: 0 0 0 1.5px var(--st-accent);
+}
+.stories-app .st-eng-slot.is-replaced {
+  box-shadow: none;
+}
+
+/* The drop area: dashed, the fan, the words, one black pill. */
+.stories-app .st-eng-drop {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s4);
+  padding: var(--s11) var(--s9) var(--s10);
+  border-radius: var(--st-r-control);
+  background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3e%3crect width='100%25' height='100%25' rx='18' fill='none' stroke='%23c9cedb' stroke-width='3' stroke-dasharray='7 6'/%3e%3c/svg%3e") no-repeat;
+  box-shadow: none;
+  text-align: center;
+}
+.stories-app .st-eng-drop.is-over {
+  background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3e%3crect width='100%25' height='100%25' rx='18' fill='none' stroke='%232b55d6' stroke-width='3' stroke-dasharray='7 6'/%3e%3c/svg%3e") no-repeat, rgb(43 85 214 / 0.06);
+  box-shadow: none;
+}
+.stories-app .st-eng-drop__words {
+  flex: none;
+}
+.stories-app .st-eng-drop .st-btn {
+  margin-top: var(--s4);
+}
+/* The front card carries a play mark here (a sound, not a picture). */
+.stories-app .st-eng-drop .st-fan > i:nth-child(3)::before {
+  left: 13px;
+  bottom: 17px;
+  width: 12px;
+  height: 14px;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.stories-app .st-eng-drop .st-fan > i:nth-child(3)::after {
+  display: none;
+}
+
+/* The car's engine in the editor: words and buttons over a thin line, no box. */
+.stories-app .st-eng-card {
+  padding: 0 0 var(--s9);
+  border-radius: 0;
+  background: linear-gradient(var(--st-track), var(--st-track)) left bottom / 100% 1px no-repeat;
+  box-shadow: none;
+}
+.stories-app .st-eng-card__name {
+  font-size: 1.0625rem;
+}
+.stories-app .st-eng-card__line {
+  color: var(--st-text-muted);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .stories-app :is(.st-eng-box, .st-eng-preset, .st-eng-edit) .st-s-input {
+    min-height: var(--t2);
+  }
+}
+@media (max-width: 767px) {
+  .stories-app .st-eng-box {
+    padding: var(--s10) var(--s9);
+  }
+  /* Phones: the buttons sit on their own line, under the name. */
+  .stories-app .st-eng-row__btns {
+    flex-basis: calc(100% + var(--s3));
+    gap: var(--s8);
+    margin-left: calc(-1 * var(--s3));
+  }
+  .stories-app .st-eng-row .st-eng-row__btns .st-btn {
+    padding-inline: var(--s3);
+    font-size: var(--st-fs-chip);
+  }
+  .stories-app .st-eng-row.is-on .st-eng-row__btns {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}

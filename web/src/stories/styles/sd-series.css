@@ -495,3 +495,246 @@
 .st-series-arrive {
   --lift-delay: min(calc(var(--i, 0) * var(--stagger)), var(--stagger-max));
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): series. One level of boxes: inside a card, lines and space. ---------- */
+.stories-app .st-series h1,
+.stories-app .st-series h2,
+.stories-app .st-series h3 {
+  letter-spacing: -0.02em;
+}
+.stories-app .st-series-card {
+  background: rgb(255 255 255 / 0.78);
+  box-shadow: var(--st-depth-1);
+  transition: transform 220ms var(--press-ease-out);
+}
+.stories-app .st-series-card:hover {
+  box-shadow: var(--st-depth-2);
+  transform: translateY(-3px);
+}
+.stories-app .st-series-card:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+/* An empty cover: a soft pastel wash and a blue folder. */
+.stories-app .st-series-cover {
+  background: linear-gradient(150deg, #e9eefc, #f6edf2);
+}
+.stories-app .st-series-cover .st-icon {
+  color: var(--st-accent);
+  transition: transform 220ms var(--press-ease-spring);
+}
+.stories-app :is(.st-series-card, .st-series-ep):hover .st-series-cover .st-icon {
+  transform: translateY(-3px) scale(1.05);
+}
+.stories-app .st-series-card__body {
+  gap: var(--s4);
+  padding: var(--s9) var(--s10) var(--s10);
+}
+.stories-app .st-series-card__name {
+  font-size: var(--st-fs-h3);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.stories-app :is(.st-series-card__line, .st-series-card__count) {
+  color: var(--st-text-muted);
+}
+.stories-app .st-series-empty {
+  background: rgb(255 255 255 / 0.78);
+  box-shadow: var(--st-depth-1);
+}
+
+.stories-app .st-series-empty .st-series-empty__mark {
+  border-radius: var(--st-r-control);
+  background: linear-gradient(150deg, #e9eefc, #f6edf2);
+  box-shadow: none;
+}
+.stories-app .st-series-empty .st-series-empty__mark > .st-icon {
+  color: var(--st-accent);
+}
+
+/* One series: its head, then four calm sections. */
+.stories-app .st-series-head {
+  column-gap: var(--s10);
+  padding: var(--s11);
+  background: rgb(255 255 255 / 0.78);
+  box-shadow: var(--st-depth-1);
+}
+.stories-app .st-series-head .st-series-cover {
+  border-radius: var(--st-r-inner);
+}
+.stories-app .st-series-head__name {
+  font-weight: 450;
+  line-height: 1.1;
+}
+.stories-app .st-series-head__line {
+  color: var(--st-text-muted);
+}
+.stories-app .st-series-head__actions {
+  margin-top: var(--s4);
+}
+.stories-app .st-series-section {
+  gap: var(--s9);
+  padding: var(--s11);
+  background: rgb(255 255 255 / 0.78);
+  box-shadow: var(--st-depth-1);
+}
+.stories-app .st-series-section__title {
+  font-weight: 500;
+}
+.stories-app :is(.st-series-by, .st-series-quiet) {
+  color: var(--st-text-muted);
+}
+/* Episodes are a picture and its words, no card inside the card. */
+.stories-app .st-series-episodes {
+  gap: var(--s10);
+}
+.stories-app .st-series-ep,
+.stories-app .st-series-ep:hover {
+  overflow: visible;
+  border-radius: var(--st-r-inner);
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-series-ep:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-series-ep .st-series-cover {
+  border-radius: var(--st-r-inner);
+}
+.stories-app .st-series-ep__body {
+  padding: var(--s5) 0 0;
+}
+.stories-app .st-series-ep__n {
+  color: var(--st-accent);
+  font-family: var(--st-font);
+  font-size: var(--st-fs-chip);
+  font-weight: 600;
+}
+.stories-app .st-series-ep__title {
+  font-size: var(--st-fs-h3);
+  font-weight: 550;
+}
+.stories-app .st-series-ep__summary {
+  color: var(--st-text-muted);
+}
+.stories-app .st-series-write {
+  padding: var(--s4) 0 0;
+}
+/* Coming up: rows with thin lines. */
+.stories-app .st-series-coming {
+  gap: 0;
+}
+.stories-app .st-series-coming li {
+  padding: var(--s3) 0;
+  border-radius: 0;
+  background: linear-gradient(var(--st-track), var(--st-track)) left bottom / 100% 1px no-repeat;
+  box-shadow: none;
+}
+.stories-app .st-series-coming li:last-child {
+  background: none;
+}
+.stories-app .st-series-coming li > span {
+  font-weight: 550;
+}
+.stories-app .st-series-coming a {
+  padding: 0 var(--s9);
+  border-radius: var(--st-r-round);
+  color: var(--st-accent);
+  text-decoration: none;
+}
+.stories-app .st-series-coming a:hover {
+  background: rgb(43 85 214 / 0.08);
+}
+.stories-app .st-series-cast li {
+  font-weight: 550;
+}
+
+/* The … menu: rows. Delete is the last and red. */
+.stories-app .st-series-menu {
+  display: grid;
+  gap: 0;
+}
+.stories-app .st-series-menu .st-btn {
+  justify-content: flex-start;
+  min-height: 52px;
+  padding: 0 var(--s5);
+  border-radius: var(--st-r-inner);
+  background-color: transparent;
+  box-shadow: none;
+}
+.stories-app .st-series-menu .st-btn:hover {
+  background-color: rgb(40 50 90 / 0.06);
+}
+.stories-app .st-series-menu .st-btn:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-series-menu .st-btn + .st-btn {
+  margin-top: 2px;
+}
+.stories-app .st-series-menu .st-btn:last-child {
+  color: var(--st-coral-ink);
+}
+
+/* Change cover: pick one. The chosen row pale blue, a blue ring round a white dot. */
+.stories-app .st-series-choices {
+  gap: 0;
+}
+.stories-app .st-series-choice,
+.stories-app .st-series-choice:hover {
+  position: relative;
+  padding-right: var(--s15);
+  border-radius: 0;
+  background: linear-gradient(var(--st-track), var(--st-track)) left bottom / 100% 1px no-repeat;
+  box-shadow: none;
+  color: var(--st-text);
+}
+.stories-app .st-series-choice:hover {
+  background: linear-gradient(var(--st-track), var(--st-track)) left bottom / 100% 1px no-repeat, rgb(40 50 90 / 0.04);
+}
+.stories-app .st-series-choices li:last-child .st-series-choice:not(.is-on) {
+  background-image: none;
+}
+.stories-app .st-series-choice.is-on,
+.stories-app .st-series-choices li:last-child .st-series-choice.is-on {
+  border-radius: var(--st-r-inner);
+  background: var(--st-cream-hover);
+  box-shadow: none;
+  color: var(--st-text-strong);
+}
+.stories-app .st-series-choice.is-on::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--s9);
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 5px var(--st-accent);
+}
+.stories-app .st-series-choice:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-series-choice.is-on .st-series-choice__line {
+  color: var(--st-text-soft);
+}
+
+@media (width < 560px) {
+  .stories-app :is(.st-series-head, .st-series-section) {
+    padding: var(--s10) var(--s9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stories-app :is(.st-series-card, .st-series-cover .st-icon) {
+    transition: none;
+  }
+  .stories-app .st-series-card:hover,
+  .stories-app :is(.st-series-card, .st-series-ep):hover .st-series-cover .st-icon {
+    transform: none;
+  }
+}
+.reduce-motion .stories-app .st-series-card:hover,
+.reduce-motion .stories-app :is(.st-series-card, .st-series-ep):hover .st-series-cover .st-icon {
+  transform: none;
+}
