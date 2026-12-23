@@ -743,3 +743,172 @@ button.st-s-place.is-on:hover {
     border-radius: var(--r3);
   }
 }
+
+/*@light-look*/
+/* ---------- The calm light sheets (Post it, models, reference picks, the pinned bar) ----------
+   A sheet is the white card: its lists are rows on it, parted by thin lines, never boxes inside it. */
+.stories-app .st-s-sheet {
+  border-radius: var(--st-r-surface);
+}
+.stories-app .st-s-sheet__title {
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.stories-app .st-s-sheet__head {
+  padding-top: 20px;
+}
+.stories-app .st-s-sheet__actions .st-btn {
+  min-height: 48px;
+}
+.stories-app .st-s-sheet__actions .st-btn--main {
+  padding-inline: 28px;
+}
+
+/* Where to post: one list; the picked place pale blue with a blue tick. */
+.stories-app .st-s-places {
+  gap: 0;
+}
+.stories-app .st-s-places > li + li {
+  background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
+  padding-top: 1px;
+}
+.stories-app .st-s-place {
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: var(--st-r-inner);
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app button.st-s-place:hover {
+  background: var(--st-hover-light);
+}
+.stories-app button.st-s-place:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-s-place.is-on,
+.stories-app button.st-s-place.is-on:hover {
+  color: var(--st-text-strong);
+  background: var(--st-cream-hover);
+}
+.stories-app .st-s-place.is-on .st-s-place__handle {
+  color: var(--st-text-soft);
+}
+.stories-app .st-s-places.is-nudged button.st-s-place {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-s-place--off {
+  color: var(--st-text-soft);
+}
+.stories-app .st-s-place__tick {
+  border-radius: 50%;
+  background: rgb(40 50 90 / 0.08);
+  transition: background-color var(--st-dur-pop) var(--st-ease-out);
+}
+.stories-app .st-s-place.is-on .st-s-place__tick {
+  color: #fff;
+  background: var(--st-accent);
+  box-shadow: none;
+}
+.stories-app .st-s-dest {
+  margin-left: 56px;
+  padding: 8px 12px 12px 0;
+  border-radius: 0;
+  background: none;
+}
+@media (max-width: 420px) {
+  .stories-app .st-s-dest {
+    margin-left: 12px;
+  }
+}
+
+/* Models used by each step: rows on the card. */
+.stories-app .st-s-used__list {
+  gap: 0;
+}
+.stories-app .st-s-used__item {
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-s-used__item + .st-s-used__item {
+  background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
+}
+
+/* Videos to learn from: white tiles, the chosen one pale blue. */
+.stories-app .st-s-reftile {
+  border-radius: var(--st-r-control);
+  background: var(--st-panel);
+  box-shadow: 0 6px 18px rgb(40 50 90 / 0.06);
+}
+.stories-app .st-s-reftile:hover {
+  background: #fff;
+}
+.stories-app .st-s-reftile.is-on {
+  color: var(--st-text-strong);
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-s-reftile.is-on .st-s-reftile__meta {
+  color: var(--st-text-soft);
+}
+.stories-app .st-s-reftile__tick {
+  border-radius: 50%;
+  background: rgb(40 50 90 / 0.08);
+}
+.stories-app .st-s-reftile.is-on .st-s-reftile__tick {
+  color: #fff;
+  background: var(--st-accent);
+  box-shadow: none;
+}
+.stories-app .st-s-design__title {
+  font-weight: 500;
+}
+
+/* The pinned bar on a phone: one white pill above the tab bar, its buttons pills too. */
+@media (max-width: 767.98px) {
+  .stories-app .st-s-actionbar--pin {
+    border-radius: var(--st-r-round);
+    background: rgb(255 255 255 / 0.82);
+    box-shadow: 0 10px 30px rgb(40 50 90 / 0.14);
+  }
+  .stories-app .st-studio .st-s-actionbar--pin > .st-btn {
+    border-radius: var(--st-r-round);
+  }
+}
+
+/* ---------- After Upload: the chosen places light up in order (decoration, once) ---------- */
+.stories-app .st-s-lit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.stories-app .st-s-lit__mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(40 50 90 / 0.14);
+  animation: st-s-lit 420ms var(--st-ease-out) backwards;
+}
+@keyframes st-s-lit {
+  from {
+    opacity: 0.2;
+    transform: scale(0.8);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-s-lit__mark {
+    animation: none;
+  }
+}
+.reduce-motion .stories-app .st-s-lit__mark {
+  animation: none;
+}

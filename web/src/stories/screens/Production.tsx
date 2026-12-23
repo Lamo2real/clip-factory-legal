@@ -66,6 +66,7 @@ import { formatOf, formatWords, sameFormat, ShapePicker } from "../studio/shape.
 import { arrive, useArrival } from "../studio/arrive.ts";
 import { ArtPicker, artOf, artWords, storyArt } from "../studio/art.tsx";
 import { Busy, celebrate, Notice, Pick, ShowMore, Slider, Switch, Tag, TechDetails, TextField } from "../studio/kit.tsx";
+import { PressLabel, sendOff, sendTarget, usePressState } from "../../lib/press.tsx";
 import { useLeaveGuard } from "../studio/leaveGuard.tsx";
 import { newCharacter } from "../studio/looks.ts";
 import { defaultLength, draftFromIdea, emptyDraft, fitTarget, hasCaption, lengthRange, namesIn, saysCar, scriptProblem, stepLabel, toOwnScript, written, type ScriptDraft } from "../studio/ownScript.ts";
@@ -196,11 +197,11 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
         <div className="st-s-head__actions">
           <SeriesSwitch ws={ws} value={filter} onChange={(v) => navigate(storiesHref({ name: "production", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
           {list.data && all.length ? (
-            <button type="button" className="st-btn" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>
+            <button data-press="" type="button" className="st-btn" aria-pressed={picking} onClick={() => (picking ? stopPicking() : setPicking(true))}>
               {picking ? VIDEO_DELETE_WORDS.done : VIDEO_DELETE_WORDS.pick}
             </button>
           ) : null}
-          <A href={newVideo} className="st-btn st-btn--main">
+          <A data-press="strong" href={newVideo} className="st-btn st-btn--main">
             Make a new video
           </A>
         </div>
@@ -218,7 +219,7 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
         />
       ) : null}
       {list.error && !list.data ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
           {list.error}
         </Notice>
       ) : !list.data ? (
@@ -230,7 +231,7 @@ function ProductionList({ ws, filter }: { ws: string; filter: SeriesFilter }) {
           <span className="st-s-empty__film" aria-hidden="true" />
           <h2 className="st-s-empty__title">No videos yet</h2>
           <p className="st-s-empty__text">Pick an idea and a character. Clips Funded does the rest.</p>
-          <A href={newVideo} className="st-btn st-btn--main">
+          <A data-press="strong" href={newVideo} className="st-btn st-btn--main">
             Make your first video
           </A>
         </div>
@@ -316,11 +317,11 @@ function RunRow({ ws, story, job, onMoved, onDelete, pick, reuse, i = 0, arrivin
         <DeleteVideoButton title={story.title} onDelete={onDelete} />
         {reuse ? <ReuseButton story={story} busy={reuse.busy} onReuse={(id) => void reuse.reuse(id)} /> : null}
         {watch ? (
-          <A href={storiesHref({ name: "review_story", storyId: story.storyId })} className="st-btn">
+          <A data-press="" href={storiesHref({ name: "review_story", storyId: story.storyId })} className="st-btn">
             Watch it
           </A>
         ) : (
-          <A href={href} className="st-btn">
+          <A data-press="" href={href} className="st-btn">
             {notMadeYet(story) ? "Make it" : "Open"}
           </A>
         )}
@@ -375,6 +376,9 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
   const [problem, setProblem] = useState<string | null>(null);
   const [noAdvice, setNoAdvice] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Decoration on the two buttons: a busy ring, then a tick (or a nudge); they never gate the work (lib/press.tsx).
+  const pressMake = usePressState();
+  const pressDraft = usePressState();
   const [refIds, setRefIds] = useState<string[]>(() => givenRefs.slice(0, 3));
   const [ai, setAi] = useState<ModelOverride | null>(null);
   /** The question before making it with a model the studio knows cannot be used (§45.36 E12). */
@@ -836,8 +840,11 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
       } else body.brief = { title: title.trim(), logline: body.ownScript.scenes[0]?.what ?? "", category: category as IdeaCategory };
     } else body.brief = { title: title.trim(), logline: logline.trim(), category: category as IdeaCategory };
     try {
-      const { story } = await storiesApi().createStory(ws, body);
-      celebrate(document.querySelector(".st-make"), 100);
+      const { story } = await pressMake.run(() => storiesApi().createStory(ws, body));
+      const made = document.querySelector(".st-make");
+      celebrate(made, 100);
+      // Little cards fly from the button to Production in the menu: the video went there.
+      sendOff(made, sendTarget("production"));
       toast.success("Making your video now!");
       storiesGoLater(storiesHref({ name: "production_story", storyId: story.storyId }));
     } catch (e) {
@@ -851,7 +858,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
   if (data.error && !data.data)
     return (
       <section className="st-page st-studio">
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void data.reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void data.reload()}>Try again</button>}>
           {data.error}
         </Notice>
       </section>
@@ -875,7 +882,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
       {gonePicks ? <Notice tone="bad">{DRAFT_WORDS.gonePicks}</Notice> : null}
       <DraftsFold drafts={drafts.items.filter((d) => d.draftId !== saved?.draftId)} onDelete={drafts.remove} />
       {opened.error && !opened.missing && !ready ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void opened.reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void opened.reload()}>Try again</button>}>
           {opened.error}
         </Notice>
       ) : !data.data || !ready ? (
@@ -892,7 +899,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
               if (!castTouched.current && s?.castIds.length) setCast(known(s.castIds));
             }}
           />
-          <section className="st-s-panel st-glass" aria-labelledby="st-nv-1">
+          <section className="st-s-panel st-s-bare" aria-labelledby="st-nv-1">
             <h2 className="st-s-panel__title" id="st-nv-1">
               <span className="st-s-num">1</span> The idea
             </h2>
@@ -985,7 +992,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
             )}
           </section>
 
-          <section className="st-s-panel st-glass" aria-labelledby="st-nv-2">
+          <section className="st-s-panel st-s-bare" aria-labelledby="st-nv-2">
             <h2 className="st-s-panel__title" id="st-nv-2">
               <span className="st-s-num">2</span> Who is in it
             </h2>
@@ -1005,7 +1012,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
             )}
           </section>
 
-          <section className="st-s-panel st-glass" aria-labelledby="st-nv-3">
+          <section className="st-s-panel st-s-bare" aria-labelledby="st-nv-3">
             <h2 className="st-s-panel__title" id="st-nv-3">
               <span className="st-s-num">3</span> How long
             </h2>
@@ -1017,7 +1024,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
             ) : null}
           </section>
 
-          <section className="st-s-panel st-glass" aria-labelledby="st-nv-shape">
+          <section className="st-s-panel st-s-bare" aria-labelledby="st-nv-shape">
             <h2 className="st-s-panel__title" id="st-nv-shape">
               <span className="st-s-num">4</span> Shape and size
             </h2>
@@ -1025,7 +1032,7 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
             <ArtPicker value={drawing} usual={usualArt} onChange={setArt} usualKnown={!!workspace} picked={art !== null} />
           </section>
 
-          <section className="st-s-panel st-glass st-s-words" aria-labelledby="st-nv-4">
+          <section className="st-s-panel st-s-bare st-s-words" aria-labelledby="st-nv-4">
             <h2 className="st-s-panel__title" id="st-nv-4">
               <span className="st-s-num">5</span> Words and music
             </h2>
@@ -1034,14 +1041,14 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
             <Pick label="Music" value={music} options={CATALOG.musicMoods.map((m) => ({ value: m.id, label: m.id === "none" ? "No music" : m.label }))} onChange={setMood} />
           </section>
 
-          <section className="st-s-panel st-glass" aria-labelledby="st-nv-5">
+          <section className="st-s-panel st-s-bare" aria-labelledby="st-nv-5">
             <h2 className="st-s-panel__title" id="st-nv-5">
               <span className="st-s-num">6</span> Videos to learn from <span className="st-s-panel__hint">(you can skip this)</span>
             </h2>
             <RefPicker refs={refs.data} error={refs.error} onRetry={() => void refs.reload()} picked={refIds} onChange={setRefIds} />
           </section>
 
-          <section className="st-s-panel st-glass" aria-labelledby="st-nv-6">
+          <section className="st-s-panel st-s-bare" aria-labelledby="st-nv-6">
             <h2 className="st-s-panel__title" id="st-nv-6">
               <span className="st-s-num">7</span> Model and effort for this video <span className="st-s-panel__hint">(you can skip this)</span>
             </h2>
@@ -1076,12 +1083,16 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
                 {saving || formJson !== savedJson ? DRAFT_WORDS.saving : DRAFT_WORDS.savedState}
               </span>
             ) : (
-              <button type="button" className="st-btn st-vd-save" aria-disabled={busy || saving || undefined} onClick={() => !busy && !saving && void saveDraft(false)}>
-                {saving ? DRAFT_WORDS.saving : DRAFT_WORDS.save}
+              <button data-press="" type="button" className="st-btn st-vd-save" aria-disabled={busy || saving || undefined} onClick={() => !busy && !saving && void pressDraft.run(() => saveDraft(false))}>
+                <PressLabel state={pressDraft.state} busy={DRAFT_WORDS.saving}>
+                  {saving ? DRAFT_WORDS.saving : DRAFT_WORDS.save}
+                </PressLabel>
               </button>
             )}
-            <button type="button" className="st-btn st-btn--main st-s-big st-make" aria-disabled={busy || undefined} onClick={() => !busy && void make()}>
-              {busy ? "Starting…" : "Make the video"}
+            <button data-press="strong" type="button" className="st-btn st-btn--main st-s-big st-make" aria-disabled={busy || undefined} onClick={() => !busy && void make()}>
+              <PressLabel state={pressMake.state} busy="Starting…" done="On its way">
+                {busy ? "Starting…" : "Make the video"}
+              </PressLabel>
             </button>
           </div>
         </div>
@@ -1121,7 +1132,7 @@ function RefPicker({
 }) {
   if (error && !refs)
     return (
-      <Notice tone="info" action={<button type="button" className="st-btn" onClick={onRetry}>Try again</button>}>
+      <Notice tone="info" action={<button data-press="" type="button" className="st-btn" onClick={onRetry}>Try again</button>}>
         Your reference videos could not load. You can still make the video.
       </Notice>
     );
@@ -1144,7 +1155,7 @@ function RefPicker({
           const off = !on && (full || !ready);
           return (
             <li key={r.refId}>
-              <button
+              <button data-press=""
                 type="button"
                 className={`st-s-reftile${on ? " is-on" : ""}`}
                 aria-pressed={on}
@@ -1164,7 +1175,7 @@ function RefPicker({
                 </span>
               </button>
               {!ready && r.status !== "analyzing" ? (
-                <A href={storiesHref({ name: "reference", refId: r.refId })} className="st-btn st-s-small">
+                <A data-press="" href={storiesHref({ name: "reference", refId: r.refId })} className="st-btn st-s-small">
                   Analyze it
                 </A>
               ) : null}
@@ -1186,6 +1197,7 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
   const loaded = useStoriesLoad(() => storiesApi().getStory(ws, storyId), `${ws}:${storyId}`);
   const jobs = useStoriesLoad(() => storiesApi().storyJobs(ws, storyId), `${ws}:${storyId}:jobs`);
   const [busy, setBusy] = useState<"none" | "cancel" | "again" | "ai">("none");
+  const pressAgain = usePressState();
   const [problem, setProblem] = useState<string | null>(null);
   const [pick, setPick] = useState<ModelOverride | null>(null);
   const [asking, setAsking] = useState<ReturnType<typeof unusableAsk>>(null);
@@ -1252,7 +1264,7 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
     try {
       // "Try … anyway" sends exactly the pick (nothing for a model kept with this video).
       const override = sure ? cleanPick(pickNow) : sendPick(info, runUsual, pickNow);
-      const r = override ? await storiesApi().produce(ws, storyId, { override }) : await storiesApi().produce(ws, storyId);
+      const r = await pressAgain.run(() => (override ? storiesApi().produce(ws, storyId, { override }) : storiesApi().produce(ws, storyId)));
       loaded.setData((d) => (d ? { ...d, story: r.story, job: r.job } : d));
       setPick(null);
       void jobs.reload();
@@ -1281,7 +1293,7 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
   }
 
   const firstStale = useMemo(() => STEP_ORDER.find((k) => story?.stale.includes(k)) ?? null, [story]);
-  // When the page first shows: the preview leads (it stays put, its lens is measured where it is), then the steps,
+  // When the page first shows: the preview stays put (its lens is measured where it is); the step bar above it, then
   // the storyboard (its scenes after it, in order) and the details lift into place (studio/arrive.ts).
   const arriving = useArrival(!!story);
   const liftSteps = arrive(1, arriving);
@@ -1291,7 +1303,7 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
   if (loaded.error && !story)
     return (
       <section className="st-page st-studio">
-        <Notice tone="bad" action={<A href={storiesHref({ name: "production" })} className="st-btn">Back to Production</A>}>
+        <Notice tone="bad" action={<A data-press="" href={storiesHref({ name: "production" })} className="st-btn">Back to Production</A>}>
           {loaded.error}
         </Notice>
       </section>
@@ -1331,44 +1343,7 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
       </header>
       {del.sheet}
 
-      <Preview
-        story={story}
-        job={job}
-        notice={problem ? <Notice tone="bad">{problem}</Notice> : null}
-        actions={
-          watch || live || canTryAgain ? (
-            <div className="st-s-actionbar">
-              {watch ? (
-                // One orange main action in the row: a remake waiting to be made (Try again) wins over watching.
-                <A href={storiesHref({ name: "review_story", storyId })} className={`st-btn${canTryAgain ? "" : " st-btn--main"}`}>
-                  {story.status === "needs_check" ? "Check it in Review" : "Watch it in Review"}
-                </A>
-              ) : null}
-              {live ? (
-                <button type="button" className="st-btn" aria-disabled={busy !== "none" || undefined} onClick={() => busy === "none" && void cancel()}>
-                  {busy === "cancel" ? "Stopping…" : "Cancel"}
-                </button>
-              ) : null}
-              {canTryAgain ? (
-                <>
-                  <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} note="Just for this run. Your settings stay the same." />
-                  <button type="button" className="st-btn st-btn--main" aria-disabled={busy !== "none" || undefined} onClick={() => busy === "none" && void again()}>
-                    {busy === "again" ? "Starting…" : story.status === "draft" && story.stale.length === STEP_ORDER.length ? "Make the video" : firstStale ? `Try again from “${stepLabel(firstStale, story.ownScript)}”` : "Try again"}
-                  </button>
-                  {job?.status === "failed" ? <SettingsFix sentence={job.error} /> : null}
-                  {job?.status === "failed" && story.ownScript ? (
-                    <button type="button" className="st-btn" onClick={() => setChanging(true)}>
-                      Change my script
-                    </button>
-                  ) : null}
-                </>
-              ) : null}
-            </div>
-          ) : null
-        }
-      />
-
-      <section className={`st-s-panel st-glass${liftCls(liftSteps)}`} style={liftSteps.style} aria-label="The steps">
+      <section className={`st-s-panel st-s-bare st-s-steps${liftCls(liftSteps)}`} style={liftSteps.style} aria-label="The steps">
         <StepTrack job={job} story={story} label={`Making ${story.title}`} bar={false} line={false} />
         {asking ? (
           <UnusableSheet
@@ -1381,7 +1356,46 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
         ) : null}
       </section>
 
-      <section className={`st-s-panel st-glass${liftCls(liftBoard)}`} style={liftBoard.style} aria-labelledby="st-board-title">
+      <Preview
+        story={story}
+        job={job}
+        notice={problem ? <Notice tone="bad">{problem}</Notice> : null}
+        actions={
+          watch || live || canTryAgain ? (
+            <div className="st-s-actionbar">
+              {watch ? (
+                // One orange main action in the row: a remake waiting to be made (Try again) wins over watching.
+                <A data-press="" href={storiesHref({ name: "review_story", storyId })} className={`st-btn${canTryAgain ? "" : " st-btn--main"}`}>
+                  {story.status === "needs_check" ? "Check it in Review" : "Watch it in Review"}
+                </A>
+              ) : null}
+              {live ? (
+                <button data-press="" type="button" className="st-btn" aria-disabled={busy !== "none" || undefined} onClick={() => busy === "none" && void cancel()}>
+                  {busy === "cancel" ? "Stopping…" : "Cancel"}
+                </button>
+              ) : null}
+              {canTryAgain ? (
+                <>
+                  <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} note="Just for this run. Your settings stay the same." />
+                  <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy !== "none" || undefined} onClick={() => busy === "none" && void again()}>
+                    <PressLabel state={pressAgain.state} busy="Starting…">
+                      {busy === "again" ? "Starting…" : story.status === "draft" && story.stale.length === STEP_ORDER.length ? "Make the video" : firstStale ? `Try again from “${stepLabel(firstStale, story.ownScript)}”` : "Try again"}
+                    </PressLabel>
+                  </button>
+                  {job?.status === "failed" ? <SettingsFix sentence={job.error} /> : null}
+                  {job?.status === "failed" && story.ownScript ? (
+                    <button data-press="" type="button" className="st-btn" onClick={() => setChanging(true)}>
+                      Change my script
+                    </button>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+          ) : null
+        }
+      />
+
+      <section className={`st-s-panel st-s-bare${liftCls(liftBoard)}`} style={liftBoard.style} aria-labelledby="st-board-title">
         <h2 className="st-s-panel__title" id="st-board-title">
           Storyboard
         </h2>

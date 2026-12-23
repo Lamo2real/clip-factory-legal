@@ -838,3 +838,128 @@ a.st-file__title:hover {
 .reduce-motion :is(.st-files.st-lib-arriving > .st-file:nth-child(n), .st-projects.st-lib-arriving > .st-project > :is(.st-project__link, .st-project__move)) {
   animation: none;
 }
+
+/*@light-look*/
+/* ---------- The calm light Library ---------- */
+/* The kinds: one long white-glass pill; the chosen kind rides a raised white tile that slides. */
+.stories-app .st-library__kinds {
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 5px;
+  /* round on one row; still a soft card when a narrow page wraps it onto two */
+  border-radius: var(--st-r-surface);
+  background: rgb(255 255 255 / 0.56);
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
+}
+.stories-app .st-library__kinds > .st-tabs__tab {
+  min-height: 40px;
+  border-radius: var(--st-r-round);
+  background: transparent;
+  box-shadow: none;
+  color: var(--st-text-soft);
+}
+.stories-app .st-library__kinds > .st-tabs__tab.is-on {
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(40 50 90 / 0.14);
+  color: var(--st-text-strong);
+}
+.stories-app .st-library__kinds > .st-tabs__tab:not(.is-on):hover {
+  background: var(--st-hover-light);
+  color: var(--st-text-strong);
+}
+.stories-app .st-library__kinds.has-glide > .st-tabs__tab.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-library__kinds > .st-library__glide,
+.stories-app .st-library__kinds:has(> .st-tabs__tab[aria-selected="true"]:hover) > .st-library__glide {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(40 50 90 / 0.14);
+}
+.stories-app .st-library__kinds > .st-tabs__tab:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+@media (max-width: 767.98px) {
+  .stories-app .st-library__kinds {
+    margin: 0;
+    padding: 5px;
+    scroll-padding-inline: 5px;
+  }
+  .stories-app .st-library__kinds > .st-tabs__tab {
+    min-height: 48px;
+  }
+}
+
+/* A video's files: one white card a group, a file a row, parted by thin lines. */
+.stories-app .st-projectview .st-files {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 4px 14px;
+  border-radius: var(--st-r-surface);
+  background: var(--st-panel);
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
+}
+.stories-app .st-projectview .st-file.st-media {
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-projectview .st-file + .st-file {
+  background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
+}
+.stories-app .st-projectview .st-file::before,
+.stories-app .st-projectview .st-file::after {
+  opacity: 0;
+}
+.stories-app .st-file > .st-media__thumb,
+.stories-app .st-project .st-media__thumb {
+  border-radius: var(--st-r-tiny);
+}
+.stories-app .st-file__kind {
+  color: var(--st-text-muted);
+}
+.stories-app .st-group {
+  margin-top: clamp(16px, 2.5vw, 32px);
+}
+.stories-app .st-group__title {
+  color: var(--st-text-strong);
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.4375rem);
+  font-weight: 500;
+}
+
+/* A project's Move sits quietly under its card. */
+.stories-app .st-project__move .st-btn,
+.stories-app .st-project__move button {
+  background: transparent;
+  box-shadow: none;
+  color: var(--st-text-soft);
+}
+.stories-app .st-project__move button:hover {
+  background: var(--st-hover-light);
+  color: var(--st-text-strong);
+}
+.stories-app .st-project__move button:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-project__title {
+  font-weight: 500;
+}
+
+/* How it was made: no wells inside its card. */
+.stories-app .st-details :is(.st-tech-fold, .st-s-tech) {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.stories-app .st-run {
+  padding-inline: calc(var(--s1) - var(--s6));
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-run + .st-run {
+  background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
+}
