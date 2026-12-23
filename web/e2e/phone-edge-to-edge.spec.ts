@@ -383,7 +383,7 @@ for (const size of SIZES) {
         // average; Clips Funded's stage colour, its base).
         const theme = await page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);
         // (Clip Factory's is the light page's own top, CONTRACTS §115)
-        expect(theme).toBe(stories ? "#1C130E" : "#eaecf0");
+        expect(theme).toBe("#eaecf0");
         if (stories) expect(await page.evaluate(() => getComputedStyle(document.querySelector(".stories-app")!).getPropertyValue("--st-stage-c1").trim())).toBe(theme.toLowerCase());
         else {
           const rgb = [1, 3, 5].map((i) => parseInt(theme.slice(i, i + 2), 16));

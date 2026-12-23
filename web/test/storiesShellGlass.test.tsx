@@ -6,6 +6,7 @@
 //   ready yet, and loose on the page too (there the lighter grey carries the pane's smoke itself);
 // - StToggle draws the contract's orange toggle figure (.st-toggle), never disabled: aria-disabled and no change.
 import { readFileSync } from "node:fs";
+import { legacy } from "./lightSplit.ts";
 import { join } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -16,7 +17,8 @@ import { StToggle } from "../src/stories/ui.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const styles = (file: string) => readFileSync(join(import.meta.dirname, "..", "src", "stories", "styles", file), "utf8");
+// The dark system's sheets (the light look's block is cut: test/storiesLightLook.test.ts holds it).
+const styles = (file: string) => legacy(file, readFileSync(join(import.meta.dirname, "..", "src", "stories", "styles", file), "utf8"));
 const TOKENS = styles("glass-tokens.css");
 const SHELL = ["st-frame.css", "st-parts.css", "st-controls.css", "st-end.css"].map(styles).join("\n");
 
