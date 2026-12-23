@@ -25,6 +25,7 @@ import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
 import { staggerStyle } from "../../lib/drawIn.tsx";
 import { useFitLine } from "../../lib/fitLine.ts";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { count, relative } from "../../lib/format.ts";
 import { storiesApi } from "../api/client.ts";
 import { STEP_LABEL, type ErrorAccount, type Onboarding, type Platform, type ProjectRef, type StoriesApi, type StoriesDashboard, type StoryStatus } from "../api/types.ts";
@@ -33,6 +34,7 @@ import { CountStat, IconTile, StepDots, two } from "../glass/reel/index.ts";
 import { STEP_ORDER } from "../api/types.ts";
 import { StepsDone } from "../studio/StepTrack.tsx";
 import { ProgressBar } from "../studio/kit.tsx";
+import { sendOnTap } from "../chat/send.ts";
 import { SETUP_ICON } from "./Setup.tsx";
 import { useWorkspaceConfig } from "../settings/data.ts";
 import { isSkippedPlatform, isSocialHref, leftOf } from "../skips.ts";
@@ -125,6 +127,29 @@ function Stat({ id, value, label, caption, href, wide, i }: { id: string; value:
 
 export { stillStuck } from "../studio/retryPost.ts";
 
+/** A button that tries a post again: a ring while it asks, a tick once the server says yes, a nudge when it did not. */
+function RetryButton({ onRetry, main = false, quiet = false, busy, icon = false, children }: { onRetry: (el: HTMLElement) => Promise<boolean>; main?: boolean; quiet?: boolean; busy: boolean; icon?: boolean; children: string }) {
+  const press = usePressState();
+  return (
+    <StButton
+      main={main}
+      quiet={quiet}
+      data-press="strong"
+      aria-disabled={busy || undefined}
+      onClick={(e) => {
+        // Kid-proof: never disabled; a second tap while it is trying says no (the deny sound).
+        const el = e.currentTarget;
+        if (!busy) void press.run(() => onRetry(el));
+      }}
+    >
+      <PressLabel state={press.state} busy="Trying…" done="On its way">
+        {icon ? <StIcon name="retry" size={18} /> : null}
+        {children}
+      </PressLabel>
+    </StButton>
+  );
+}
+
 // The Needs you row's words (§101 S14) live with the shell's bar, which says them too (ui.tsx).
 export { needCaption, needTitle, rowIcon, sentenceShown } from "../ui.tsx";
 
@@ -135,12 +160,18 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
   const [busy, setBusy] = useState<string | null>(null);
   // The API asks before a post goes to another account than before (error.account, §45.34): yes or not now, here.
   const [ask, setAsk] = useState<{ id: string; account: ErrorAccount; message: string; mac: boolean } | null>(null);
-  const retry = async (id: string, platform: Platform | null | undefined, el: HTMLElement | null, mac: boolean, confirmAccount?: string) => {
+  const retry = async (id: string, platform: Platform | null | undefined, el: HTMLElement | null, mac: boolean, confirmAccount?: string): Promise<boolean> => {
     setBusy(id);
     const r = await retryPost(ws, { publishingJobId: id, platform, mac }, { confirmAccount });
     setBusy(null);
-    if (r.kind === "ask") return setAsk({ id, account: r.account, message: r.message, mac });
-    if (r.kind === "error") return toast.error(r.message);
+    if (r.kind === "ask") {
+      setAsk({ id, account: r.account, message: r.message, mac });
+      return false;
+    }
+    if (r.kind === "error") {
+      toast.error(r.message);
+      return false;
+    }
     setAsk(null);
     const stuck = stillStuck(r.job);
     // Still stuck: its reason, never confetti (it did not work).
@@ -149,7 +180,9 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
       celebrate(centerOf(el));
       toast.success("Trying again now.");
     }
-    await refreshDashboard(ws).catch(() => undefined);
+    // Not awaited: the button shows the server's answer at once, the list catches up behind it.
+    void refreshDashboard(ws).catch(() => undefined);
+    return !stuck;
   };
   return (
     <section className="st-tile st-glass st-tile--wide st-tile--needs" aria-labelledby="st-dash-needs" style={staggerStyle(i)}>
@@ -192,20 +225,16 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
                 )}
                 {/* A Mac post that pressed Post may be on TikTok: only Open (its Review page) for it, never Try again. */}
                 {n.publishingJobId && !(n.publishingStatus === "mac" && n.mac?.pressedAt) ? (
-                  <StButton
-                    quiet={isSocialHref(n.href)}
-                    aria-disabled={busy === n.publishingJobId || undefined}
-                    onClick={(e) => {
-                      // Kid-proof: never disabled; a second tap while it is trying says no (the deny sound).
-                      if (busy !== n.publishingJobId) void retry(n.publishingJobId!, n.platform, e.currentTarget, n.publishingStatus === "mac");
-                    }}
-                  >
-                    <StIcon name="retry" size={18} />
+                  <RetryButton quiet={isSocialHref(n.href)} busy={busy === n.publishingJobId} icon onRetry={(el) => retry(n.publishingJobId!, n.platform, el, n.publishingStatus === "mac")}>
                     Try again
-                  </StButton>
+                  </RetryButton>
                 ) : null}
                 {/* An account problem is fixed on Social accounts first: its way there, on the right. */}
-                {isSocialHref(n.href) ? <StLinkButton href={n.href}>Fix it</StLinkButton> : null}
+                {isSocialHref(n.href) ? (
+                  <StLinkButton href={n.href} data-press="strong">
+                    Fix it
+                  </StLinkButton>
+                ) : null}
               </div>
               {/* A check or a design job keeps its sentence in the row's one fold; a post's or an account's first sentence is
                   on the row, and the rest of it (the how) in a How fold. */}
@@ -235,9 +264,9 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
                     <strong>{postToTitle(n.platform, ask.account)}</strong> {ask.message}
                   </p>
                   <div className="st-needs-list__actions">
-                    <StButton main aria-disabled={busy === ask.id || undefined} onClick={(e) => busy !== ask.id && void retry(ask.id, n.platform, e.currentTarget, ask.mac, ask.account.externalAccountId)}>
+                    <RetryButton main busy={busy === ask.id} onRetry={(el) => retry(ask.id, n.platform, el, ask.mac, ask.account.externalAccountId)}>
                       {postYes(ask.message)}
-                    </StButton>
+                    </RetryButton>
                     <StButton onClick={() => setAsk(null)}>Not now</StButton>
                   </div>
                 </div>
@@ -640,7 +669,8 @@ function SetupCard({ data }: { data: Onboarding | null }) {
           <p className="st-setupcard__left st-reel-cap">{words.caption}</p>
         </div>
       </div>
-      <StLinkButton href="/stories/setup" main className="st-setupcard__go">
+      {/* Carry on: the cards fly to Production, where the work goes (decoration; the tap goes on at once). */}
+      <StLinkButton href="/stories/setup" main className="st-setupcard__go" onClick={data.done > 0 && left.length ? sendOnTap : undefined}>
         {data.done === 0 ? "Start the setup" : left.length ? "Carry on" : "Finish"}
       </StLinkButton>
     </section>
@@ -668,11 +698,11 @@ export function DashboardScreen({ ws }: StoriesScreenProps) {
         title="Dashboard"
         actions={
           <>
-            <StLinkButton href="/stories/ideas?new=1">
+            <StLinkButton href="/stories/ideas?new=1" data-press="strong">
               <StIcon name="bulb" size={20} />
               New idea
             </StLinkButton>
-            <StLinkButton href="/stories/production/new" main={!settingUp && !empty}>
+            <StLinkButton href="/stories/production/new" main={!settingUp && !empty} data-press="strong" onClick={sendOnTap}>
               <StIcon name="clapper" size={20} />
               Make a video
             </StLinkButton>
@@ -687,7 +717,14 @@ export function DashboardScreen({ ws }: StoriesScreenProps) {
         <StLoading label="Counting the videos…" />
       ) : empty ? (
         <>
-          <StEmpty title="Your studio is ready" action={<StLinkButton href="/stories/production/new" main={!settingUp}>Make your first video</StLinkButton>}>
+          <StEmpty
+            title="Your studio is ready"
+            action={
+              <StLinkButton href="/stories/production/new" main={!settingUp} data-press="strong" onClick={sendOnTap}>
+                Make your first video
+              </StLinkButton>
+            }
+          >
             Pick an idea and a character. Clips Funded draws it.
           </StEmpty>
           <div className="st-tiles st-tiles--start lift-stagger">
