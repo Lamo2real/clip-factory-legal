@@ -165,7 +165,7 @@ describe("usePressState and PressLabel", () => {
     await tap();
     expect(label().classList.contains("is-busy")).toBe(true);
     expect(button().textContent).toBe("Saving…");
-    expect(label().querySelector(".press-ring")).not.toBeNull();
+    expect(label().querySelector(".press-spinner")).not.toBeNull();
     await act(async () => yes());
     expect(button().textContent).toBe("Saved");
     expect(label().querySelector(".press-tick")).not.toBeNull();

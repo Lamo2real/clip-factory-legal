@@ -77,7 +77,7 @@
     transform: translateY(6px);
   }
 }
-.press-ring {
+.press-spinner {
   flex: none;
   width: 16px;
   height: 16px;
@@ -126,7 +126,6 @@
   left: 0;
   width: 28px;
   height: 36px;
-  border: 1px solid rgb(255 255 255 / 0.9);
   border-radius: var(--r9);
   background: #c7d4f0;
   box-shadow: 0 6px 16px rgb(40 50 90 / 0.2);
@@ -140,8 +139,10 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  border-block: 5px solid transparent;
-  border-inline-start: 8px solid #fff;
+  width: 9px;
+  height: 11px;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
   transform: translate(-35%, -50%);
 }
 

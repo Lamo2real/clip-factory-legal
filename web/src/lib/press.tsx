@@ -226,7 +226,7 @@ export function PressLabel({ state, busy, done, children }: { state: PressState;
   return (
     <span ref={ref} className={`press-label is-${state}${moved ? " is-moved" : ""}`} data-busy={busy} data-done={done} aria-live="polite">
       <span className="press-label__now" key={state}>
-        {state === "busy" ? <span className="press-ring" aria-hidden="true" /> : null}
+        {state === "busy" ? <span className="press-spinner" aria-hidden="true" /> : null}
         {state === "done" ? (
           <svg className="press-tick" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
             <path pathLength="1" d="M3 8.6 6.4 12 13 4.8" />
