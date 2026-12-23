@@ -39,4 +39,4 @@ export const SECURITY = process.env.CF_TT_SECURITY || "/usr/bin/security";
 // 1.4.0: a person's own Mac (§110): the helper tells Clip Factory which TikTok it is signed in to (POST
 // /tiktok/mac/account, refused when it is someone else's), the install is one download, a member's clips stay in the
 // helper's own folder, and a stop is a Mac notification. The owner's Mac behaves as before.
-export const VERSION = "1.4.0";
+export const VERSION = "1.4.1";

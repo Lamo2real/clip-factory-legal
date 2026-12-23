@@ -4117,3 +4117,9 @@ The phone ground too, so every AA proof holds (§111).
 In code, checked before every encode.
 
 One config block and one module (§113); the strictest platform wins each side.
+
+## ADR-184 Check the Mac helper sign-in during setup
+
+A saved sign-in can expire. Reuse the helper's existing refresh and rotation under the setup lock before opening
+Chrome. Ask for a new sign-in on `SignInNeeded` only. This keeps temporary connection failures from triggering
+a new login and keeps the background schedule unchanged.
