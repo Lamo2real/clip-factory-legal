@@ -638,13 +638,15 @@ for (const v of VARIANTS) {
         for (const y of [Math.round(max / 3), Math.round((2 * max) / 3), max]) {
           if (y < 60) continue;
           await page.evaluate(async (top) => {
-            const scrolled = () => new Promise((r) => window.addEventListener("scroll", r, { once: true }));
-            const down = scrolled();
-            window.scrollTo({ top, behavior: "instant" });
-            await down;
-            const up = scrolled();
-            window.scrollTo({ top: top - 40, behavior: "instant" });
-            await up;
+            // (a page that got shorter since it was measured may be there already: then no scroll event comes)
+            const scroll = async (to: number) => {
+              const from = window.scrollY;
+              const moved = new Promise((r) => window.addEventListener("scroll", r, { once: true }));
+              window.scrollTo({ top: to, behavior: "instant" });
+              if (window.scrollY !== from) await moved;
+            };
+            await scroll(top);
+            await scroll(top - 40);
           }, y);
           await launcherSettled(page);
           for (const c of await coveredControls(page)) fails.push(`${route} at ${y}: ${c}`);

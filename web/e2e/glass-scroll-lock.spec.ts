@@ -216,7 +216,7 @@ test.use({ reducedMotion: "reduce" });
 test.describe.configure({ mode: "default" });
 
 for (const { path, app } of PAGES)
-  test(`${path}: the glass slides over the fixed backdrop while the page scrolls, and every frame is on time`, async ({ page }) => {
+  test(`${path}: the glass slides over the fixed backdrop while the page scrolls, and every frame is on time`, async ({ page, browser, baseURL }) => {
     await page.addInitScript(
       ({ data, app }) => {
         localStorage.setItem("cf.storiesPreview", "1");
@@ -235,13 +235,14 @@ for (const { path, app } of PAGES)
     // Flat cards probe no lens, so ask the app's own check (lib/lensGL.ts) on a page that has one: is there a GPU here?
     let realGpu = false;
     if (flat) {
-      await page.goto("/stories");
-      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
-      realGpu = await page.evaluate(() => {
-        const gpu = document.documentElement.dataset.lens === "gpu";
-        localStorage.removeItem("cf.lens.gpu");
-        return gpu;
-      });
+      // (in a browser session of its own: the app remembers which of its two halves was open last)
+      const probe = await browser.newContext({ baseURL });
+      const other = await probe.newPage();
+      await other.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
+      await other.goto("/stories");
+      await expect.poll(() => other.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+      realGpu = await other.evaluate(() => document.documentElement.dataset.lens === "gpu");
+      await probe.close();
     }
     await page.goto(path);
     await settle(page);
