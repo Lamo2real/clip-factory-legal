@@ -59,6 +59,7 @@ export function PaperPlaneButton({ flight, disabled = false, tone = "primary", c
       {...rest}
       className={`btn btn--sm fly-btn btn--${tone} ${className}`}
       aria-disabled={disabled || undefined}
+      data-press={tone === "primary" ? "strong" : ""}
       onClick={(e) => {
         if (disabled) {
           e.preventDefault();

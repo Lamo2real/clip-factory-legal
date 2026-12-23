@@ -1,0 +1,153 @@
+/* ---------- The motion kit (lib/press.tsx), one for both apps ----------
+   The press itself and every flight run from press.tsx (element.animate), so no part's own transition or animation is
+   replaced. Here: the durations and curves, the light's and the cards' shapes, and the busy ring and done tick.
+   --ease-out and --ease-spring keep their app-wide values (tokens.css); the kit's own curves have their own names. */
+
+:root {
+  --press-in: 90ms;
+  --press-out: 240ms;
+  --press-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --press-ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* The light stays inside the button. Specificity 0: a button that is absolute or fixed stays so. */
+:where([data-press]) {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The kit does the dip (with the `scale` property), so the older CSS press does not add a second one. */
+[data-press] {
+  --tap-scale: 1;
+}
+
+/* A soft light in the button's own ink: white on a black button, ink on a white one. */
+.press-light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.press-light__spot {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, currentColor 40%, transparent);
+  opacity: 0;
+}
+
+/* ---------- Busy, done (PressLabel) ----------
+   All three wordings share one cell, so the button is as wide as its widest from the start. */
+.press-label {
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+}
+.press-label__now,
+.press-label[data-busy]::before,
+.press-label[data-done]::after {
+  grid-area: 1 / 1;
+}
+.press-label__now {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.press-label[data-busy]::before,
+.press-label[data-done]::after {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  /* The ring's or the tick's room. */
+  padding-inline-start: 24px;
+}
+.press-label[data-busy]::before {
+  content: attr(data-busy);
+}
+.press-label[data-done]::after {
+  content: attr(data-done);
+}
+.press-label.is-moved > .press-label__now {
+  animation: press-rise var(--press-out) var(--press-ease-out) both;
+}
+@keyframes press-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.press-ring {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: press-turn 800ms linear infinite;
+}
+@keyframes press-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.press-tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.press-tick path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: press-draw 320ms var(--press-ease-out) 80ms backwards;
+}
+@keyframes press-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ---------- The send-off's cards ---------- */
+.press-send {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  pointer-events: none;
+}
+.press-send__card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 36px;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: var(--r9);
+  background: #c7d4f0;
+  box-shadow: 0 6px 16px rgb(40 50 90 / 0.2);
+  opacity: 0;
+}
+.press-send__card--front {
+  background: #2b55d6;
+}
+.press-send__card--front::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-block: 5px solid transparent;
+  border-inline-start: 8px solid #fff;
+  transform: translate(-35%, -50%);
+}
+
+@media (forced-colors: active) {
+  .press-light,
+  .press-send {
+    display: none;
+  }
+}

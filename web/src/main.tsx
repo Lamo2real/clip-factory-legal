@@ -36,6 +36,8 @@ import "./styles/glide.css";
 import "./styles/roll.css";
 import "./styles/drop.css";
 import "./styles/cr-overlay.css";
+// The motion kit both apps share (lib/press.tsx): the tap's light, the busy ring and done tick, the send-off.
+import "./styles/press.css";
 // The light look (CONTRACTS §115): last, so it wins over every sheet above by order.
 import "./styles/light.css";
 
@@ -47,6 +49,7 @@ import { watchTabPresses } from "./lib/tabTiming.ts";
 watchTabPresses();
 import { ErrorBoundary } from "./app/ErrorBoundary.tsx";
 import { installClickSounds } from "./lib/sound.ts";
+import { installPress } from "./lib/press.tsx";
 import { sounds } from "./lib/sounds.ts";
 import { initPwa } from "./lib/pwa.ts";
 import { startUpdateChecks } from "./lib/update.ts";
@@ -69,6 +72,7 @@ installStatusBar();
 // A file or a link dropped where no drop zone took it never replaces the app or opens a page (§12.5, §45.40).
 installDropGuard();
 installClickSounds(sounds);
+installPress();
 initPwa();
 startUpdateChecks();
 
