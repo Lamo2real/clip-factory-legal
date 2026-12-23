@@ -1,0 +1,247 @@
+/* Home, Jobs and a job's page in the light look (CONTRACTS §115): a plain title on the page, then separate white
+   cards (24 px corner, hairline, soft shadow), grey helper words, one black pill for the main thing. Selectors start
+   with `html` so they win over the older sheets whatever order the bundler puts them in. Colours are tokens from
+   light.css; no cursor, no blur on a card. */
+
+/* ---------- Home: no big panel round everything; the title on the page, each part its own card ---------- */
+html .home {
+  gap: var(--page-gap);
+}
+html .home .hero.glass {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  gap: var(--page-gap);
+}
+html .home .hero__main {
+  gap: var(--page-gap);
+}
+html .home .hero__title {
+  font-size: var(--fs-h1);
+  font-weight: 450;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  padding: 16px 0 0 var(--loose-x);
+}
+html .home .hero__lede {
+  margin-top: -8px;
+  padding-inline-start: var(--loose-x);
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  color: var(--lt-grey);
+}
+/* The form, the next clip, Working now and the setup slate: one white card each. */
+html .home :is(.newjob, .next-clip, .working, .setup-slate, .home-setup > *) {
+  background: rgb(255 255 255 / var(--card-w));
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+}
+html .home .newjob {
+  padding: 16px;
+  gap: 16px;
+}
+html .home .working {
+  padding: 16px;
+}
+html .home .working__title,
+html .home .home-row__intro > h2 {
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+html .home .working__job {
+  border-radius: 16px;
+}
+html .home .next-clip__hook,
+html .home .next-clip h3 {
+  font-weight: 500;
+}
+html .home .field__label,
+html .home .newjob__hint,
+html .home .field__status {
+  color: var(--lt-grey);
+}
+html .home .field__label {
+  font-weight: 500;
+  color: var(--lt-ink);
+}
+
+/* ---------- Jobs ---------- */
+html .jobs-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin: -24px 0 -24px; /* sits in the title row's air, so the list starts where the page's gap says */
+}
+html .job-list {
+  gap: 12px;
+}
+html .job-row {
+  padding: 12px 16px 12px var(--inset);
+  gap: 8px 14px;
+  border-radius: var(--r-card);
+}
+html .job-row__thumb {
+  border-radius: 16px;
+}
+html .job-row__title {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--lt-ink);
+}
+html .job-row__meta,
+html .job-row__pair,
+html .job-row__count,
+html .job-row__cost {
+  color: var(--lt-grey);
+}
+html .job-row__step {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+html .job-row__error {
+  font-weight: 500;
+}
+
+/* ---------- A job's page ---------- */
+html .job-detail {
+  gap: var(--page-gap);
+}
+html .job-detail .page-head {
+  padding-top: 8px;
+}
+html .job-detail .page-head__title--sm {
+  font-size: var(--fs-h1);
+  font-weight: 450;
+  line-height: 1.15;
+}
+html .job-detail .page-head__lede {
+  color: var(--lt-grey);
+}
+html .job-detail .panel__title,
+html .job-detail .clips-section > h2 {
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+/* Numbered progress segments, including the nine-step jobs saved before the watch step. */
+.job-steps {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-top: var(--s9);
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--lt-line);
+}
+.job-steps__number {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+  color: var(--lt-grey);
+}
+.job-steps__number.is-running {
+  color: var(--accent);
+  font-weight: 650;
+}
+.job-steps__number.is-failed {
+  color: var(--bad);
+}
+html .timeline__step:not(:last-child)::before {
+  background: var(--lt-line);
+}
+html .timeline__step.is-done:not(:last-child)::before {
+  background: rgb(var(--accent-rgb) / 0.35);
+}
+html .back-link {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+
+/* ---------- Shared bits on these three screens ---------- */
+/* Progress: a flat track and a flat accent fill (no casing, no gradient). Accent on the track is 3.6:1 or better. */
+html :is(.job-row, .job-detail, .live-strip, .working) .progress {
+  height: 8px;
+  background: var(--lt-line);
+}
+html :is(.job-row, .job-detail, .live-strip, .working) .progress__fill::before,
+html :is(.job-row, .job-detail, .live-strip, .working) .progress--success .progress__fill::before {
+  background: var(--accent);
+  box-shadow: none;
+}
+/* The link box and its Paste: a white, fully round field with a hairline edge, like the video's inputs. */
+html .home .linkbox {
+  min-height: 46px;
+  padding: 0 4px 0 4px;
+  border-radius: var(--r-field);
+  background: #fff;
+  border: 1px solid var(--lt-field-line);
+  box-shadow: none;
+}
+html .home .linkbox:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-field);
+}
+html .home .linkbox.is-ok {
+  background: #fff;
+  border-color: var(--ok);
+  box-shadow: none;
+}
+html .home .linkbox.is-bad {
+  background: #fff;
+  border-color: var(--bad);
+  box-shadow: none;
+}
+html .home .linkbox__mark {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  box-shadow: none;
+}
+html .home .linkbox__paste {
+  min-height: 48px;
+  background: var(--accent-tint);
+  box-shadow: none;
+}
+/* Pick-one bars on Home: a flat grey track, the chosen one a white raised pill. */
+html .home .segmented {
+  background: rgb(var(--lt-ink-rgb) / 0.06);
+  box-shadow: none;
+  border: 0;
+}
+html .home .newjob .btn.btn--primary:not([aria-disabled="true"]) {
+  background: var(--btn-black);
+  color: #fff;
+}
+
+/* ---------- Jobs: the page's rhythm and the bin ---------- */
+html .page:has(> .jobs-tools) {
+  gap: 12px;
+}
+html .jobs-tools {
+  margin: 0;
+}
+html .job-item__delete {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--lt-grey);
+}
+html .job-item__delete:hover,
+html .job-item__delete:focus-visible {
+  color: var(--bad);
+  background: rgb(var(--lt-ink-rgb) / 0.05);
+}
+@media (max-width: 639.98px) {
+  html .job-item > .job-row .job-row__side {
+    min-height: 44px;
+  }
+}

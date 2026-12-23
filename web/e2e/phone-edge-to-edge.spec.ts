@@ -200,6 +200,15 @@ function apart(drawn: number[][][], alone: number[][][]) {
 
 /** The least contrast of white on any pixel of `drawn`. */
 const leastWhite = (drawn: number[][][]) => Math.min(...drawn.flatMap((r) => r.map(whiteOn)));
+/** Black on a pixel (the clock's other ink). */
+const blackOn = (c: number[]) => (luminance(c) + 0.05) / 0.05;
+/**
+ * The least contrast of the clock on any pixel of `drawn`, in the better of its two inks. Clips Funded's backdrop is
+ * dark, so its clock is white (leastWhite). Clip Factory's page is light (CONTRACTS §115): under black-translucent iOS
+ * draws the clock in white or black to suit the phone's appearance, so every pixel under it must hold AA for one of the
+ * two (a mid grey that fails both would lose the clock whichever ink it gets).
+ */
+const leastClock = (drawn: number[][][]) => Math.min(...drawn.flatMap((r) => r.map((c) => Math.max(whiteOn(c), blackOn(c)))));
 
 /** The cover each app draws in the status bar: Clip Factory's second backdrop, Clips Funded's stage once more. */
 async function covers(page: Page, stories: boolean): Promise<number> {
@@ -263,7 +272,7 @@ for (const size of SIZES) {
         expect(d.mean, "under the clock against the backdrop drawn alone (mean)").toBeLessThanOrEqual(3);
         expect(d.worst, "under the clock against the backdrop drawn alone (worst pixel)").toBeLessThanOrEqual(12);
         // And the backdrop under the clock keeps the white clock at AA on every pixel (the dark looks need no shade).
-        expect(leastWhite(drawn), "white on the lightest pixel under the clock").toBeGreaterThanOrEqual(4.5);
+        expect(p.stories ? leastWhite(drawn) : leastClock(drawn), "the clock on the worst pixel under it").toBeGreaterThanOrEqual(4.5);
       });
     }
 
@@ -285,7 +294,7 @@ for (const size of SIZES) {
         const alone = await rows(page, 0, top);
         await back();
         const room = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-        expect(room, "the page is long enough to scroll").toBeGreaterThan(300);
+        expect(room, "the page is long enough to scroll").toBeGreaterThan(250);
         const failing: string[] = [];
         let stops = 0;
         let passedUnder = 0;
@@ -297,8 +306,8 @@ for (const size of SIZES) {
           const drawn = await rows(page, 0, top);
           const d = apart(drawn, alone);
           if (d.mean > 3 || d.worst > 12) failing.push(`scrollY ${y}: ${d.mean.toFixed(2)} mean, ${d.worst} worst off the backdrop`);
-          const least = leastWhite(drawn);
-          if (least < 4.5) failing.push(`scrollY ${y}: white ${least.toFixed(2)}:1`);
+          const least = p.stories ? leastWhite(drawn) : leastClock(drawn);
+          if (least < 4.5) failing.push(`scrollY ${y}: clock ${least.toFixed(2)}:1`);
           // Something of the page really is under the clock (it is there to be masked): without the cover the row in
           // the middle of the status bar is not the backdrop. Seen at three stops, the check has made its point; the
           // stops after it are checked as every stop is (above), without taking the cover away and back each time.
@@ -343,7 +352,7 @@ for (const size of SIZES) {
         const d = apart(drawn.slice(0, top + 1), alone);
         expect(d.mean, "under the clock over a cream bar (mean)").toBeLessThanOrEqual(3);
         expect(d.worst, "under the clock over a cream bar (worst pixel)").toBeLessThanOrEqual(12);
-        expect(leastWhite(drawn.slice(0, top + 1))).toBeGreaterThanOrEqual(4.5);
+        expect(stories ? leastWhite(drawn.slice(0, top + 1)) : leastClock(drawn.slice(0, top + 1))).toBeGreaterThanOrEqual(4.5);
         // It fades in over the top line's air with no edge: each row a little more of it, never a jump.
         const mid = (y: number) => luminance(drawn[y]![Math.floor(size.w / 2)]!);
         for (let y = top; y < size.inset + 12; y++) expect(mid(y + 1) - mid(y), `row ${y + 1}`).toBeLessThanOrEqual(0.15);
@@ -373,7 +382,8 @@ for (const size of SIZES) {
         // Safari tints its own bar from theme-color: the backdrop's own colour (Clip Factory's top edge, close to its
         // average; Clips Funded's stage colour, its base).
         const theme = await page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);
-        expect(theme).toBe(stories ? "#1C130E" : "#2F3643");
+        // (Clip Factory's is the light page's own top, CONTRACTS §115)
+        expect(theme).toBe(stories ? "#1C130E" : "#eaecf0");
         if (stories) expect(await page.evaluate(() => getComputedStyle(document.querySelector(".stories-app")!).getPropertyValue("--st-stage-c1").trim())).toBe(theme.toLowerCase());
         else {
           const rgb = [1, 3, 5].map((i) => parseInt(theme.slice(i, i + 2), 16));

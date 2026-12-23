@@ -50,7 +50,7 @@ The `webkit` (Desktop Safari) and `webkit-phone` (iPhone 15) projects run the sp
 and the iPhone PWA, headless: Ask's pictures and files, the motion, stillness and top-line checks, Home's boxes and
 covers, Get paid, and the Clips Funded switch's slide (`webkit` only; `testMatch` in `web/playwright.config.ts`). CI
 runs them in jobs of their own, the `web-e2e (WebKit N/5)` shards, so only those jobs install WebKit and its system
-packages.
+packages. Scroll frame times are asserted only where a GPU draws the page (a Mac), and only reported on CI's runners.
 
 Playwright serves the mock app on port 4179 and reuses a server already on that port. If another checkout's preview
 server holds 4179, set `CF_E2E_PORT` to a free port, or the tests run against the other checkout's build. On CI

@@ -1,3 +1,4 @@
+import "../../styles/vm-home-jobs.css";
 import { calmNow } from "../../lib/drawIn.tsx";
 import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent } from "react";
 import { api } from "../../api/index.ts";

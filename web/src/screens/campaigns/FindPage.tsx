@@ -51,6 +51,7 @@ import { FinderMatchCard } from "./FinderMatchCard.tsx";
 import { useLiftOrder } from "./liftOrder.ts";
 import { FinderWant as WantCard } from "./FinderWant.tsx";
 import { RULES_MAX, anywayCodes } from "./NextStep.tsx";
+import "../../styles/money-light.css";
 
 /** The one heading style (Home, Jobs, Review, Library): a short phrase, one word in the display face, a full stop. */
 const FIND_TITLE = (

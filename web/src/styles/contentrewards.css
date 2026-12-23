@@ -24,7 +24,7 @@
   background: #2f2f2f;
 }
 .cr-brand--letter {
-  color: var(--ink);
+  color: #fff; /* on the dark tile (#2f2f2f): white, 12.6:1 */
   font-weight: 700;
   font-size: 1.1rem;
 }

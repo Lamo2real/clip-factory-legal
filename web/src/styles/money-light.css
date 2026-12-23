@@ -1,0 +1,142 @@
+/* Money, Content Rewards and Get paid in the light look (CONTRACTS §115, ADR-181). The recording's rule: a card is one
+   white surface with a plain 22 px heading and one or two grey lines; its rows are told apart by a faint flat tint
+   (no shadow, no rim); the one main button is the black pill. Loaded by the Money, campaign and Get paid chunks, so it
+   lands after light.css and wins by order. Clip Factory only. */
+
+/* ---------- The page's own heading row (Money): the same title row as every other page ---------- */
+.dash-head {
+  padding-top: 16px;
+}
+@media (min-width: 768px) {
+  .dash-head {
+    padding-top: 16px;
+  }
+}
+.dash-head__text {
+  gap: 8px;
+  padding-inline: 0;
+}
+.dash-head__text > .page-head__title {
+  font-size: var(--fs-h1);
+}
+.dash-grey,
+.dash-through {
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  padding-inline: 0;
+}
+.dash-head__link,
+.dash-head__text > .dash-head__link {
+  padding-inline: 0;
+  font-size: var(--fs-small);
+}
+
+/* ---------- Card headings: 22 px medium, the grey line under it ---------- */
+.cr-all__title,
+.gp-money__title,
+.dash-section-title,
+.gp-section__title,
+.earn__title,
+.cr-all__sent-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--lt-ink);
+}
+.cr-all__period,
+.cr-all__note,
+.cr-all__where,
+.cr-all__total-where,
+.cr-all__why,
+.gp-money__line {
+  color: var(--lt-grey);
+}
+
+/* ---------- Rows inside a card: a faint flat tint, no shadow ---------- */
+.cr-all__row,
+.gp-money__row,
+.mclip,
+.cr-all__sent {
+  background: rgb(var(--lt-ink-rgb) / 0.035);
+  box-shadow: none;
+  border-radius: 16px;
+}
+.cr-all__row,
+.gp-money__row,
+.cr-all__rows {
+  gap: 8px;
+}
+.mclip:hover,
+.cr-all__row:hover {
+  background: rgb(var(--lt-ink-rgb) / 0.06);
+}
+.cr-all__name,
+.gp-money__name,
+.mclip__title,
+.earn-card__title {
+  font-weight: 500;
+}
+
+/* ---------- Numbers: plain sans, tabular ---------- */
+.cr-all__total-num,
+.dash-kpi__num,
+.cr-all__amount {
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.cr-all__total-label {
+  color: var(--lt-grey);
+}
+/* The total stays the biggest number on the page: Monthly's is the title size, the total is a step above it. */
+.cr-all__total-num {
+  font-size: calc(var(--fs-h1) + 8px);
+}
+
+/* ---------- The small words on a tag ---------- */
+.money-tag {
+  font-weight: 500;
+  color: var(--lt-grey);
+  background: rgb(var(--lt-ink-rgb) / 0.06);
+}
+
+/* ---------- The filters band (apps and days): one white card, the chosen pill raised ---------- */
+.dash-band {
+  box-shadow: var(--card-shadow);
+}
+
+/* ---------- Text links: the accent blue, medium, no underline (the recording's "Default" blue) ---------- */
+.dash-head__link.text-link,
+.cr-all .text-link,
+.gp-money .text-link {
+  margin: 0;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+  justify-self: start;
+}
+
+/* ---------- Content Rewards pages (campaigns, the finder, one campaign) ---------- */
+.cr-section__title,
+.cr-group__title,
+.setup-part__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--lt-ink);
+}
+.cr-sub {
+  font-weight: 500;
+  color: var(--lt-ink);
+}
+.cr-next__glass {
+  background: rgb(var(--lt-ink-rgb) / 0.035);
+  box-shadow: none;
+  border-radius: 16px;
+}

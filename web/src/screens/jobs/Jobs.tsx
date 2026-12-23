@@ -26,6 +26,7 @@ import { useListRise } from "../../lib/listRise.ts";
 import { useLiveArrival } from "../../lib/liveArrival.ts";
 import { crumble, readyBurst, riseOf, useDoneBar, useJustReady, useReturning } from "./jobMotion.ts";
 import "../../styles/jobs-lib.css";
+import "../../styles/vm-home-jobs.css";
 
 /** Show older jobs loads more below: its chevron points and steps down (§20.3 `--act-dir`). */
 const DOWN = { "--act-dir-in": "90deg" } as CSSProperties;
@@ -169,39 +170,37 @@ export function Jobs() {
   return (
     <div className="page">
       <PageHeader
-        title={
-          <>
-            Every <em>job</em>, start to finish
-          </>
-        }
-        lede="Each link or video is one job. Tap one to watch it being made."
+        title="Jobs"
         actions={
           jobs.length ? (
-            <>
-              {selecting ? (
-                <Button
-                  ref={selectButton}
-                  variant="ghost"
-                  icon="x"
-                  className="jobs-select"
-                  onClick={() => {
-                    if (performance.now() - selectAt.current >= 400) stopSelecting();
-                  }}
-                >
-                  Cancel
-                </Button>
-              ) : (
-                <Button ref={selectButton} variant="ghost" icon="check" className="jobs-select" data-help="jobs-select" onClick={startSelecting}>
-                  Select
-                </Button>
-              )}
-              <LinkButton href="/" variant="primary" icon="scissors">
-                Make clips
-              </LinkButton>
-            </>
+            <LinkButton href="/" variant="primary" icon="plus">
+              Make clips
+            </LinkButton>
           ) : undefined
         }
       />
+      {jobs.length ? (
+        <div className="jobs-tools">
+          {selecting ? (
+            <Button
+              ref={selectButton}
+              variant="ghost"
+              size="sm"
+              icon="x"
+              className="jobs-select"
+              onClick={() => {
+                if (performance.now() - selectAt.current >= 400) stopSelecting();
+              }}
+            >
+              Cancel
+            </Button>
+          ) : (
+            <Button ref={selectButton} variant="ghost" size="sm" icon="check" className="jobs-select" data-help="jobs-select" onClick={startSelecting}>
+              Select
+            </Button>
+          )}
+        </div>
+      ) : null}
       {error && !data ? <ErrorPanel message={error} onRetry={reload} /> : null}
       {!data && !error ? (
         <div className="job-list">

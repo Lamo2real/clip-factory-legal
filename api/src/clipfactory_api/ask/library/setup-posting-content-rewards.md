@@ -3,24 +3,24 @@
 Get paid by brands for your clips. About 10 minutes · Free · Steps checked on 21 Nov 2026.
 
 Content Rewards (contentrewards.com) is where brands pay clippers for views. You pick a campaign there and join it.
-Then you paste its link into Clip Factory. Clip Factory reads the campaign's rules and follows them on every clip:
+Then you paste its link into Clip Factory, which reads the rules and follows them on every clip:
 the length, the hashtags and tags, "#Ad" first in the caption, "Paid partnership" on the video, the logo, which
 videos you may clip, and the places the campaign pays for. After each post, Clip Factory sends the clip to Content
-Rewards for you. Whop is the website where Content Rewards sends your money. From there it goes to your bank.
-Content Rewards became its own app in August 2026; old submissions and payouts are still paid through Whop.
+Rewards for you. Whop is the website where Content Rewards sends your money, then to your bank.
+Content Rewards became its own app in August 2026; old payouts still go through Whop.
 
 Content Rewards is **not** one of the five places above. In Settings › Posting › Set up posting it has its own
-card under the five, in a part called "Get paid by brands". It never counts in "2 of 5 ready" and is never in the
+card under them, in "Get paid by brands". It never counts in "2 of 5 ready" or the
 floating Set up posting list. Your campaigns live on the "Campaigns" page (`/campaigns`, also a row on Home), and
-the campaign money on the "Money" page (`/money#content-rewards`). It is switched on. If it is ever switched off
+the campaign money on the "Money" page (`/money#content-rewards`). It is on. If it is ever off
 for your app, the card says "Coming soon".
 
-How many steps each thing takes. Waiting is never a step: Clip Factory watches and tells you.
+Steps for each thing. Waiting is never a step: Clip Factory watches and tells you.
 
 | When | Your steps | What Clip Factory does by itself |
 |---|---|---|
-| Set up, once | **3**: make a Content Rewards account (or tap "I have an account"), add the same accounts there (or tap "I added them"), then "Connect Content Rewards" in the Mac app. Already set up on Content Rewards? Tap "Yes" at the top and only "Connect Content Rewards" is left. (+1 only if Content Rewards says your account can't connect apps: send the email.) | Keeps you signed in. Warns you a week before you must sign in again (every 90 days). Reminds you every 3 days to try Connect again while the email waits. |
-| Each campaign | **3**: join it on Content Rewards, copy its link, then "Paste" and "Add campaign" in Clip Factory. **5 at most**: +1 when it needs a logo ("Add the logo"), and +1 "Yes, I applied" (optional) or, only while Content Rewards doesn't let Clip Factory look, "I'm in. Read these rules". | Reads the pay and the rules. Checks by itself whether you are in. Says "You're in!" |
+| Set up, once | **3**: make a Content Rewards account (or tap "I have an account"), add the same accounts there (or tap "I added them"), then "Connect Content Rewards" in the Mac app. Already set up on Content Rewards? Tap "Yes" at the top and only "Connect Content Rewards" is left. (+1 only if Content Rewards says your account can't connect apps: send the email.) | Keeps you signed in. Warns a week before the 90-day sign-in. Reminds you every 3 days to retry Connect while the email waits. |
+| Each campaign | **3**: join it on Content Rewards, copy its link, then "Paste" and "Add campaign" in Clip Factory. **5 at most**: +1 when it needs a logo ("Add the logo"), and +1 "Yes, I applied" (optional) or, only while Content Rewards doesn't let Clip Factory look, "I'm in. Read these rules". | Reads the pay and the rules, checks if you are in, says "You're in!" |
 | Each video | **3**: "Make clips for this campaign", paste or pick the video, "Make clips". | Follows the rules on every clip. |
 | Each clip | **2**: "Use my settings", then "Upload to 2". | Paid partnership on. Only the places the campaign pays for. |
 | Checking each clip | **0**: just look. If Clip Factory can't send it: **4** ("Copy and open", **Submit clip**, paste in **Clip link**, tick the box and **Submit clip**). Only when the brief asks for proof: **3** (open the views, record the screen, send it). | Sends the clip within 30 minutes. Shows Sent, Waiting, Approved or Not approved, the views and the money. |

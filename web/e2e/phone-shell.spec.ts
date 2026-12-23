@@ -118,9 +118,9 @@ test("Tab onto Make clips shows a ring", async ({ page }) => {
   expect(ring.visible).toBe(true);
   expect(ring.style).toBe("solid");
   expect(ring.width).toBeGreaterThanOrEqual(2);
-  // Bone (--bone #efe7da), so it reads on the vermilion button by itself.
-  expect(ring.colour).toBe("rgb(239, 231, 218)");
-  // The shell's --focus ring is in front of the button's own light: its bone and vermilion spreads.
+  // The ink outline and the white and blue focus rings stay visible on the light page.
+  expect(ring.colour).toBe("rgb(21, 22, 27)");
+  // The shell's --focus ring is in front of the button's own light: its white and blue spreads.
   expect(ring.shadow).toContain("0px 0px 0px 3px");
   expect(ring.shadow).toContain("0px 0px 0px 5.5px");
 });

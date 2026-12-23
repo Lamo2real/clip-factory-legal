@@ -174,7 +174,7 @@ export function appMap(corpus) {
   const blocks = [];
   for (const d of corpus.docs) {
     const route = d.route + (d.hash ? `#${d.hash}` : "");
-    const lines = [`### ${d.id} · ${d.where} · ${route} · ${d.title}`, d.answer];
+    const lines = [`### ${d.id}|${d.where}|${route}|${d.title}`, d.answer];
     if (d.steps?.length) lines.push(...d.steps.map((s, i) => `${i + 1}. ${s}`));
     if (d.actions?.length) {
       lines.push("Buttons: " + d.actions.map((a) => `${a.id} (${a.label} → ${a.to})`).join("; "));
@@ -187,7 +187,7 @@ export function appMap(corpus) {
     blocks.push(lines.join("\n"));
   }
   const text =
-    "Every page, setting and guide of Clip Factory. Each block: id · where · route · title, then the answer, the steps " +
+    "Every page, setting and guide of Clip Factory. Each block: id|where|route|title, then the answer, the steps " +
     "and the buttons (action ids for show_app_buttons).\n\n" +
     blocks.join("\n\n");
   return { text, actions };
@@ -414,15 +414,24 @@ export async function build() {
 }
 
 export function packTokens(pack) {
-  return charsToTokens(pack.parts.reduce((n, p) => n + p.text.length, 0) + pack.library.reduce((n, e) => n + e.id.length + e.title.length + e.line.length + 6, 0));
+  // Match knowledge.py parse(), including wrappers, separators and long-section hints.
+  const index = pack.library.map((e) =>
+    `${e.id} · ${e.title} · ${e.line}${e.chars > 30_000 ? " · long: read it in parts" : ""}`
+  ).join("\n");
+  const parts = [
+    ...pack.parts,
+    { id: "library", title: "Library index (read a section with read_app_doc)", text: index },
+  ].map((p) => `<knowledge part="${p.id}" title="${p.title}">\n${p.text}\n</knowledge>`);
+  const text = `<clip_factory_knowledge version="${pack.version}">\n${parts.join("\n\n")}\n</clip_factory_knowledge>`;
+  return charsToTokens([...text].length);
 }
 
 async function main() {
   const check = process.argv.includes("--check");
   const { pack, lib } = await build();
   const tokens = packTokens(pack);
-  if (tokens > MAX_TOKENS) {
-    console.error(`ask knowledge is ${tokens} tokens, over the ${MAX_TOKENS} cap (docs/CONTRACTS.md §28.2)`);
+  if (tokens >= MAX_TOKENS) {
+    console.error(`ask knowledge is ${tokens} tokens, must stay below ${MAX_TOKENS} (docs/CONTRACTS.md §28.2)`);
     process.exit(1);
   }
   const json = JSON.stringify(pack, null, 1) + "\n";

@@ -83,27 +83,11 @@
   font-weight: 500;
   line-height: 1;
 }
-/* Phones (redrawn 2026-12-18): Ask is the bar's sixth tab, the same size and spacing as the five beside it: the mark
-   alone, no glass, circle or shadow of its own (the bar's glass is under it).
-   The dot on the mark is Ask's own. It never fades out here (dodge.ts): a tab is always in its place. */
+/* On phones the brand row holds the mark alone (§115). Keep the collision behaviour above
+   if a control actually overlaps it, including after the sheet closes. */
 @media (max-width: 767.98px) {
   .help-launcher__word {
     display: none;
-  }
-  .help-launcher,
-  .help-launcher:hover,
-  .help-launcher:active,
-  .help-launcher.is-open,
-  .help-launcher.is-hidden {
-    width: var(--ask-circle);
-    height: var(--tab-bar-h);
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    scale: 1;
-    opacity: 1;
-    pointer-events: auto;
   }
   .help-launcher > .ask-mark {
     transition: transform var(--dur-2) var(--ease-move);
@@ -465,6 +449,10 @@
   line-height: 1.4;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+/* The keyboard ring must follow Tab immediately, even during the opening animation. */
+.input.help-panel__input {
+  transition-property: background-color;
 }
 .help-panel__input:focus-visible {
   border-radius: var(--r5);

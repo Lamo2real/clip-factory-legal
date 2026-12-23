@@ -37,6 +37,7 @@ import { useSessionIfAny } from "../../app/session.tsx";
 import { activeSkips } from "../../lib/setupTodo.ts";
 import { UploadAgain } from "../../components/clip/UploadAgain.tsx";
 import { needsUploadAgain, START_GRACE_MS } from "../../lib/upload.ts";
+import "../../styles/library-light.css";
 
 /** Re-renders every `ms` so "3 min ago" and "Next check in 4 min" stay true. */
 export function useNow(ms = 15_000): number {

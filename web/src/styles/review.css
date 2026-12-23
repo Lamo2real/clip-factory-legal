@@ -244,6 +244,8 @@
   .review .review-card {
     display: flex;
     flex-direction: column;
+    /* The light card's 1 px hairline is part of the 16 px inset. */
+    padding-inline: 15px;
   }
   .review .review-card__body {
     display: contents;
@@ -253,14 +255,11 @@
      name stays for screen readers), so Upload keeps its whole label on one line. */
   .review .review-card__actions {
     position: sticky;
-    /* Clear of the tab bar (layout.css, §100.3: 62 tall, at least 8 px off the bottom), with 8 px to spare. Ask's circle
-       stands on the bar's own row, but while the card lifts in the row passes over its top edge, and a launcher that
-       fades for that would break "a page change keeps the window still": from 360 px the row ends short of the circle
-       (as it always did), under 360 it takes the card's whole width. */
+    /* Ask now scrolls away with the top bar (§115.6). Use the whole card width for
+       the decision row so Upload and its place count stay on one line. */
     bottom: calc(var(--tab-bar-h) + var(--tab-bar-bottom) + var(--s4));
     z-index: 3;
     flex-wrap: nowrap;
-    margin-inline-end: calc(var(--ask-circle) - var(--s6));
     padding: var(--s6);
     border-top: 0;
     border-radius: var(--r5);
@@ -270,11 +269,6 @@
     -webkit-backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
     backdrop-filter: saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
     box-shadow: var(--glass-shadow-float);
-  }
-  @media (max-width: 359.98px) {
-    .review .review-card__actions {
-      margin-inline-end: 0;
-    }
   }
   /* The update bar floats over the tab bar on phones (system.css, 18 px over it): the decision row clears it too. */
   .has-update-bar .review .review-card__actions {
@@ -446,20 +440,43 @@
    from the card's top it is held on the screen's centre line, and when the card's end reaches it, it leaves with its
    card, never over the next one. The next card's clip does the same. Pure CSS (position: sticky in the full-height
    column), no scroll script. The document is what scrolls (layout.css) and nothing between the card and it clips
-   (no overflow, so sticky holds). The centre needs the clip's own height: the column is a size container, so the clip's
-   width is min(column, the .player's max-width) and its height that times 16/9. Never above the top line (the safe
-   area and its air). svh, not dvh, for the screen's half: the small viewport never changes while you scroll, so a
-   tablet's sliding toolbar can't make the clip jump. A card shorter than its clip has no room to move: it sits as before. */
+   (no overflow, so sticky holds). Both grids reserve the full player track (200 or 320 px).
+   Share its width with the centring calculation rather than querying another size container
+   on every sticky position update. Keep the safe top inset even in a short window. */
 @container review-card (min-width: 560px) {
-  .review .review-card__media {
-    container: clip-column / inline-size;
-  }
   .review .review-card__stick {
-    --clip-w: min(100cqi, 320px, 62vw, calc(min(62dvh, 560px) * 9 / 16));
+    --clip-track: 200px;
+    --clip-w: min(var(--clip-track), 62vw, calc(min(62dvh, 560px) * 9 / 16));
+    /* Give the moving poster its own stacking context above the later grid
+       cells. Their shadows otherwise force more backing layers in WebKit. */
+    z-index: 1;
+    will-change: transform;
     position: sticky;
     top: max(var(--top-line), calc(50vh - var(--clip-w) * 8 / 9));
     top: max(var(--top-line), calc(50svh - var(--clip-w) * 8 / 9));
     align-self: start;
+  }
+  /* The flat card is a single white fill. A full-height gradient with two
+     identical stops costs an extra raster pass as the sticky player moves. */
+  .review .review-card.glass {
+    background: rgb(255 255 255 / var(--card-w));
+    box-shadow: var(--light-shadow-2);
+  }
+  .review .review-card__stick .player {
+    box-shadow: var(--pill-shadow);
+  }
+  /* WebKit can promote a sticky box even with will-change: auto. Release
+     distant posters while retaining their grid space. The observer restores
+     sticky well before the card comes into view. Focus and playback win. */
+  .review .review-card__media[data-far]:not(:focus-within, :has(video:playing)) > .review-card__stick {
+    position: static;
+    will-change: auto;
+    z-index: auto;
+  }
+}
+@container review-card (min-width: 820px) {
+  .review .review-card__stick {
+    --clip-track: 320px;
   }
 }
 .review-card__stick {
@@ -530,4 +547,274 @@
 }
 .reduce-motion .review .upload-chip::after {
   display: none;
+}
+
+/*@light-look*/
+/* ---------- The light look on Review (CONTRACTS §115): the clip card as the owner's recording draws a card ----------
+   A white card, a 28 px plain title, grey helper lines at 16/23.5, the checks and the places as ONE white list with
+   hairline dividers, the main button a black pill. Colours come from the light tokens (light.css); nothing here draws
+   a rim, a lens or a blur. Review's video stage stays dark (§115 conflict 7). */
+.review-count {
+  margin: 0;
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  font-weight: 400;
+}
+.review-card {
+  gap: 16px;
+  padding: 16px var(--inset);
+}
+@container review-card (min-width: 820px) {
+  .review-card {
+    padding-block: 24px;
+    column-gap: 32px;
+  }
+}
+.review-card__head {
+  gap: 8px;
+}
+.review-card__place {
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.review-card__hook {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 450;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.review-card__tags {
+  gap: 8px;
+}
+.review-card__summary {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  font-weight: 400;
+}
+.review-card__take {
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  color: var(--lt-grey);
+}
+.review-card__take-label {
+  margin-right: 6px;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.review-card__why {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(21 22 27 / 0.06);
+  box-shadow: none;
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.review-card__why-label {
+  font-weight: 500;
+}
+.review-card__source {
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+}
+.review .text-link {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+  text-decoration-color: transparent;
+}
+.review .text-link:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 3px;
+}
+.player {
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgb(40 50 90 / 0.18);
+}
+/* The checks and the places: one white card of rows with hairline dividers (the recording's radio list). */
+.checklist,
+.place-rows {
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.9);
+  border: 1px solid var(--lt-line);
+  box-shadow: none;
+  overflow: clip;
+}
+.place-rows {
+  gap: 0;
+}
+.place-row {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.place-row + .place-row {
+  border-top: 1px solid var(--lt-line);
+}
+.checklist__summary,
+.place-row__summary {
+  min-height: 56px;
+  padding: 12px 16px;
+  font-weight: 600;
+}
+.place-row__title {
+  font-weight: 600;
+}
+.place-row__what,
+.place-row__now {
+  color: var(--lt-grey);
+  font-weight: 400;
+}
+.checklist__score {
+  font-weight: 500;
+}
+.checklist[open] > summary {
+  border-bottom: 1px solid var(--lt-line);
+}
+.checklist__items {
+  gap: 12px;
+  padding: 16px;
+}
+.checklist__items li {
+  font-size: var(--fs-body);
+  line-height: 1.4;
+}
+.checklist__note {
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+}
+.checklist__fixes {
+  margin: 0 16px 16px;
+  border-radius: 16px;
+  background: rgb(179 38 30 / 0.07);
+}
+.place-row[open] > .place-row__summary {
+  background: rgb(21 22 27 / 0.03);
+}
+.place-row__body {
+  padding: 8px 16px 16px;
+  border-top: 1px solid var(--lt-line);
+}
+/* Who it goes to: white pills with a hairline; the chosen one carries the recording's soft blue. */
+.upload-chip {
+  background: #fff;
+  border: 1px solid var(--lt-field-line);
+  box-shadow: none;
+  font-weight: 500;
+}
+.upload-chip[aria-pressed="true"],
+.upload-chip.is-on,
+.upload-chip[aria-checked="true"] {
+  background: var(--accent-tint);
+}
+.review .upload-chip__check {
+  background: rgb(21 22 27 / 0.08);
+}
+.review .upload-chip__check.is-on {
+  background: var(--accent);
+  color: #fff;
+}
+.review .upload-chip.is-on {
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+.upload-to__accounts {
+  color: var(--lt-grey);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}
+.upload-going {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+.upload-going.is-none {
+  color: var(--bad);
+}
+.my-settings__note {
+  color: var(--lt-grey);
+}
+.review-card .my-settings__btn.is-on,
+.review-card .my-settings__btn.is-on:hover:not([aria-disabled="true"]) {
+  background: var(--accent-tint);
+  color: var(--accent-chip-ink);
+}
+.review-card__actions {
+  padding-top: 8px;
+}
+.save-state {
+  color: var(--lt-grey);
+}
+.tt-legal,
+.tt-yourself-hint {
+  color: var(--lt-grey);
+}
+.tt-legal a {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Notes inside the card: a calm grey box, 14 px, regular weight; a real error stays red. */
+.review .callout {
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: var(--fs-small);
+  font-weight: 400;
+  line-height: 1.45;
+}
+.review .callout--info,
+.review .upload-to .callout:not(.callout--bad) {
+  background: rgb(21 22 27 / 0.05);
+  color: var(--ink);
+  box-shadow: none;
+}
+.review .callout--bad {
+  background: rgb(179 38 30 / 0.08);
+  color: var(--bad);
+}
+
+.place-row__summary,
+.checklist__summary {
+  font-size: var(--fs-body);
+  line-height: 1.3;
+}
+.place-row__what {
+  font-size: var(--fs-body);
+}
+.place-row__now,
+.place-row__over {
+  font-size: var(--fs-small);
+  line-height: 1.35;
+}
+.review .upload-to__accounts {
+  font-size: var(--fs-small);
+}
+
+html .review .review-count {
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  font-weight: 400;
+}
+.review .tag-num {
+  background: rgb(21 22 27 / 0.06);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.review .tag-num--accent {
+  background: var(--accent-chip);
+  color: var(--accent-chip-ink);
+}
+html .review .review-card__hook {
+  font-size: 28px;
+  font-weight: 450;
+  line-height: 1.15;
+}
+.kept-now__title {
+  font-weight: 500;
 }

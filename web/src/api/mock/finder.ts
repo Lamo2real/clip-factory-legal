@@ -3,7 +3,7 @@
 // §41.3 (their numbers are Content Rewards' own, copied as they are), matched and worded the way the server does it,
 // so the screens show the server's words. Only bundled into mock builds.
 //
-// Test knobs: window.__cfMock.finder.{newMatches(n), setState(state | "unavailable"), joinedOnCr(uuid),
+// Test knobs: window.__cfMock.finder.{newMatches(n), newCount(), setState(state | "unavailable"), joinedOnCr(uuid),
 // signedIn(bool), reset()}. "unavailable": only the finder routes answer 503 and the overview has no finder.
 import { ApiError } from "../errors.ts";
 import type {
@@ -902,6 +902,7 @@ export function finderMockApi(deps: FinderMockDeps): FinderMock {
   }
 
   const controls = {
+    newCount: () => view().newCount,
     /** n new matches now (a scheduled look found them): the first n of the matches are new to him. */
     newMatches(n = 3) {
       if (!state.item) create({});

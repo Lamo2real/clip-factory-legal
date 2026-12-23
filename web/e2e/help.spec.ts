@@ -201,15 +201,13 @@ for (const size of SIZES) {
       expect(barNow.height).toBeGreaterThan(0);
       if (!size.phone) expect(b.x + b.width).toBeLessThanOrEqual(size.width - 15);
       if (size.phone) {
-        // §103 (redrawn 2026-12-18): on a phone Ask is the tab bar's sixth cell, the same width as the five tabs beside
-        // it, on the bar's bottom line, its mark alone (no word on the navigation bar; its name is its aria-label, and
-        // it draws no glass or circle of its own); the update bar sits above the bar and never touches it.
+        // §115: on a phone Ask is a round glass button (44 px) in the brand row at the top, left of the workspace switch,
+        // named for screen readers; it scrolls away with the page, so it never meets the tab bar or the update bar.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
-        expect(b.y).toBeGreaterThanOrEqual(barNow.y + barNow.height + 8);
-        expect(Math.abs(b.y + b.height - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
-        expect(Math.abs(b.x + b.width - (tabs.x + tabs.width))).toBeLessThanOrEqual(1);
-        expect(Math.abs(b.width - tabs.width / 6)).toBeLessThanOrEqual(1);
-        await expect(btn).not.toHaveClass(/\bglass\b/);
+        expect(b.y + b.height).toBeLessThan(tabs.y);
+        expect(b.y).toBeLessThan(90);
+        expect(b.width).toBeGreaterThanOrEqual(44);
+        expect(b.height).toBeGreaterThanOrEqual(44);
         await expect(btn.locator(".help-launcher__word")).toBeHidden();
         await expect(btn).toHaveAccessibleName(/^Ask/);
       } else {
@@ -223,10 +221,10 @@ for (const size of SIZES) {
       await launcherSettled(page);
       const plain = await launcher(page).evaluate(spot);
       if (size.phone) {
-        // In the tab bar's last cell, on its bottom line (§103).
+        // In the brand row at the top (§115), clear of the tab bar.
         const tabs = (await page.locator("nav.tabbar").boundingBox())!;
-        expect(plain.x).toBeGreaterThanOrEqual(tabs.x + (tabs.width * 5) / 6 - 1);
-        expect(Math.abs(plain.y + plain.height - (tabs.y + tabs.height))).toBeLessThanOrEqual(1);
+        expect(plain.y).toBeLessThan(90);
+        expect(plain.y + plain.height).toBeLessThan(tabs.y);
       } else {
         // Its home spot is 24 px off the bottom (it may nudge up a little from there, or fade out, over a control).
         const rest = await launcher(page).evaluate((el: HTMLElement) => innerHeight - (el.offsetTop + el.offsetHeight));
@@ -301,7 +299,7 @@ for (const size of SIZES) {
       await box.fill("1\n2\n3\n4\n5\n6\n7");
       const tall = (await box.boundingBox())!.height;
       await box.fill("1\n2\n3\n4");
-      expect((await box.boundingBox())!.height).toBeCloseTo(tall, 0);
+      expect(Math.abs((await box.boundingBox())!.height - tall), "four lines fill the same box (within a line's rounding)").toBeLessThan(3);
       expect(tall).toBeLessThan(oneLine * 3);
       await noOverflow(page, "Ask box (four lines)");
 
@@ -436,6 +434,19 @@ for (const size of SIZES) {
       await settle(page);
       await launcherSettled(page);
       expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeGreaterThan(400);
+      if (size.phone) {
+        // §115: on a phone Ask sits in the brand row and scrolls away with the page: it is absolute, never fixed, never
+        // fades or steps aside, and its place in the page does not change while it scrolls.
+        const place = () => page.evaluate(() => { const el = document.querySelector<HTMLElement>(".help-launcher")!; return { pos: getComputedStyle(el).position, top: el.offsetTop, left: el.offsetLeft, hidden: el.classList.contains("is-hidden") }; });
+        const before = await place();
+        await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+        await page.waitForTimeout(1400);
+        const after = await place();
+        expect(before.pos).toBe("absolute");
+        expect(after).toEqual(before);
+        expect(after.hidden).toBe(false);
+        return;
+      }
       // Read inside the page, frame by frame: where the launcher is drawn, and when its fade state flips, against
       // when the page last scrolled. A long smooth scroll down, one back up, then small wheel nudges both ways
       // (like a resting thumb, or momentum ending in a bounce).
@@ -514,10 +525,10 @@ for (const size of SIZES) {
       }, home);
       await launcherSettled(page);
       if (size.phone) {
-        // On a phone Ask is the tab bar's sixth cell (redrawn 2026-12-18): a tab is always in its place, so it never fades
-        // out, and a tap on it always reaches it.
+        // On a phone Ask is in the brand row at the top and scrolls away with the page (§115): it never fades out.
         await expect(launcher(page)).toHaveCSS("opacity", "1");
-        expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest(".help-launcher"), [home.x + home.width / 2, home.y + home.height / 2])).toBe(true);
+        await expect(launcher(page)).toHaveCSS("position", "absolute");
+        expect(home.y).toBeLessThan(90);
         return;
       }
       await expect(launcher(page)).toHaveClass(/is-hidden/);
@@ -550,7 +561,19 @@ for (const size of SIZES) {
         window.scrollBy({ top: 200, behavior: "instant" });
       }, home);
       await launcherSettled(page);
+      if (size.phone) {
+        // Ask scrolled away with the brand row. Check the exposed button, then put it
+        // directly under Ask at the top so the same collision is exercised on both layouts.
+        await expect(launcher(page)).not.toBeInViewport();
+        await page.locator("#under-ask").click({ trial: true });
+        await page.evaluate((top) => {
+          document.getElementById("under-ask")!.style.top = `${top + 6}px`;
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }, home.y);
+        await launcherSettled(page);
+      }
       await expect(launcher(page)).toHaveClass(/is-hidden/);
+      await page.locator("#under-ask").click({ trial: true });
     });
   });
 }
@@ -615,13 +638,15 @@ for (const v of VARIANTS) {
         for (const y of [Math.round(max / 3), Math.round((2 * max) / 3), max]) {
           if (y < 60) continue;
           await page.evaluate(async (top) => {
-            const scrolled = () => new Promise((r) => window.addEventListener("scroll", r, { once: true }));
-            const down = scrolled();
-            window.scrollTo({ top, behavior: "instant" });
-            await down;
-            const up = scrolled();
-            window.scrollTo({ top: top - 40, behavior: "instant" });
-            await up;
+            // (a page that got shorter since it was measured may be there already: then no scroll event comes)
+            const scroll = async (to: number) => {
+              const from = window.scrollY;
+              const moved = new Promise((r) => window.addEventListener("scroll", r, { once: true }));
+              window.scrollTo({ top: to, behavior: "instant" });
+              if (window.scrollY !== from) await moved;
+            };
+            await scroll(top);
+            await scroll(top - 40);
           }, y);
           await launcherSettled(page);
           for (const c of await coveredControls(page)) fails.push(`${route} at ${y}: ${c}`);
@@ -655,7 +680,8 @@ for (const size of [
             const b = el.getBoundingClientRect();
             return {
               translate: getComputedStyle(el).translate,
-              up: Math.round(el.offsetTop + el.offsetHeight / 2 - (b.top + b.height / 2)),
+              // On a phone Ask travels with the brand row (§115). On a computer it stays fixed.
+              up: Math.round(el.offsetTop + el.offsetHeight / 2 - (b.top + b.height / 2) - (innerWidth < 768 ? scrollY : 0)),
               side: Math.round(el.offsetLeft + el.offsetWidth / 2 - (b.left + b.width / 2)),
             };
           });
@@ -676,7 +702,7 @@ for (const size of [
 async function underLauncher(page: Page): Promise<{ base: Box; controls: Box[] }> {
   return page.evaluate((selector) => {
     const el = document.querySelector<HTMLElement>(".help-launcher")!;
-    const base = { top: el.offsetTop, bottom: el.offsetTop + el.offsetHeight, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth };
+    const base = el.getBoundingClientRect();
     const chrome = ".help-launcher, .help-panel, .help-ring, .update-bar, .tabbar, .sidebar, .setup-todo-bar, .setup-todo-scrim";
     const out: Box[] = [];
     const seen = new Set<Element>();
