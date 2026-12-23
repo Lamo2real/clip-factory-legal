@@ -231,9 +231,20 @@ for (const { path, app } of PAGES)
       { data: PICTURE, app },
     );
     await page.setViewportSize({ width: 1440, height: 900 });
+    const flat = app === "clip";
+    // Flat cards probe no lens, so ask the app's own check (lib/lensGL.ts) on a page that has one: is there a GPU here?
+    let realGpu = false;
+    if (flat) {
+      await page.goto("/stories");
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+      realGpu = await page.evaluate(() => {
+        const gpu = document.documentElement.dataset.lens === "gpu";
+        localStorage.removeItem("cf.lens.gpu");
+        return gpu;
+      });
+    }
     await page.goto(path);
     await settle(page);
-    const flat = app === "clip";
     if (flat) {
       await waitLensReady(page, 8000);
       expect(await page.evaluate(() => document.documentElement.dataset.lens)).toBeUndefined();
@@ -253,8 +264,8 @@ for (const { path, app } of PAGES)
     // Every frame of a smooth scroll down and back, timed by the page's own frames. What this machine does while
     // nothing happens is the floor (as nav-smooth.spec.ts). A frame is late past about 20 ms (or a fifth over this
     // machine's own idle frames): the typical frame must be on time, at most half may come late (a test worker beside
-    // it), and none may stall. Asserted on flat cards and where the GPU draws the lenses. For a software lens
-    // (Chromium can take 300 ms a frame painting SVG filters) the times are only reported.
+    // it), and none may stall. Asserted where a GPU draws the page. Without one (a CI runner repaints the whole
+    // window on the CPU, 250 ms a frame and more) the times are only reported.
     const run = () =>
       page.evaluate(
       (max) =>
@@ -307,7 +318,7 @@ for (const { path, app } of PAGES)
     const report = `idle p90 ${idleP90.toFixed(1)} ms, scroll p50 ${sorted(frameGaps)[frameGaps.length >> 1]!.toFixed(1)} ms, worst ${worst.toFixed(1)} ms, ${late.length} of ${frameGaps.length} over ${limit.toFixed(0)} ms`;
     test.info().annotations.push({ type: "frames", description: report });
     const onGpu = await page.evaluate(() => !!document.querySelector(".lg-mirror__canvas"));
-    if (flat || onGpu) {
+    if (realGpu || onGpu) {
       expect(sorted(frameGaps)[frameGaps.length >> 1]!, `the typical frame during the scroll (${report})`).toBeLessThanOrEqual(limit);
       expect(late.length, `frames during the scroll that came late (${report})`).toBeLessThanOrEqual(Math.ceil(frameGaps.length * 0.5));
       expect(worst, `the latest frame during the scroll (${report})`).toBeLessThanOrEqual(Math.max(120, limit * 5));
