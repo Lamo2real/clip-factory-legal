@@ -17,6 +17,7 @@ import { useCopy } from "../../lib/clipboard.ts";
 import { useLoad } from "../../lib/hooks.ts";
 import { Apple, Panel, Section } from "./parts.tsx";
 import { bodyEmpty, clearRichText, RichText } from "./emails/RichText.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 
 export const SUBJECT_MAX = 150;
 
@@ -145,7 +146,7 @@ function Setup({ status, onCheck }: { status: MailStatus; onCheck: () => Promise
           }
         }}
       >
-        Check again
+        <PressLabel state={checking ? "busy" : "idle"}>Check again</PressLabel>
       </Button>
     </div>
   );
@@ -199,8 +200,9 @@ function SenderDetails() {
   const id = useId();
   const set = (k: keyof MailSettings, v: string) => setData((d) => (d ? { ...d, [k]: v } : d));
 
+  const press = usePressState();
   async function save() {
-    if (!data || busy) return;
+    if (!data || busy) return false;
     setBusy(true);
     setError(null);
     try {
@@ -208,9 +210,11 @@ function SenderDetails() {
       const next = await api().putMailSettings(data);
       setData(() => next);
       toast.success("Saved.");
+      return true;
     } catch (e) {
       setData(() => data);
       setError(friendlyMessage(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -272,8 +276,8 @@ function SenderDetails() {
                 <span>{error}</span>
               </p>
             ) : null}
-            <Button variant="primary" act="save" loading={busy} onClick={() => void save()}>
-              Save
+            <Button variant="primary" act="save" loading={busy} onClick={() => press.run(save)}>
+              <PressLabel state={press.state}>Save</PressLabel>
             </Button>
           </>
         )}
@@ -397,7 +401,7 @@ function WriteBox({
           Preview
         </Button>
         <Button variant="glass" icon="paperclip" disabled={!ready} loading={busy === "test"} onClick={() => void test()}>
-          Send a test to me
+          <PressLabel state={busy === "test" ? "busy" : "idle"}>Send a test to me</PressLabel>
         </Button>
         <Button
           ref={sendButton}
@@ -440,7 +444,7 @@ function WriteBox({
                 Not yet
               </Button>
               <Button variant="primary" icon="share" act="send" loading={busy === "send"} onClick={() => void send()}>
-                {`Send to ${count}`}
+                <PressLabel state={busy === "send" ? "busy" : "idle"}>{`Send to ${count}`}</PressLabel>
               </Button>
             </>
           }

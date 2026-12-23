@@ -49,6 +49,7 @@ import { useConnecting } from "./useConnecting.ts";
 import { useSetup } from "./useSetup.ts";
 import { VerificationUpload } from "./VerificationUpload.tsx";
 import { WaitingClips } from "./WaitingClips.tsx";
+import { PressLabel } from "../../../lib/press.tsx";
 
 /** When it's done's id: a logged-out platform opens here, on Connect again. */
 const DONE_ID = "setup-done";
@@ -342,7 +343,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
             disabled={!setup.keys.saved}
             onClick={() => connect()}
           >
-            {`Connect ${guide.name}`}
+            <PressLabel state={connecting ? "busy" : "idle"}>{`Connect ${guide.name}`}</PressLabel>
           </Button>
           {!setup.keys.saved ? (
             <p className="gstep__note">Paste your keys first (step {stepNumber(guide, "key-paste")}).</p>
@@ -602,7 +603,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           <div className="done-panel__actions">
             {member && platform === "tiktok" ? null : (
               <Button variant={reconnect ? "primary" : "glass"} icon="link" act="connect" loading={connecting} disabled={leaving} onClick={() => connect()} data-setup="connect-again">
-                Connect again
+                <PressLabel state={connecting ? "busy" : "idle"}>Connect again</PressLabel>
               </Button>
             )}
             {member ? null : <CheckIt platform={platform} check={setup.keys.check} onChecked={put} />}

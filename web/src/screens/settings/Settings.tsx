@@ -185,7 +185,7 @@ function FieldPage({ trees, installed, access }: { trees: Tree[]; installed: boo
       <ul className="tree-cards" aria-label="Settings groups">
         {trees.map((t) => (
           <li key={t.slug}>
-            <A href={settingsPath(t.slug)} className="tree-card glass">
+            <A href={settingsPath(t.slug)} className="tree-card glass" data-press="">
               {/* §100.7: each group's icon sits on an icon tile (the row glass, no edge), not a lit disc. */}
               <IconTile size={56} className="tree-card__icon">
                 <Icon name={t.icon} size={26} />
@@ -284,7 +284,7 @@ function FindSetting({ installed, access, compact = false }: { installed: boolea
             onKeyDown={keys}
           />
           {typed ? (
-            <button
+            <button data-press=""
               type="button"
               className="find__clear"
               aria-label="Clear the search"
@@ -311,7 +311,7 @@ function FindSetting({ installed, access, compact = false }: { installed: boolea
           : null}
       </ul>
       {typed && !hits.length && helpOn ? (
-        <button
+        <button data-press=""
           type="button"
           className="find__ask"
           data-act="send"
@@ -368,7 +368,7 @@ function TreePage({ tree }: { tree: Tree }) {
       <ul className="branch-cards" aria-label={`${tree.name} sections`}>
         {tree.branches.map((b) => (
           <li key={b.slug}>
-            <A href={settingsPath(tree.slug, b.slug)} className="branch-card glass">
+            <A href={settingsPath(tree.slug, b.slug)} className="branch-card glass" data-press="">
               <IconTile size={44} className="branch-card__icon">
                 <Icon name={b.icon} size={22} />
               </IconTile>
@@ -580,7 +580,7 @@ function FolderPanel({
           const here = tree === t.slug;
           return (
             <li key={t.slug} data-tree={t.slug} className={`folders__tree${open ? " is-open" : ""}${here ? " is-here" : ""}`}>
-              <button
+              <button data-press=""
                 type="button"
                 className={`folders__toggle${here && !branch ? " is-current" : ""}`}
                 aria-expanded={open}

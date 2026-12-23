@@ -15,6 +15,7 @@ import { formatMoney, MONEY_RESULTS, PAYOUTS, resultCopy } from "../../lib/money
 import { useAction } from "../../lib/motion.ts";
 import { useMoney } from "../../lib/useMoney.ts";
 import { Apple, Panel } from "./parts.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 
 const ORDER: Platform[] = ["youtube", "tiktok", "instagram", "facebook", "x"];
 
@@ -81,7 +82,7 @@ export function MoneyBranch() {
         <div className="money-top__row">
           <MonthLines view={data} />
           <Button variant="primary" size="md" icon="retry" act={check} loading={checking} onClick={() => checkNow()} className="money-top__check" data-help="money-check">
-            Check now
+            <PressLabel state={checking ? "busy" : "idle"}>Check now</PressLabel>
           </Button>
         </div>
         <p className="money-top__rule">Clip Factory only shows money an app reports. Each amount is that app&apos;s own estimate.</p>
