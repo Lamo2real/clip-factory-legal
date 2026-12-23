@@ -1276,3 +1276,342 @@ html:is(.see-through, [data-backdrop="picture"], [data-backdrop="colours"]) .app
       "setup setup";
   }
 }
+
+/* ---------- Calm (the owner's recording, 21 Dec 2026): a quiet column, air around the page, one level of card ---------- */
+:root {
+  --r-side: 28px; /* the floating menu's corner */
+  --r-text: 16px; /* a text area's corner */
+  --meter-track: #dbe0ea;
+}
+
+/* The menu: a floating, see-through white panel. Rows are full pills with a plain outline icon; no tiles, no dots. */
+.sidebar.glass {
+  background: rgb(255 255 255 / 0.54);
+  border-color: rgb(255 255 255 / 0.92);
+  border-radius: var(--r-side);
+  box-shadow: 0 10px 34px rgb(40 50 90 / 0.07), 0 1px 2px rgb(40 50 90 / 0.04);
+}
+.sidebar:not(.is-collapsed) .sidebar__list .sidebar__item {
+  min-height: 44px; /* with app/WorkspaceDock.tsx SIDEBAR.menu */
+  gap: 9px;
+  padding: 0 14px 0 12px;
+}
+.sidebar__item {
+  border-radius: 999px;
+  color: #3c3e47;
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    color var(--dur-2);
+}
+.sidebar__item:hover:not(.is-active),
+.sidebar__item:not(.is-active):hover {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.62);
+  box-shadow: none;
+  transform: none;
+}
+.sidebar__item:hover {
+  box-shadow: none;
+}
+.sidebar__item.is-active,
+.sidebar__item.is-active:hover {
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(40 50 90 / 0.1);
+}
+/* (once the highlight has measured, it is the one white pill) */
+.has-glide .sidebar__item.is-active,
+.has-glide .sidebar__item.is-active:hover {
+  background: transparent;
+  box-shadow: none;
+}
+.glide--menu {
+  border-radius: 999px;
+  box-shadow: 0 2px 10px rgb(40 50 90 / 0.1);
+}
+.sidebar__item .icon-tile {
+  background: none;
+  box-shadow: none;
+}
+.sidebar__item .icon-tile svg {
+  width: 19px;
+  height: 19px;
+}
+.sidebar:not(.is-collapsed) .sidebar__label {
+  font-size: 1rem;
+}
+.sidebar__item.is-active .sidebar__icon::after {
+  content: none;
+}
+/* The brand leads its row; the fold button rests quietly at the other end. */
+.sidebar:not(.is-collapsed) .sidebar__top .brand {
+  margin-left: 14px;
+}
+.sidebar:not(.is-collapsed) .sidebar__toggle {
+  margin-left: auto;
+  color: var(--lt-grey);
+  background: transparent;
+  box-shadow: none;
+}
+.sidebar:not(.is-collapsed) .sidebar__toggle:hover {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.7);
+}
+/* The foot's rows keep the list's two columns: the icons (and the jobs dot) on one line, the words on another. */
+.sidebar:not(.is-collapsed) .sidebar__getapp {
+  gap: 9px;
+  padding: 0 14px 0 12px;
+}
+.sidebar:not(.is-collapsed) .sidebar__status {
+  gap: 18px;
+  padding-left: 21px;
+  font-weight: 500;
+}
+/* Get the app is a plain row of the foot, not a second white card. */
+.sidebar .sidebar__getapp:not(.is-active) {
+  background: transparent;
+  box-shadow: none;
+}
+.sidebar .sidebar__getapp:not(.is-active):hover {
+  background: rgb(255 255 255 / 0.62);
+  box-shadow: none;
+  transform: none;
+}
+
+/* Air (computers): the page starts well clear of the menu and keeps the same room on the right; it narrows with the
+   window. With the setup list's column open (its own room on the right), the page keeps every pixel it had. */
+@media (min-width: 768px) {
+  .app .shell {
+    --air: clamp(var(--gutter), 16vw - 130px, 112px);
+    padding-left: calc(var(--w8) + var(--v1) + var(--air));
+    padding-right: max(var(--air), env(safe-area-inset-right));
+  }
+  .app:has(.sidebar.is-collapsed) .shell {
+    padding-left: calc(var(--w9) + var(--v1) + var(--air));
+  }
+  .app:has(> .setup-todo[data-mode="rail"]) .shell {
+    --air: var(--gutter);
+    padding-right: calc(max(24px, env(safe-area-inset-right)) + var(--todo-w) + 24px);
+  }
+  .page {
+    gap: clamp(40px, 3.4vw, 52px);
+  }
+}
+
+/* One level: inside a card, rows are told apart by space and a thin divider, never a second box. */
+.setup-todo .setup-todo__rows {
+  gap: 0;
+}
+.setup-todo .todo-row,
+.setup-todo .todo-row:hover,
+.setup-todo .todo-row.is-ready,
+.setup-todo .todo-row.is-skipped {
+  padding-inline: 4px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.setup-todo .todo-row + .todo-row {
+  border-top: 1px solid var(--lt-line);
+}
+.glass .cr-fold:not([data-app-pane="stories"] *) {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.glass .cr-fold:not([data-app-pane="stories"] *) > .cr-fold__q {
+  padding-inline: 4px;
+}
+.glass .cr-fold:not([data-app-pane="stories"] *) > .cr-fold__body {
+  padding: 0 4px 8px;
+}
+.setup-slate .setup-slate__all {
+  border-top: 1px solid var(--lt-line);
+}
+
+/* Status: a small dot and one word, no box. */
+.glass .pill:not([data-app-pane="stories"] *) {
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 500;
+  font-size: 0.8125rem;
+}
+.glass .pill:not(:has(> svg), [data-app-pane="stories"] *)::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9498a4;
+}
+.glass .pill--success:not(:has(> svg), [data-app-pane="stories"] *)::before {
+  background: var(--ok);
+}
+.glass .pill--vermilion:not(:has(> svg), [data-app-pane="stories"] *)::before {
+  background: var(--bad);
+}
+.glass .pill--warn:not(:has(> svg), [data-app-pane="stories"] *)::before {
+  background: var(--amber);
+}
+
+/* Fields are white; meters are a thin blue line. */
+.input,
+input.input,
+select.input,
+.password__input {
+  background: #fff;
+}
+.input.textarea,
+textarea.input,
+.input.textarea:focus-visible,
+textarea.input:focus-visible {
+  border-radius: var(--r-text);
+}
+html .progress:not([data-app-pane="stories"] *) {
+  height: 6px;
+  background: var(--meter-track);
+}
+
+/* The step bar: one long see-through pill; each step a numbered circle; the one running now is a white raised pill with
+   a black circle, and the pill slides on to the next. */
+html .job-steps {
+  border: 1px solid rgb(255 255 255 / 0.9);
+  background: rgb(255 255 255 / 0.56);
+  box-shadow: 0 4px 18px rgb(40 50 90 / 0.06);
+}
+html .job-steps > .glide {
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(40 50 90 / 0.14);
+}
+html .job-steps__number {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  line-height: 1;
+}
+.job-steps__dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--lt-field-line);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--lt-grey);
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
+}
+.is-done > .job-steps__dot {
+  border-color: transparent;
+  background: var(--meter-track);
+  color: var(--ink);
+}
+.is-running > .job-steps__dot {
+  border-color: transparent;
+  background: var(--btn-black);
+  color: #fff;
+}
+.is-failed > .job-steps__dot {
+  border-color: transparent;
+  background: var(--bad);
+  color: #fff;
+}
+
+/* The video drop area: a dashed card, a small fan of three cards (the blue one in front carries a play mark), a title
+   and a line. The fan opens a little more under the pointer and while something is dragged over the form. */
+.newjob .dropzone:not(.split *, .has-file, .is-bad):has(> input[accept^="video"] + .act) {
+  isolation: isolate;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding: 30px 20px 24px;
+  border: 1.5px dashed #ced2de;
+  border-radius: var(--r-card);
+  background: transparent;
+  text-align: center;
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad):has(> input[accept^="video"] + .act):hover {
+  background: rgb(255 255 255 / 0.6);
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad):has(> input[accept^="video"] + .act):focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-field);
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 60px;
+  margin-inline: 24px;
+  transition: transform 220ms var(--ease-out);
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act > .act__item {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 60px;
+  border-radius: 10px;
+  background: var(--accent);
+  box-shadow: 0 6px 14px rgb(43 85 214 / 0.28);
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act svg {
+  width: 15px;
+  height: 17px;
+  margin-left: 3px;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act svg * {
+  display: none;
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act::before,
+.newjob .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 3px 0;
+  border-radius: 10px;
+  transition: transform 220ms var(--ease-out);
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act::before {
+  background: #bfcdef;
+  transform: translateX(-19px) rotate(-12deg);
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act::after {
+  background: #d5ddf3;
+  transform: translateX(19px) rotate(12deg);
+}
+.newjob:has(.newjob__drop) .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act,
+.newjob .dropzone:not(.split *, .has-file, .is-bad):hover > input[accept^="video"] + .act {
+  transform: translateY(-3px);
+}
+.newjob:has(.newjob__drop) .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act::before,
+.newjob .dropzone:not(.split *, .has-file, .is-bad):hover > input[accept^="video"] + .act::before {
+  transform: translateX(-25px) rotate(-17deg);
+}
+.newjob:has(.newjob__drop) .dropzone:not(.split *, .has-file, .is-bad) > input[accept^="video"] + .act::after,
+.newjob .dropzone:not(.split *, .has-file, .is-bad):hover > input[accept^="video"] + .act::after {
+  transform: translateX(25px) rotate(17deg);
+}
+.newjob .dropzone:not(.split *, .has-file, .is-bad):has(> input[accept^="video"] + .act) > .dropzone__text {
+  justify-items: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .newjob .dropzone > input[accept^="video"] + .act,
+  .newjob .dropzone > input[accept^="video"] + .act::before,
+  .newjob .dropzone > input[accept^="video"] + .act::after,
+  .job-steps__dot {
+    transition: none;
+  }
+}
+.reduce-motion .newjob .dropzone > input[accept^="video"] + .act,
+.reduce-motion .newjob .dropzone > input[accept^="video"] + .act::before,
+.reduce-motion .newjob .dropzone > input[accept^="video"] + .act::after,
+.reduce-motion .job-steps__dot {
+  transition: none;
+}
