@@ -18,3 +18,21 @@ test("a normal run shows nothing: no frame, no notification (the owner's rule of
   await fr.off();
   assert.equal(fs.readFileSync(path.join(dir, "state.txt"), "utf8"), "off\n\n"); // the frame never changed
 });
+
+test("helper alerts never restore a stale red frame or overwrite another session", async () => {
+  const { ask } = await import("../src/frame.js");
+  fs.writeFileSync(path.join(dir, "say.sh"), "exit 1");
+  fs.writeFileSync(path.join(dir, "last-step"), "old task");
+  for (const before of ["off\n\n", "control\nother session\n"]) {
+    fs.writeFileSync(path.join(dir, "state.txt"), before);
+    let command;
+    ask('Sign in "again"', (program, args) => {
+      command = { program, args };
+      return { on() {}, unref() {} };
+    });
+    assert.equal(command.program, "/usr/bin/osascript");
+    assert.equal(command.args.at(-1), 'Sign in "again"');
+    assert.doesNotMatch(command.args[1], /say\.sh|state\.txt|Sign in/);
+    assert.equal(fs.readFileSync(path.join(dir, "state.txt"), "utf8"), before);
+  }
+});

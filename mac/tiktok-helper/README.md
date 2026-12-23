@@ -34,8 +34,8 @@ Every minute, launchd runs `src/cli.js run`, which:
    video for the retry. It then quits Chrome.
 
 **Nothing shows on the owner's screen** in a normal run: no frame, no notification, no sound. Results go to the clip's
-row in Clip Factory and to `events.log`. Only the owner's own turn shows the yellow frame and one pop-up, with a
-visible login window. That covers a TikTok code, a puzzle, a login the Keychain can't do, or the Clip Factory sign-in.
+row in Clip Factory and to `events.log`. A Clip Factory alert asks for a sign-in or a TikTok check without changing the screen border.
+The interactive login dialogs keep their own indicator.
 
 ## Never twice
 
@@ -114,7 +114,7 @@ On a stop:
 - The clip's TikTok row says why, with Try again (and It's on TikTok once Post was pressed). Every reason says what
   the owner can tap now.
 - A line goes to `events.log` (no notification: nothing on his screen unless he's needed).
-- A login or check the Keychain can't solve is his turn (yellow frame, one pop-up). If he isn't there within 20
+- A login or check the Keychain can't solve is his turn (one Clip Factory alert). If he isn't there within 20
   minutes, the helper is in "needs you" and pauses everything until he taps Try again.
 
 ## When it posts
