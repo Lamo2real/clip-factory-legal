@@ -284,7 +284,7 @@ test("round 4: no Check now while the account is still to be picked, and one toa
   await expect(ig.getByRole("button", { name: /Check now/ })).toBeVisible();
 });
 
-test("round 5: one name for the other app, ids and developer words one tap away, rows in two columns (§45.36 E13, E14, E18)", async ({ page }) => {
+test("round 5: one name for the other app, ids and developer words one tap away, rows in one card (§45.36 E13, E14, E18; §115)", async ({ page }) => {
   await on(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/stories/connections");
@@ -293,19 +293,15 @@ test("round 5: one name for the other app, ids and developer words one tap away,
   const words = await page.locator(".st-connections").evaluate((el) => (el as HTMLElement).innerText);
   expect(words).toContain("Clip Factory");
   expect(words).not.toContain("Lamo Clips");
-  // E18, now rows: two a line at 1440, in order, the rows of one line the same height, 16 px between them. (Measured
-  // once the rows' rise-in has ended, so no row is caught on its way up.)
+  // E18, now one card of rows in the light look (§115): one row a place at 1440, in order, each directly under the one
+  // above it. (Measured once the rows' rise-in has ended, so no row is caught on its way up.)
   await page.locator(".st-social-rows > li").evaluateAll((els) => Promise.all(els.flatMap((e) => e.getAnimations()).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
   const boxes = await page.locator(".st-social-rows > li").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), top: Math.round(r.top), height: Math.round(r.height), bottom: r.bottom })));
-  expect(new Set(boxes.map((b) => b.x)).size, "two columns at 1440").toBe(2);
-  for (let i = 0; i + 1 < boxes.length; i += 2) {
-    expect(boxes[i]!.top, `line ${i / 2 + 1}: side by side`).toBe(boxes[i + 1]!.top);
-    expect(Math.abs(boxes[i]!.height - boxes[i + 1]!.height), `line ${i / 2 + 1}: the same height`).toBeLessThanOrEqual(1);
-  }
-  for (let i = 2; i < boxes.length; i++) {
-    const gap = boxes[i]!.top - boxes[i - 2]!.bottom;
-    expect(gap, "the gap above a row").toBeLessThanOrEqual(17);
-    expect(gap, "a row never over the one above it").toBeGreaterThanOrEqual(15);
+  expect(new Set(boxes.map((b) => b.x)).size, "one column at 1440").toBe(1);
+  for (let i = 1; i < boxes.length; i++) {
+    const gap = boxes[i]!.top - boxes[i - 1]!.bottom;
+    expect(gap, "no gap inside the card").toBeLessThanOrEqual(1);
+    expect(gap, "a row never over the one above it").toBeGreaterThanOrEqual(-1);
   }
   for (const name of NAMES) {
     await openRow(page, name);

@@ -85,6 +85,8 @@ async function record(page: Page, list: string, item: string) {
         requestAnimationFrame(() =>
           requestAnimationFrame((now) => {
             t0 = now;
+            // ...and lets go before the click: a held press keeps the row dipped (the motion kit, §121.2).
+            target.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, isPrimary: true, pointerType: "mouse" }));
             target.click();
             tick(now);
           }),

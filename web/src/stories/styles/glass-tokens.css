@@ -781,3 +781,276 @@
 .stories-app[data-look="window"] {
   --st-refract-edge: inset 0 0 3px 0 rgb(255 255 255 / 0.14), inset 2px 0 3px -2px rgb(255 96 80 / 0.22), inset -2px 0 3px -2px rgb(80 190 255 / 0.22), inset 0 0 12px -6px rgb(var(--st-shadow-rgb) / 0.3);
 }
+
+/*@light-look*/
+/* =====================================================================================================================
+   The light look (docs/CONTRACTS.md §115, 2026-12: "the same goes for clips funded"). Clips Funded is now as light as
+   Clip Factory: a still pastel page, white cards, near-black words, one blue accent and a black main button. Everything
+   above this mark is the dark "Ember Glass" the look replaced: it is kept, as Clip Factory keeps its own (light.css),
+   so its tests still hold the maths of the dark system; from here down the same --st-* names get their light values, and
+   nothing is renamed. The workspace logo (--ws-mark-*) keeps its own colours.
+   ===================================================================================================================== */
+
+.stories-app {
+  /* ---- the page: one soft, still pastel; the players and their blank frames stay dark ---- */
+  --st-base: #eaecf0;
+  --st-base-2: #2a2c35;
+  --st-base-3: #15161b;
+  --st-stage-c1: #eaecf0;
+  --st-stage-c2-rgb: 242 221 213;
+  --st-stage-c3-rgb: 214 223 250;
+  --st-stage-c4-rgb: 220 234 236;
+  --st-stage-c5-rgb: 224 216 238;
+  --st-stage-a2: 1;
+  --st-stage-a3: 1;
+  --st-silk: linear-gradient(transparent, transparent);
+  --st-stage: #eaecf0;
+  --st-stage-2: #f2ddd5;
+  --st-stage-3: #d6dffa;
+
+  /* ---- words: ink on white, helper grey, blue for the few words that point somewhere ---- */
+  --st-text-strong: #15161b;
+  --st-text: #15161b;
+  --st-text-soft: #4b4d58;
+  --st-text-muted: #5d5f6b;
+  --st-text-amber: #2a4aa8;
+  --st-chip-amber: #7a4b00;
+  --st-chip-coral: #9d1f17;
+  --st-chip-mint: #165c36;
+  --st-chip-sky: #175673;
+  --st-on-cream: #15161b;
+  --st-on-cream-soft: #4b4d58;
+  --st-on-cream-orange: #2a4aa8;
+  --st-on-accent: #ffffff;
+  --st-coral-ink: #9d1f17;
+  --st-mint-ink: #165c36;
+  --st-sky-ink: #175673;
+  --st-ink: #15161b;
+  --st-ink-soft: #4b4d58;
+  --st-ink-hint: #5d5f6b;
+  --st-sun-ink: #2a4aa8;
+  --st-on-sun: #ffffff;
+  --st-on-cream-ember: #2a4aa8;
+  --st-s-ink-2: rgb(75 77 88);
+
+  /* ---- the accent (blue shapes), the main action (black), the chosen (pale blue, or a raised white pill) ---- */
+  --st-accent: #2b55d6;
+  --st-accent-hover: #2448bd;
+  --st-accent-pressed: #1f3fa6;
+  --st-action: #15161b;
+  --st-action-top: #2a2c35;
+  --st-action-bottom: #15161b;
+  --st-action-hover: #2a2c35;
+  --st-action-pressed: #0b0c0f;
+  --st-cream: #e9eef9;
+  --st-cream-2: #e9eef9;
+  --st-cream-hover: #dce4f5;
+  --st-knob: #ffffff;
+  --st-selected: #ffffff;
+  --st-hover-light: rgb(40 50 90 / 0.05);
+  --st-coral: #b3261e;
+  --st-mint: #207345;
+  --st-sky: #1f6a8c;
+  --st-sun: #15161b;
+  --st-sun-top: #2a2c35;
+  --st-sun-bottom: #15161b;
+  --st-sun-hover: #2a2c35;
+  --st-sun-deep: #0b0c0f;
+  --st-ember: #2b55d6;
+
+  /* Channels. "cream" is the colour of a lift on a surface: an indigo ink here, so a 0.1 lift reads as a faint step. */
+  --st-veil-rgb: 255 255 255;
+  --st-well-rgb: 214 219 232;
+  --st-ink-rgb: 21 22 27;
+  --st-cream-rgb: 40 50 90;
+  --st-shadow-rgb: 40 50 90;
+  --st-accent-rgb: 43 85 214;
+  --st-action-rgb: 43 85 214;
+  --st-amber-rgb: 196 128 32;
+  --st-coral-rgb: 179 38 30;
+  --st-mint-rgb: 32 115 69;
+  --st-sky-rgb: 31 106 140;
+  --st-tint-lift-rgb: 43 85 214;
+  --st-sun-rgb: 43 85 214;
+  --st-ember-rgb: 43 85 214;
+
+  /* ---- one level of white card; no light ramps, rims, bevels, glows or lens ---- */
+  --st-veil-one: 0.78;
+  --st-veil-page: 0;
+  --st-veil-plate: 0;
+  --st-tint-cut: 0.08;
+  --st-elev-1: 0;
+  --st-elev-2: 0;
+  --st-elev-3: 0;
+  --st-elev-4: 0;
+  --st-elev-5: 0;
+  --st-elev-grad-1: 0;
+  --st-elev-grad-2: 0;
+  --st-elev-grad-3: 0;
+  --st-elev-grad-4: 0;
+  --st-elev-grad-5: 0;
+  --st-elev-4-loose: 0;
+  --st-elev-raised-lift: 0;
+  --st-raised-cover: 0;
+  --st-rim-1: 0 0 0 0 transparent;
+  --st-rim-2: 0 0 0 0 transparent;
+  --st-rim-3: 0 0 0 0 transparent;
+  --st-rim-4: 0 0 0 0 transparent;
+  --st-rim-5: 0 0 0 0 transparent;
+  --st-glow-1: 0 0 0 0 transparent;
+  --st-glow-2: 0 0 0 0 transparent;
+  --st-glow-3: 0 0 0 0 transparent;
+  --st-glow-4: 0 0 0 0 transparent;
+  --st-glow-5: 0 0 0 0 transparent;
+  --st-sheen-top: linear-gradient(transparent, transparent);
+  --st-sheen-plate: linear-gradient(transparent, transparent);
+  --st-tint-row: linear-gradient(rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.78));
+  --st-tint-raised: linear-gradient(transparent, transparent);
+  --st-tint-cream: linear-gradient(var(--st-cream), var(--st-cream-2));
+  --st-bar-shade: linear-gradient(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.62));
+  --st-tint-bar: var(--st-bar-shade), linear-gradient(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.7));
+  --st-tint-float: linear-gradient(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.95));
+  --st-fill-control: #ffffff;
+  --st-fill-control-hover: #f4f5f9;
+  --st-fill-control-lift: #f4f5f9;
+  --st-fill-well: #ffffff;
+  --st-fill-well-hover: #fafbfd;
+  --st-track: #dbe0ea;
+  --st-field-line: #d9dce2; /* the one thin line round a white field, as Clip Factory's (--lt-field-line) */
+  --st-panel: rgba(255, 255, 255, 0.78);
+  --st-panel-strong: #ffffff;
+  --st-panel-hover: #f4f5f9;
+  --st-s-fill: #ffffff;
+  --st-s-fill-2: #ffffff;
+  --st-s-fill-3: #f4f5f9;
+  /* One blur, on the bars and sheets a page scrolls under; cards draw none. */
+  --st-filter-glass: none;
+  --st-filter-bar: blur(20px) saturate(1.5);
+  --st-filter-float: blur(24px) saturate(1.5);
+  --st-edge-width: 1px;
+  --st-edge: linear-gradient(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.55));
+  --st-edge-hero: var(--st-edge);
+  --st-edge-cream: linear-gradient(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.3));
+  --st-refract-edge: 0 0 0 0 transparent;
+  --st-bevel-card: 0 0 0 0 transparent;
+  --st-bevel-hero: 0 0 0 0 transparent;
+  --st-bevel-control: 0 0 0 0 transparent;
+  --st-sheen-soft: 0 0 0 0 transparent;
+  --st-sheen-panel: 0 0 0 0 transparent;
+  --st-sheen: 0 0 0 0 transparent;
+  --st-sheen-hero: 0 0 0 0 transparent;
+  --st-sheen-raised: 0 0 0 0 transparent;
+  --st-sheen-control: 0 1px 2px rgb(40 50 90 / 0.1), 0 3px 12px rgb(40 50 90 / 0.08);
+  --st-sheen-float: 0 0 0 0 transparent;
+  --st-rim-light: 0 0 0 0 transparent;
+  --st-sheen-cream: 0 2px 8px rgb(40 50 90 / 0.14);
+  --st-glow-behind: 0 0 0 0 transparent;
+  --st-glow-action: 0 8px 20px -10px rgb(21 22 27 / 0.55);
+  --st-glow-action-hover: 0 12px 26px -10px rgb(21 22 27 / 0.6);
+  --st-scrim: rgb(32 36 54 / 0.28);
+  --st-glow-coral: 0 8px 20px -12px rgb(179 38 30 / 0.5);
+  --st-glow-accent: 0 0 0 0 transparent;
+  --st-depth-1: 0 8px 28px rgb(40 50 90 / 0.08), 0 1px 2px rgb(40 50 90 / 0.05);
+  --st-depth-2: 0 10px 30px rgb(40 50 90 / 0.12), 0 1px 3px rgb(40 50 90 / 0.07);
+  --st-depth-3: 0 24px 60px rgb(40 50 90 / 0.18), 0 2px 8px rgb(40 50 90 / 0.08);
+  --st-words-halo: none;
+  --st-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #2b55d6;
+  --st-shadow: var(--st-depth-2);
+  --st-shadow-soft: var(--st-depth-1);
+  --st-glow-sun: var(--st-glow-action);
+  --st-glow-sun-hover: var(--st-glow-action-hover);
+  --focus: 0 0 0 4px rgb(43 85 214 / 0.3);
+
+  /* ---- shapes: 24 px cards, concentric inside (24 - 6 = 18, 18 - 4 = 14, 14 - 4 = 10) ---- */
+  --st-r-surface: 24px;
+  --st-r-control: 18px;
+  --st-r-inner: 14px;
+  --st-r-tiny: 10px;
+
+  /* ---- type: Inter for every interface word (the logo and the wordmark keep their own faces) ---- */
+  --st-font-display: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --st-font: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --st-font-num: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --st-num-track: 0em;
+  --st-fs-hero: clamp(1.75rem, 1.5rem + 0.9vw, 2.25rem); /* 28 to 36 px */
+  --st-fs-h1: clamp(1.75rem, 1.5rem + 0.9vw, 2.25rem); /* 28 to 36 px */
+  --st-fs-h2: 1.375rem; /* 22 px */
+  --st-fs-h3: 1.1875rem; /* 19 px */
+  --st-fs-lead: 1.0625rem;
+  --st-fs-body: 1rem; /* 16 px */
+  --st-fs-small: 0.9375rem; /* 15 px */
+  --st-fs-chip: 0.875rem;
+  --st-fs-num: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+  --st-weight-display: 450;
+  --st-weight-num: 450;
+  --st-weight-body: 400;
+  --st-weight-ui: 550;
+  --st-lh-head: 1.14;
+  --st-lh-body: 1.47;
+  --st-track-caps: 0em;
+
+  /* ---- the reel parts ---- */
+  --st-dot-off: rgb(40 50 90 / 0.2);
+  --st-accent-plate: rgb(232 237 251 / 0.97);
+  --st-accent-light: #2a4aa8;
+  --st-glow-pick: 0 0 0 4px rgb(43 85 214 / 0.18);
+  --st-slab-top: rgb(40 50 90 / 0.1);
+  --st-slab-side: rgb(40 50 90 / 0.07);
+  --st-slab-front: rgb(40 50 90 / 0.05);
+  --st-slab-lit: rgb(43 85 214 / 0.9);
+  --st-slab-sweep: rgb(255 255 255 / 0.65);
+
+  /* ---- the phone bar: Clip Factory's floating white pill (§115.6), 64 px, 20 px in from each side ---- */
+  --st-nav-bar-h: 64px;
+  --st-nav-bar-side: 20px;
+  --st-nav-bar-bottom: calc(env(safe-area-inset-bottom, 0px) + 9px);
+  --st-nav-cell: calc((100vw - 2 * var(--st-nav-bar-side) - 8px) / 6);
+}
+
+/* One level: inside a card there is no second box. Fields and tracks are a faint grey there (they sit on white). */
+.stories-app .st-glass:not(.st-glass--control) {
+  --st-tint-row: linear-gradient(transparent, transparent);
+  --st-fill-well: #f0f2f7;
+  --st-fill-well-hover: #eaecf3;
+  --st-fill-control-hover: #f4f5f9;
+}
+
+/* Toasts are drawn outside .stories-app (App.tsx), so they get the face here too. */
+.toasts .st-toast {
+  --st-font: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Over the owner's picture or the desktop: the cards are nearly white (dark ink on them), and words loose on the page
+   sit on a white plate. */
+.stories-app[data-look] {
+  --st-panel: rgb(var(--st-veil-rgb) / var(--st-veil-card));
+}
+.stories-app[data-look="window"],
+.stories-app[data-look="picture"] {
+  --st-veil-one: 0.94;
+  --st-veil-plate: 0.92;
+  --st-cream: #e9eef9;
+  --st-cream-2: #e9eef9;
+  --st-cream-hover: #dce4f5;
+  --st-selected: #ffffff;
+  --st-panel-strong: #ffffff;
+  --st-panel-hover: #f4f5f9;
+  --st-fill-control: #ffffff;
+  --st-fill-control-hover: #f4f5f9;
+  --st-s-fill: #ffffff;
+  --st-s-fill-2: #ffffff;
+  --st-s-fill-3: #f4f5f9;
+  --st-light-4: linear-gradient(transparent, transparent);
+  --st-filter-glass: none;
+}
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass:not(.st-glass--control), .st-plate) {
+  --st-cream: #e9eef9;
+  --st-cream-2: #e9eef9;
+  --st-cream-hover: #dce4f5;
+  --st-selected: #ffffff;
+  --st-fill-control: #ffffff;
+  --st-fill-control-hover: #f4f5f9;
+  --st-fill-figure: #ffffff;
+  --st-fill-figure-hover: #f4f5f9;
+  --st-light-4: linear-gradient(transparent, transparent);
+}

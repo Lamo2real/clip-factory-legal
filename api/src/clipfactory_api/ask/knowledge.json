@@ -1,5 +1,5 @@
 {
- "version": "30d01ef8e9a4",
+ "version": "52be395e35bb",
  "parts": [
   {
    "id": "app-map",
@@ -730,6 +730,12 @@
    "title": "CONTRACTS: 120. GPT 6.3 Astra for clip jobs (2026-12-23)",
    "line": "Settings offers it after Opus 5.6 (§23.1), on Converse. Its requestShape in config/models.json sets: no cache",
    "chars": 1227
+  },
+  {
+   "id": "contracts-121",
+   "title": "CONTRACTS: 121. Calm look (2026-12-21)",
+   "line": "Both apps turn light.",
+   "chars": 3035
   },
   {
    "id": "adr-01",
@@ -1818,6 +1824,12 @@
    "chars": 458
   },
   {
+   "id": "adr-186",
+   "title": "DECISIONS: ADR-186 Calm look",
+   "line": "For both apps (§121).",
+   "chars": 798
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -2228,8 +2240,8 @@
   {
    "id": "ux-the-light-look",
    "title": "UX_DESIGN_SYSTEM: The light look",
-   "line": "Clip Factory's look; it wins over older sections.",
-   "chars": 1356
+   "line": "Beats older sections.",
+   "chars": 1659
   },
   {
    "id": "ux-kid-proof-checklist",

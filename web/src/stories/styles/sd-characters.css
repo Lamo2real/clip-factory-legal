@@ -425,6 +425,7 @@
 .st-s-design__pics:has(#st-design-file:focus-visible) label[for="st-design-file"] {
   outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
+  transition: none; /* a focus ring shows at once */
 }
 
 /* ---------- The editor arriving (MOTION-SPEC §7: the editor's sections lift) ----------
@@ -479,4 +480,287 @@
   :is(.st-s-editor__parts, .st-s-moves) .st-s-pick__opt {
     min-height: var(--t2);
   }
+}
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115, the calm spec): the cast and the editor. One level of boxes: a
+   white card on the page, and inside it only space and thin lines. ---------- */
+
+/* The cast: the figure stands straight on its card, on a soft pool of light (no second box). */
+.stories-app .st-s-cast {
+  gap: var(--s10);
+}
+.stories-app .st-s-cast__card {
+  padding-bottom: var(--s10);
+  transition: transform 220ms var(--press-ease-out);
+}
+.stories-app .st-s-cast__card:hover {
+  transform: translateY(-3px);
+}
+.stories-app :is(.st-s-cast__stage, .st-s-cast__card:hover .st-s-cast__stage) {
+  background: radial-gradient(46% 17% at 50% 86%, rgb(43 85 214 / 0.13), transparent 72%);
+  box-shadow: none;
+}
+.stories-app .st-s-cast__name {
+  font-size: var(--st-fs-h3);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.stories-app .st-s-cast__line {
+  color: var(--st-text-muted);
+}
+/* The kind and the count are words, not boxes, one under the other. */
+.stories-app .st-s-cast__tags {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.stories-app .st-s-cast__tags .st-reel-tag {
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--st-text-soft);
+  font-size: var(--st-fs-chip);
+  font-weight: 500;
+  line-height: 1.6;
+}
+.stories-app .st-s-cast__tags .st-reel-tag + .st-reel-tag {
+  color: var(--st-text-muted);
+  font-weight: 400;
+}
+
+/* One card across a phone (the stage beside the words): the words line up on the left, the floor sits under the figure. */
+@container (min-width: 330px) {
+  .stories-app .st-s-cast__tags {
+    align-items: flex-start;
+  }
+  .stories-app :is(.st-s-cast__stage, .st-s-cast__card:hover .st-s-cast__stage) {
+    background: radial-gradient(46% 12% at 50% 70%, rgb(43 85 214 / 0.13), transparent 72%);
+  }
+}
+
+/* The stage and the panel. Beside a sidebar on a small window the choices keep the wider column. */
+@media (min-width: 900px) {
+  .stories-app .st-s-editor {
+    grid-template-columns: minmax(220px, min(340px, 34%)) minmax(0, 1fr);
+  }
+}
+.stories-app .st-s-editor__preview {
+  background:
+    radial-gradient(52% 22% at 50% 62%, rgb(43 85 214 / 0.12), transparent 72%),
+    var(--st-tint-card);
+}
+.stories-app .st-s-editor__panel {
+  gap: var(--s9);
+  padding: var(--s3) var(--s10) var(--s10);
+}
+
+/* The parts are steps: one long soft pill, each step a numbered circle and its word, the current one a raised white
+   pill with a black circle (it slides between them). */
+.stories-app .st-s-editor__parts {
+  margin: 0 calc(-1 * var(--s3));
+  padding-top: var(--s3);
+}
+.stories-app .st-s-editor__parts .st-s-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  border-radius: calc(var(--st-r-control) + 8px);
+  background: rgb(40 50 90 / 0.055);
+  counter-reset: st-step;
+}
+.stories-app .st-s-editor__parts .st-s-pick__opt {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: var(--s6);
+  padding: 0 var(--s3) 0 var(--s4);
+  background: transparent;
+  white-space: nowrap;
+  box-shadow: none;
+  counter-increment: st-step;
+}
+.stories-app .st-s-editor__parts .st-s-pick__opt::before {
+  content: counter(st-step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(40 50 90 / 0.09);
+  color: var(--st-text-soft);
+  font-size: var(--st-fs-min);
+  font-weight: 600;
+  line-height: 1;
+}
+.stories-app .st-s-editor__parts .st-s-pick__opt.is-on::before {
+  background: var(--st-text-strong);
+  color: #fff;
+}
+.stories-app .st-s-editor__parts .st-s-pick > .glide {
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-s-editor__parts .st-s-pick:not(.has-glide) > .st-s-pick__opt.is-on {
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-s-editor__parts .st-s-pick.has-glide > .st-s-pick__opt.is-on {
+  background: transparent;
+}
+
+/* A part opens with one soft rise. */
+.stories-app .st-s-editor__part {
+  animation: st-part-in 220ms var(--press-ease-out) backwards;
+}
+@keyframes st-part-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Body, Hair, Face ...: headings and a thin line between them, no boxes. */
+.stories-app .st-s-group {
+  padding: var(--s5) 0 var(--s10);
+  border-radius: 0;
+  background: none;
+}
+.stories-app .st-s-group:not(:last-child) {
+  background: linear-gradient(var(--st-track), var(--st-track)) left bottom / 100% 1px no-repeat;
+}
+.stories-app .st-s-group:last-child {
+  padding-bottom: 0;
+}
+.stories-app .st-s-group__title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+/* The faces: a hairline round each, the used ones pale blue, the one being tried glowing. */
+.stories-app .st-s-face {
+  background: #fff;
+  box-shadow: var(--st-sheen-control);
+  transition: background-color 160ms var(--press-ease-out);
+}
+.stories-app .st-s-face.is-on {
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-s-face.is-trying {
+  box-shadow: var(--st-glow-pick);
+}
+
+/* How it moves: pick one, the chosen row pale blue with a blue dot. */
+.stories-app :is(.st-s-editor, .st-s-caropts) .st-s-pick--big .st-s-pick__opt {
+  position: relative;
+  padding-right: var(--s13);
+  background-color: #fff;
+  box-shadow: var(--st-sheen-control);
+}
+.stories-app :is(.st-s-editor, .st-s-caropts) .st-s-pick--big .st-s-pick__opt.is-on {
+  background-color: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app :is(.st-s-editor, .st-s-caropts) .st-s-pick--big .st-s-pick__opt.is-on::after {
+  content: "";
+  position: absolute;
+  top: var(--s5);
+  right: var(--s5);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #fff 0 40%, var(--st-accent) 46%);
+  box-shadow: none;
+  animation: st-dot-in 220ms var(--press-ease-spring) backwards;
+}
+@keyframes st-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* The reference pictures and the AI picture. */
+.stories-app :is(.st-s-refs, .st-s-portrait) {
+  padding: var(--s10);
+}
+.stories-app :is(.st-s-refs__title) {
+  font-weight: 550;
+  font-size: 1.0625rem;
+}
+
+/* Design with AI: a short title, one grey line, one white pill. */
+.stories-app .st-s-castpage .st-s-design,
+.stories-app .st-s-newcar .st-s-design {
+  padding: var(--s10);
+  gap: var(--s9);
+}
+.stories-app .st-s-castpage .st-s-design__title,
+.stories-app .st-s-newcar .st-s-design__title {
+  font-size: 1.1875rem;
+  font-weight: 550;
+}
+.stories-app .st-s-castpage .st-s-design__lede {
+  margin-top: var(--s7);
+  color: var(--st-text-muted);
+}
+
+/* A message on these pages is a dot and its sentence, not a box in a box. */
+.stories-app :is(.st-s-castpage, .st-s-cars, .st-s-newcar, .st-vjob, .st-eng-page, .st-eng-preset, .st-eng-edit, .st-series) .st-s-notice {
+  padding: var(--s4) 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: st-part-in 220ms var(--press-ease-out) backwards;
+}
+.stories-app :is(.st-s-castpage, .st-s-cars, .st-s-newcar, .st-vjob, .st-eng-page, .st-eng-preset, .st-eng-edit, .st-series) .st-s-notice__text::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--s4);
+  border-radius: 50%;
+  background: var(--st-accent);
+  vertical-align: 1px;
+}
+.stories-app :is(.st-s-castpage, .st-s-cars, .st-s-newcar, .st-vjob, .st-eng-page, .st-eng-preset, .st-eng-edit, .st-series) .st-s-notice--bad .st-s-notice__text {
+  color: var(--st-coral-ink);
+}
+.stories-app :is(.st-s-castpage, .st-s-cars, .st-s-newcar, .st-vjob, .st-eng-page, .st-eng-preset, .st-eng-edit, .st-series) .st-s-notice--bad .st-s-notice__text::before {
+  background: var(--st-coral);
+}
+.stories-app :is(.st-s-castpage, .st-s-cars, .st-s-newcar, .st-vjob, .st-eng-page, .st-eng-preset, .st-eng-edit, .st-series) .st-s-notice--good .st-s-notice__text::before {
+  background: var(--st-mint);
+}
+/* A page that only has a message still shows it on a card (never loose words on a picture). */
+.stories-app .st-page > .st-s-notice {
+  padding: var(--s9) var(--s10);
+  border-radius: var(--st-r-surface);
+  background: rgb(255 255 255 / 0.78);
+  box-shadow: var(--st-depth-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-s-cast__card {
+    transition: none;
+  }
+  .stories-app .st-s-cast__card:hover {
+    transform: none;
+  }
+  .stories-app :is(.st-s-editor__part, .st-s-notice),
+  .stories-app :is(.st-s-editor, .st-s-caropts) .st-s-pick--big .st-s-pick__opt.is-on::after {
+    animation: none;
+  }
+}
+.reduce-motion .stories-app .st-s-cast__card:hover {
+  transform: none;
+}
+.reduce-motion .stories-app :is(.st-s-editor__part, .st-s-notice),
+.reduce-motion .stories-app :is(.st-s-editor, .st-s-caropts) .st-s-pick--big .st-s-pick__opt.is-on::after {
+  animation: none;
 }

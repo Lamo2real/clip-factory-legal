@@ -7,6 +7,7 @@
 // deeper still. From look.ts only what the contract lists (veilsFor, for the page veil); every colour and alpha comes
 // from glass-tokens.css, so a change there is checked here.
 import { readFileSync } from "node:fs";
+import { legacy } from "./lightSplit.ts";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GLASS_SMOKE } from "../src/lib/background.ts";
@@ -37,7 +38,8 @@ const WHITE: Rgb = [255, 255, 255];
 
 const DIR = join(import.meta.dirname, "..", "src", "stories", "styles");
 const FILES = ["social.css", "st-connections.css", "st-social-rows.css", "st-social-auth.css", "st-setup.css"] as const;
-const read = (f: string) => readFileSync(join(DIR, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+// The dark system's sheets (the light look's block is cut: test/storiesLightLook.test.ts holds it).
+const read = (f: string) => legacy(f, readFileSync(join(DIR, f), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
 const css = Object.fromEntries(FILES.map((f) => [f, read(f)])) as Record<(typeof FILES)[number], string>;
 const tokensCss = read("glass-tokens.css");
 

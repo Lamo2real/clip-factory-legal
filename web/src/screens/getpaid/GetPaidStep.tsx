@@ -128,7 +128,7 @@ export function GetPaidStep({
       data-done={state.done || undefined}
       data-by={state.done ? (state.by ?? "you") : undefined}
     >
-      <button type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+      <button type="button" className="gstep__head" data-press="" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         <span className={`gstep__num${reading && !state.done ? " gp-step__optional" : ""}`} aria-hidden="true">
           <StepTick done={state.done} />
           {state.done ? null : reading ? "Optional" : number !== null ? number : <Icon name={step.icon} size={20} />}

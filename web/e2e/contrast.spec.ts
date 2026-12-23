@@ -5,7 +5,7 @@ import { TODO_CELEBRATE_MS } from "../src/lib/setupTodo.ts";
 import { GUIDES, SETUP_ORDER } from "../src/setup/index.ts";
 import { decode } from "./pixels.ts";
 import { asDesktop, paintGlass, WINDOW_EXTRA_ROUTES, WINDOW_LOOKS, type GlassPaint } from "./glass.ts";
-import { animationsDone, CLIPS, expectMixedList, looseText, mixedSetup, openClip, resolveRoute, ROUTES, scanText, settle, whiteContrastOnGradient } from "./helpers.ts";
+import { animationsDone, CLIPS, expectMixedList, looseText, mixedSetup, openClip, openColumn, resolveRoute, ROUTES, scanText, settle, whiteContrastOnGradient } from "./helpers.ts";
 
 // Every screen's text is readable (audit F081, WCAG 2.1 AA 1.4.3; docs/TESTING.md "Contrast and text size"):
 // at 320, 375 and 1440 px, with the browser asking for light and for dark (the app is light-only, so dark must
@@ -40,6 +40,9 @@ const FULL = { tag: "@contrast-full" };
 const DECORATIVE = "";
 
 test.use({ reducedMotion: "reduce" });
+
+// The setup list's open column is part of what is checked; on its own it starts folded (helpers.ts, openColumn).
+test.beforeEach(({ page }) => openColumn(page));
 
 /** The axe color-contrast rule's violations on the page as it is, one line each. */
 async function axeContrast(page: Page, at: string): Promise<string[]> {

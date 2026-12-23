@@ -1193,3 +1193,44 @@ html.reduce-motion .perf--draw .pstack__crown {
 html.reduce-motion .perf__winner.is-bumped {
   animation: none;
 }
+
+/*@light-look*/
+/* The light look (CONTRACTS §115): quiet grey lines, and the best one in the accent. */
+html .perf {
+  --line-best: var(--accent);
+}
+html .perf :is(.perf-line, .perf-dot) {
+  --line: #c3c8d6;
+}
+html .perf .perf-line.is-best {
+  filter: none;
+}
+html .perf .perf-dot.is-best {
+  stroke: #fff;
+}
+html .spark.is-best .spark__line {
+  stroke: var(--accent);
+}
+html .perf .pstack__card.is-best {
+  box-shadow: 0 0 16px rgb(var(--accent-rgb) / 0.4), var(--card-shadow);
+}
+html .perf .pstack__crown {
+  background: var(--accent);
+  box-shadow: var(--pill-shadow);
+  color: #fff;
+}
+/* One level only: the slower numbers are parted by a thin line, not boxed in grey. */
+html .perf .pstack__slow {
+  padding: var(--s3) 0 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: transparent;
+}
+html .week-card__mark {
+  box-shadow: inset 0 0 0 1px var(--lt-line);
+  background: transparent;
+}
+html .week-card__mark.is-best {
+  background: var(--accent-tint);
+  box-shadow: none;
+}

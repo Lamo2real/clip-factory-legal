@@ -7,7 +7,11 @@
 // The reel look (CONTRACTS §101 S14): the compact track is the slate's row form, one step dot a step and the step number
 // beside it in the mono figures ("04/08"), so a video's place reads at a glance. StepsDone is the setup's twin: a dot a
 // step, so many done, read as "2 of 11 done".
+//
+// The calm look: the full track is one long step bar. The step the video is on sits on a raised white tile that
+// slides to the next one (<Glide>).
 import { useState } from "react";
+import { Glide } from "../../components/Glide.tsx";
 import { two } from "../glass/reel/index.ts";
 import { STEP_ORDER, type ProductionJob, type StepKey, type Story, type StoryStatus, type StoryStep } from "../api/types.ts";
 import { ProgressBar } from "./kit.tsx";
@@ -123,6 +127,27 @@ export function StepTrack({
   const [doneAtStart] = useState(() => new Set(steps.filter((s) => s.status === "done").map((s) => s.key)));
   const live = job && (job.status === "queued" || job.status === "running");
   const progress = job ? job.progress : steps.filter((s) => s.status === "done" || s.status === "skipped").length / steps.length;
+  const at = stepAt(steps) - 1;
+  const list = (
+    <ol className="st-s-track__steps" aria-label={label}>
+      {steps.map((s, i) => (
+        <li key={s.key} className={`st-s-track__step is-${s.status}${i === at ? " is-at" : ""}`} aria-current={s.status === "running" ? "step" : undefined}>
+          <span className="st-s-track__dot" aria-hidden="true">
+            {slate ? null : s.status === "running" ? <span className="st-s-track__spin" /> : s.status === "done" ? <DrawTick size={compact ? 13 : 16} draw={!doneAtStart.has(s.key)} /> : MARK[s.status] || i + 1}
+          </span>
+          <span className={compact ? "st-s-sr" : "st-track__label"}>
+            {s.label}
+            <span className="st-s-sr">
+              {": "}
+              {s.status === "done" ? "done" : s.status === "running" ? "working on it now" : s.status === "failed" ? "stopped" : s.status === "skipped" ? "skipped" : "waiting"}
+            </span>
+          </span>
+          {!compact && s.status === "running" && s.message ? <span className="st-s-track__msg">{s.message}</span> : null}
+          {!compact && s.status === "failed" && s.message ? <span className="st-s-track__msg is-bad">{s.message}</span> : null}
+        </li>
+      ))}
+    </ol>
+  );
   return (
     <div className={`st-s-track${compact ? " st-s-track--compact" : ""}${slate ? " st-s-track--slate" : ""}${live ? " is-live" : ""}`}>
       {slate ? (
@@ -130,24 +155,14 @@ export function StepTrack({
           {two(stepAt(steps))}/{two(steps.length)}
         </span>
       ) : null}
-      <ol className="st-s-track__steps" aria-label={label}>
-        {steps.map((s, i) => (
-          <li key={s.key} className={`st-s-track__step is-${s.status}`} aria-current={s.status === "running" ? "step" : undefined}>
-            <span className="st-s-track__dot" aria-hidden="true">
-              {slate ? null : s.status === "running" ? <span className="st-s-track__spin" /> : s.status === "done" ? <DrawTick size={compact ? 13 : 16} draw={!doneAtStart.has(s.key)} /> : MARK[s.status] || i + 1}
-            </span>
-            <span className={compact ? "st-s-sr" : "st-track__label"}>
-              {s.label}
-              <span className="st-s-sr">
-                {": "}
-                {s.status === "done" ? "done" : s.status === "running" ? "working on it now" : s.status === "failed" ? "stopped" : s.status === "skipped" ? "skipped" : "waiting"}
-              </span>
-            </span>
-            {!compact && s.status === "running" && s.message ? <span className="st-s-track__msg">{s.message}</span> : null}
-            {!compact && s.status === "failed" && s.message ? <span className="st-s-track__msg is-bad">{s.message}</span> : null}
-          </li>
-        ))}
-      </ol>
+      {compact ? (
+        list
+      ) : (
+        <div className="st-s-track__bar">
+          <Glide active=".st-s-track__step.is-at" className="st-s-track__glide" />
+          {list}
+        </div>
+      )}
       {bar ? <ProgressBar value={progress} label={`${label}: ${Math.round(progress * 100)}% done`} /> : null}
       {job && line ? <p className={`st-s-track__now${job.status === "failed" ? " is-bad" : ""}`}>{nowLine(job, steps, story?.status, !!story?.ownScript)}</p> : null}
     </div>

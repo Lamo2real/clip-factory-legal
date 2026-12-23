@@ -75,7 +75,9 @@ export function StepTimeline({ steps, draw = false, fresh = false }: { steps: St
         <div className="job-steps" aria-hidden="true">
           <Glide active=".is-running" />
           {steps.map((step, index) => (
-            <span key={step.key} className={`job-steps__number is-${step.status}`}>{index + 1}</span>
+            <span key={step.key} className={`job-steps__number is-${step.status}`}>
+              <span className="job-steps__dot">{index + 1}</span>
+            </span>
           ))}
         </div>
       )}

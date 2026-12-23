@@ -6,6 +6,7 @@ import { Icon } from "../../../components/Icon.tsx";
 import { Button } from "../../../components/ui.tsx";
 import { GUIDES } from "../../../setup/index.ts";
 import { gateLine } from "../../../setup/index.ts";
+import { PressLabel } from "../../../lib/press.tsx";
 
 /** The one thing a person needs before pressing Connect, in a few words. */
 export const MEMBER_NEEDS: Record<Platform, string> = {
@@ -51,7 +52,7 @@ export function MemberConnect({
       {connected ? null : <p className="member-connect__need">{MEMBER_NEEDS[platform]}</p>}
       <div className="member-connect__go">
         <Button variant={connected ? "glass" : "primary"} size="lg" icon="link" act="connect" loading={connecting} disabled={!available} onClick={onConnect}>
-          {connected ? "Connect again" : `Connect ${name}`}
+          <PressLabel state={connecting ? "busy" : "idle"}>{connected ? "Connect again" : `Connect ${name}`}</PressLabel>
         </Button>
         {!available ? <p className="gstep__note">{name} isn&apos;t available yet.</p> : null}
         {connected ? (

@@ -73,6 +73,7 @@ export function WeekView({ week: asked }: { week: string | null }) {
         <A
           href={weekHref(earlier, current)}
           className="week__arrow icon-btn glass"
+          data-press=""
           aria-label="Earlier week"
           data-act="prev"
           onClick={() => {
@@ -104,6 +105,7 @@ export function WeekView({ week: asked }: { week: string | null }) {
         <button
           type="button"
           className="week__arrow icon-btn glass"
+          data-press=""
           aria-label="Later week"
           aria-disabled={laterOff || undefined}
           // The newest week's nudge has no sound (§20.3, §20.11): without this, aria-disabled would play the deny sound.
@@ -417,6 +419,7 @@ function WeekCard({
       </div>
       <button
         type="button"
+        data-press=""
         className={`star-btn star-btn--card glass glass--lead${on ? " is-on" : ""}`}
         aria-pressed={on}
         aria-label="Best this week"

@@ -1,36 +1,28 @@
 import { expect, test, type Page } from "@playwright/test";
 import { asMacWindow } from "./desktopWindow.ts";
 
-// The logic of light in Clip Factory Stories (the owner, 22 Nov: "the top layer is always brighter than the bottom,
-// growing gradually in between"; styles/GLASS-CONTRACT.md, Elevation): on real pages, one surface per level is
-// read from the page as the browser computed it (every background layer, top and bottom) and laid over the same
-// backdrop pixel (the espresso, the stage's own colour, and black): each level is brighter than the one under it,
-// at its top and at its bottom; every surface is lighter at the top than at the bottom; and every surface has a bright
-// top rim, brighter on higher levels. A card inside a card is laid over its card, as the browser paints it. Each
-// surface's own backdrop-filter dims the backdrop first (its brightness(), read as the browser computed it: 1 in every
-// look today, look.ts DIM), as test/storiesLight.test.ts works it out. Over a
-// picture or the desktop also over white and mid grey: from the page panel
-// upward each level at least 0.015 brighter over white (the owner's rule). In every look: Colours › Ember, a picture,
-// See-through Clear and Frosted in the desktop app, and solid glass (reduced transparency). test/storiesLight.test.ts
-// proves the same from the style
-// sheets alone, without a browser.
-// One grey glass (the owner, 2026-11-30; CONTRACTS §63 G14) replaced the ladder between the panes: the rail, a card, a
-// hero, the tab bar and a tinted tile are one level (2) and the same grey; a card inside a card is the lighter grey of a
-// row (3); a control on a card is a step up from its card (4); a sheet is the brightest (5); a plate over a picture or
-// the desktop is a page panel (1).
+// The logic of light in Clips Funded (the owner, 22 Nov: "the top layer is always brighter than the bottom") in the
+// light look (CONTRACTS §115, which replaced the one grey glass of §63 G14): on real pages, the surfaces are read from
+// the page as the browser computed them (every background layer) and laid over what lies under them. A card, the rail,
+// the bar and a sheet are white enough for dark words and never darker than the page; a card inside a card draws no
+// grey box; a control on a card stays light; a sheet is at least as white as a card. Over a picture or the desktop also
+// over black, white and mid grey. In every look: the default light page, a picture, See-through Clear and Frosted in
+// the desktop app, and solid glass (reduced transparency). test/storiesLightLook.test.ts holds the values themselves.
 
 type Rgb = [number, number, number];
 type Layer = { top: [number, number, number, number]; bottom: [number, number, number, number] };
 /** `dim` and `parentDim`: the brightness() of the surface's own backdrop-filter and of its parent's (1 for none). */
 type Surface = { level: number; what: string; layers: Layer[]; parent: Layer[] | null; rim: number | null; dim: number; parentDim: number };
 
-const ESPRESSO: Rgb = [28, 19, 14];
+/** The light page's own colour, the ink on the cards, and the two ends a picture or a desktop can be. */
+const PAGE: Rgb = [234, 236, 240];
+const INK: Rgb = [21, 22, 27];
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
 const GREY: Rgb = [128, 128, 128];
 
 const LOOKS: { name: string; more: Record<string, string>; picture?: boolean; desktop?: boolean }[] = [
-  { name: "Colours › Ember", more: {} },
+  { name: "the light page", more: {} },
   { name: "a picture", more: { "look.mode": "picture" }, picture: true },
   { name: "See-through, Clear", more: { "look.mode": "see-through", "look.strength": "clear" }, desktop: true },
   { name: "See-through, Frosted", more: { "look.mode": "see-through", "look.strength": "frosted" }, desktop: true },
@@ -163,7 +155,7 @@ const parentSeen = (s: Surface, under: Rgb, at: "top" | "bottom") => over(s.pare
  *  card it sits on (the card's filter has dimmed the backdrop under both). */
 const seen = (s: Surface, under: Rgb, at: "top" | "bottom") => (s.parent ? over(s.layers, dimmed(parentSeen(s, under, at), s.dim), at) : over(s.layers, dimmed(under, s.dim), at));
 
-test.describe("the logic of light under one grey glass: the panes one grey, a row and a control a step up, a sheet one denser grey", () => {
+test.describe("the logic of light in the light look: white panes, no grey box in a card, a sheet at least as white", () => {
   for (const look of LOOKS)
     test(look.name, async ({ page }) => {
       if (look.desktop) await asMacWindow(page);
@@ -203,78 +195,30 @@ test.describe("the logic of light under one grey glass: the panes one grey, a ro
           found.push(...(await surfaces(page)).filter((s) => s.level === 5).map((s) => ({ ...s, what: `${s.what} (the More sheet at ${width})` })));
         }
       }
-      // Every level is there: the panes (2), a row (3), a control (4), a sheet (5), and a plate (1) over a picture or the
-      // desktop.
+      // Every level is there: the panes (2), a card in a card (3), a control (4), a sheet (5), and a plate (1) over a
+      // picture or the desktop.
       const levels = [...new Set(found.map((s) => s.level))].sort();
       expect(levels, found.map((s) => s.what).join(", ")).toEqual(look.picture || look.desktop ? [1, 2, 3, 4, 5] : [2, 3, 4, 5]);
 
       const problems: string[] = [];
-      const panes = found.filter((s) => s.level === 2);
       const card = found.find((s) => s.level === 2 && s.what.startsWith("a card"))!;
-      for (const under of [ESPRESSO, BLACK])
+      const unders = look.picture || look.desktop ? ([["the page", PAGE], ["black", BLACK], ["white", WHITE], ["mid grey", GREY]] as const) : ([["the page", PAGE]] as const);
+      const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      for (const [name, under] of unders)
         for (const at of ["top", "bottom"] as const) {
           const cardL = lum(seen(card, under, at));
-          // every pane is the card's one grey (a bar is a step denser from its top: G9, §63 G14)
-          for (const p of panes) {
-            if (/\bbar\b/.test(p.what)) continue;
-            const l = lum(seen(p, under, at));
-            if (Math.abs(l - cardL) > 0.004) problems.push(`over ${under.join(" ")}, at the ${at}: ${p.what} (${l.toFixed(4)}) is not the card's one grey (${cardL.toFixed(4)})`);
-          }
           for (const s of found) {
             const here = lum(seen(s, under, at));
-            // a plate is a page panel: brighter than the backdrop; a row and a control a step up from the card they sit
-            // on. (Rewritten for §63 G14: a sheet was the brightest level; it is the overlays' one denser grey now,
-            // checked below.)
-            const below =
-              s.level === 1
-                ? [{ what: "the backdrop", l: lum(under) }]
-                : s.level === 3 || s.level === 4
-                  ? [{ what: "the card it sits on", l: lum(parentSeen(s, under, at)) }]
-                  : [];
-            for (const b of below) if (!(here > b.l)) problems.push(`over ${under.join(" ")}, at the ${at}: ${s.what} (level ${s.level}, ${here.toFixed(4)}) is not brighter than ${b.what} (${b.l.toFixed(4)})`);
+            // Dark words read on every surface, over whatever lies under it.
+            if (contrast(here, lum(INK)) < 4.5) problems.push(`over ${name}, at the ${at}: dark words on ${s.what} read ${contrast(here, lum(INK)).toFixed(2)}:1`);
+            // On the light page no pane, card or sheet is darker than the page (the top layer is the brightest).
+            if (name === "the page" && s.level !== 4 && here < lum(PAGE) - 0.002) problems.push(`at the ${at}: ${s.what} (${here.toFixed(4)}) is darker than the page`);
+            // One level of card: a card inside a card draws no grey box.
+            if (s.level === 3 && here < lum(parentSeen(s, under, at)) - 0.002) problems.push(`over ${name}, at the ${at}: ${s.what} (${here.toFixed(4)}) is a grey box on its card`);
+            // A sheet is at least as white as a card (the page's words never read through a question).
+            if (s.level === 5 && here < cardL - 0.02) problems.push(`over ${name}, at the ${at}: ${s.what} (${here.toFixed(4)}) is darker than a card (${cardL.toFixed(4)})`);
           }
         }
-      // Over a light backdrop (a picture or the desktop can be white or mid grey) the panes stay one grey (within the
-      // light's small share of the smoke), and over mid grey a row and a control are a step up from their card.
-      if (look.picture || look.desktop)
-        for (const [name, under] of [
-          ["white", WHITE],
-          ["mid grey", GREY],
-        ] as const)
-          for (const at of ["top", "bottom"] as const) {
-            const cardL = lum(seen(card, under, at));
-            for (const p of panes) {
-              if (/\bbar\b/.test(p.what)) continue;
-              const l = lum(seen(p, under, at));
-              if (Math.abs(l - cardL) > 0.03) problems.push(`over ${name}, at the ${at}: ${p.what} (${l.toFixed(4)}) is not the card's one grey (${cardL.toFixed(4)})`);
-            }
-            if (name === "mid grey")
-              for (const s of found.filter((o) => o.level === 3 || o.level === 4)) {
-                const here = lum(seen(s, under, at));
-                const down = lum(parentSeen(s, under, at));
-                if (!(here >= down + 1e-4)) problems.push(`over ${name}, at the ${at}: ${s.what} (${here.toFixed(4)}) is not above the card it sits on (${down.toFixed(4)})`);
-              }
-          }
-      // A sheet is the same grey, denser than a card (the page's words never read through a question, §63 G14): nearer
-      // grey 44 than the card over every backdrop.
-      const grey = lum([44, 44, 44]);
-      for (const under of [ESPRESSO, BLACK, WHITE])
-        for (const s of found.filter((o) => o.level === 5)) {
-          const here = lum(seen(s, under, "bottom"));
-          const cardL = lum(seen(card, under, "bottom"));
-          if (!(Math.abs(here - grey) <= Math.abs(cardL - grey) + 1e-4)) problems.push(`over ${under.join(" ")}: ${s.what} (${here.toFixed(4)}) is not as dense as a card (${cardL.toFixed(4)})`);
-        }
-      for (const s of found) {
-        // lighter at the top than at the bottom (its own light), over the espresso
-        const top = lum(seen(s, ESPRESSO, "top"));
-        const bottom = lum(seen(s, ESPRESSO, "bottom"));
-        if (!(top > bottom)) problems.push(`${s.what}: not lighter at the top (${top.toFixed(4)} ≤ ${bottom.toFixed(4)})`);
-        if (s.rim === null) problems.push(`${s.what}: no bright top rim`);
-      }
-      // the rim never dims on a higher level, and a control's and a sheet's are brighter than every pane's
-      for (const s of found)
-        for (const o of found)
-          if (o.level < s.level && s.rim !== null && o.rim !== null && (s.level >= 4 ? !(s.rim > o.rim) : !(s.rim >= o.rim))) problems.push(`${s.what}'s rim (${s.rim}) is not brighter than ${o.what}'s (${o.rim})`);
       expect(problems, problems.join("\n")).toEqual([]);
     });
 });

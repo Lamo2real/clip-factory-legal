@@ -90,10 +90,10 @@ export function ConfirmDeleteFile({ file, onKeep, onDelete }: { file: DeletableF
       className="st-vdel-sheet"
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onKeep}>
+          <button data-press="" type="button" className="st-btn" onClick={onKeep}>
             {FILE_DELETE_WORDS.keep}
           </button>
-          <button type="button" className="st-btn st-btn--main" onClick={onDelete}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={onDelete}>
             <SIcon name="trash" size={20} />
             {FILE_DELETE_WORDS.remove}
           </button>
@@ -108,7 +108,7 @@ export function ConfirmDeleteFile({ file, onKeep, onDelete }: { file: DeletableF
 /** One file's Delete on its row: the trash and the word. */
 export function DeleteFileButton({ label, onDelete }: { label: string; onDelete: () => void }) {
   return (
-    <button type="button" className="st-btn st-file__delete" aria-label={`${FILE_DELETE_WORDS.remove} ${label}`} onClick={onDelete}>
+    <button data-press="" type="button" className="st-btn st-file__delete" aria-label={`${FILE_DELETE_WORDS.remove} ${label}`} onClick={onDelete}>
       <SIcon name="trash" size={20} />
       {FILE_DELETE_WORDS.remove}
     </button>

@@ -210,11 +210,35 @@ test.describe("switching", () => {
     await page.locator(".topbar").getByRole("link", { name: "Go to Clips Funded" }).click();
     await expect(page).toHaveURL(/\/stories$/);
     await storiesReady(page);
+    // The tap's light lies over the whole button (press.css): never a row or a cell of its own that would push the icon.
+    for (const name of [".st-tabbar button.st-tabbar__item", ".st-circle"]) {
+      const target = page.locator(name).first();
+      const box = (await target.boundingBox())!;
+      const icon = (await target.locator(":scope > svg").boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      const lit = await target.evaluate((el) => {
+        const light = el.querySelector(":scope > .press-light");
+        if (!light) return null;
+        const a = light.getBoundingClientRect();
+        const b = el.getBoundingClientRect();
+        return { width: Math.abs(a.width - b.width), height: Math.abs(a.height - b.height), position: getComputedStyle(light).position };
+      });
+      const moved = (await target.locator(":scope > svg").boundingBox())!;
+      // Away before the release, so nothing opens.
+      await page.mouse.move(2, 2);
+      await page.mouse.up();
+      expect(lit?.position, name).toBe("absolute");
+      // (the button dips to .97 under the finger: its own box and the light's shrink together)
+      expect(lit!.width, `${name}: the light is as wide as the button`).toBeLessThan(1);
+      expect(lit!.height, `${name}: the light is as tall as the button`).toBeLessThan(1);
+      expect(Math.abs(moved.y + moved.height / 2 - (icon.y + icon.height / 2)), `${name}: the icon stays in place`).toBeLessThan(1);
+    }
     await page.locator(".st-tabbar").getByRole("button", { name: "More pages" }).click();
     // §101 S13: the tabs are Home, Ideas, Make, Review and More, Chat is the round button beside them, and More holds the rest.
-    // Changed on purpose (§106): icons only on the bar, each read by its name; More's tiles say one line each (Social
-    // accounts shows "Social" and is read by its whole name).
-    await expect(page.locator(".st-tabbar .st-tabbar__item")).toHaveText(["", "", "", /^\d*$/, ""]);
+    // Changed on purpose (§115.6): each tab says its word under the icon (Review with its count), and is read by its
+    // name; More's tiles say one line each (Social accounts shows "Social" and is read by its whole name).
+    await expect(page.locator(".st-tabbar .st-tabbar__item")).toHaveText(["Home", "Ideas", "Make", /^Review\d*$/, "More"]);
     await expect(page.locator(".st-tabbar .st-tabbar__item").first()).toHaveAttribute("aria-label", "Home, Dashboard");
     await expect(page.locator(".st-circle")).toHaveAttribute("aria-label", "Chat");
     await expect(page.locator(".st-more .st-more__item")).toHaveText(["Characters", "Vehicles", "Series", "Library", "References", "Social", "Settings"]);

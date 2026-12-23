@@ -138,7 +138,7 @@ export const TODO_CELEBRATE_MS = 2600;
 
 /** This device remembers that it showed an unfinished list, so finishing it on a later page load still celebrates. */
 export const TODO_SEEN_KEY = "cf-setup-todo-open";
-/** Whether the list is folded to its small pill on this device (wide screens; phones always start as the pill). */
+/** The list on this device (wide screens; phones always start as the pill): "0" the owner opened it, else folded to its pill. */
 export const TODO_COLLAPSED_KEY = "cf-setup-todo-collapsed";
 
 /** Pages where the floating list would repeat what is already on the page: the setup list and each platform page. */
@@ -147,7 +147,7 @@ export function todoHiddenOn(pathname: string): boolean {
 }
 
 /**
- * From this width the list stays open in a column of its own. The column takes 352 px from the page, so the page
+ * From this width the list, once opened, stands in a column of its own. The column takes 352 px from the page, so the page
  * keeps at least the room its two-column layouts were made for (they start at a 1100 px window with nothing beside
  * the page): at 1440 px the page is 786 px wide, at 1100 px without the list it is 764 px. Narrower windows get the pill.
  */

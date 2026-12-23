@@ -18,19 +18,6 @@ import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 type Variant = "primary" | "action" | "glass" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
-/** Sets the ripple origin for the CSS ripple and restarts it. Visual only; the sound comes from the click. */
-function ripple(e: MouseEvent<HTMLElement>) {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  const x = e.clientX ? e.clientX - r.left : r.width / 2;
-  const y = e.clientY ? e.clientY - r.top : r.height / 2;
-  el.style.setProperty("--rx", `${x}px`);
-  el.style.setProperty("--ry", `${y}px`);
-  el.classList.remove("is-rippling");
-  void el.offsetWidth;
-  el.classList.add("is-rippling");
-}
-
 /** A paper plane on the 24 px icon grid, in the same round 1.8 px strokes as Icon (the `send` glyph, §19). */
 export function PaperPlaneIcon({ size = 22 }: { size?: number }) {
   return (
@@ -170,12 +157,12 @@ export function Button({
       aria-disabled={off || undefined}
       aria-busy={loading || undefined}
       data-act={handle?.kind}
+      data-press={variant === "primary" || variant === "action" ? "strong" : ""}
       onClick={(e) => {
         if (off) {
           e.preventDefault();
           return;
         }
-        ripple(e);
         // §20.4: the action first, synchronously; the motion after it in the same tick; nothing waits.
         let result: unknown;
         const before = handle?.events?.();
@@ -265,8 +252,8 @@ export function LinkButton({
       href={href}
       className={`btn btn--${variant} btn--${size} ${className}`}
       data-act={handle?.kind}
+      data-press={variant === "primary" || variant === "action" ? "strong" : ""}
       onClick={(e) => {
-        ripple(e);
         onClick?.(e);
         handle?.play();
       }}
@@ -431,6 +418,7 @@ export function Stepper({
         aria-label={`Fewer: ${label}`}
         aria-disabled={value <= min || undefined}
         data-act="remove"
+        data-press=""
         onClick={() => step("down")}
       >
         <ActGlyph act={fewer}>
@@ -448,6 +436,7 @@ export function Stepper({
         aria-label={`More: ${label}`}
         aria-disabled={value >= max || undefined}
         data-act="add"
+        data-press=""
         onClick={() => step("up")}
       >
         <ActGlyph act={more}>

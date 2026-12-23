@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { settle } from "./helpers.ts";
+import { openColumn, settle } from "./helpers.ts";
 import { decode, type Pixels } from "./pixels.ts";
 
 // The see-through desktop window is drawn one way on every frame (CONTRACTS §60 L10, owner 2026-11-29, Review in the
@@ -9,6 +9,9 @@ import { decode, type Pixels } from "./pixels.ts";
 // filter can see the desktop, so none is drawn at all (glass.css; the switch's dim is drawn into its own fill,
 // glide.css): nothing about a pane is left for the compositor to decide. This runs in WebKit (the Mac app's engine)
 // as well as Chromium, with the page told it is in the desktop app (its window glass, as desktop/ injects it).
+
+// The setup list's open column is part of what is checked; on its own it starts folded (helpers.ts, openColumn).
+test.beforeEach(({ page }) => openColumn(page));
 
 /** The part of a screenshot at `box`, in CSS pixels (`scale` screenshot pixels to one: 2 in WebKit's Desktop Safari). */
 function crop(p: Pixels, box: { x: number; y: number; width: number; height: number }, scale: number): Pixels {

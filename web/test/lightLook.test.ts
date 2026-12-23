@@ -2,12 +2,13 @@
 // tests (background, glassInk, designTokens ... which read the sheets through test/lightSplit.ts) keep guarding what
 // they guarded, and the light look is held to the same kinds of thing here: words reach AA, edges are hairlines, no
 // cursor, one blur on the bars, the tab bar's numbers, the page change's timing.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { AA, contrast, hexToRgb, type Rgb } from "../src/lib/background.ts";
 import { PAGE_IN_BODY_DELAY_MS, PAGE_IN_EASE, PAGE_IN_ID, PAGE_IN_MS, PAGE_IN_TITLE_MS, playPageIn } from "../src/lib/pageIn.ts";
 import { LENS_ON } from "../src/app/useLiquidGlass.ts";
+import { LIGHT_MARK, LIGHT_SHEETS } from "./lightSplit.ts";
 
 const SRC = join(import.meta.dirname, "..", "src");
 const styles = (f: string) => readFileSync(join(SRC, "styles", f), "utf8");
@@ -40,6 +41,55 @@ describe("the light look's words reach AA", () => {
     expect(contrast(WHITE, hexToRgb(tok("--btn-black")))).toBeGreaterThanOrEqual(AA);
     expect(contrast(WHITE, hexToRgb(tok("--btn-black-hover")))).toBeGreaterThanOrEqual(AA);
     expect(strip(light)).toMatch(/\.btn\[aria-disabled="true"\]:not\(\.is-loading\),[\s\S]*?background: var\(--btn-off\);/);
+  });
+});
+
+describe("the light look's tints, fills and small print", () => {
+  const tint = (name: string) => {
+    const m = new RegExp(`${name}:\\s*rgb\\((\\d+) (\\d+) (\\d+) / (0?\\.\\d+)\\)`).exec(light)!;
+    return { rgb: [Number(m[1]), Number(m[2]), Number(m[3])] as unknown as Rgb, a: Number(m[4]) };
+  };
+  // A chip or a tile lies on a card, and the darkest card is the 78 % white over the darkest of the page's glows.
+  const darkest = ["--page-base", "--page-peach", "--page-lav", "--page-mint", "--page-lilac"].map((t) => mix(WHITE, 0.78, hexToRgb(tok(t))));
+  it("words on every tinted chip and tile reach AA", () => {
+    for (const [name, words] of [
+      ["--tint-vermilion", ["--vermilion-ink", "--lt-ink"]],
+      ["--tint-leaf", ["--green-text", "--lt-ink"]],
+      ["--tint-amber", ["--warn-ink", "--lt-ink"]],
+    ] as const) {
+      const { rgb, a } = tint(name);
+      for (const card of [...darkest, WHITE])
+        for (const w of words) expect(contrast(hexToRgb(tok(w)), mix(rgb, a, card)), `${w} on ${name}`).toBeGreaterThanOrEqual(AA);
+    }
+    // The counts in the menu and on the tab bar: white on the accent.
+    expect(contrast(WHITE, hexToRgb(tok("--accent")))).toBeGreaterThanOrEqual(AA);
+  });
+  it("status dots and fills stand out 3:1 on a card", () => {
+    for (const t of ["--dot-done", "--accent", "--ok", "--bad", "--amber"])
+      for (const card of [...darkest, WHITE]) expect(contrast(hexToRgb(tok(t)), card), t).toBeGreaterThanOrEqual(3);
+    expect(strip(light)).toMatch(/--dot-now: var\(--accent\);/);
+  });
+  it("no words under 13 px, but for the phone tab bar's 12 px labels (§115.5, the owner's recording)", () => {
+    const dir = join(SRC, "styles");
+    const sheets = [...LIGHT_SHEETS, "press.css"].map((f) => [f, readFileSync(join(dir, f), "utf8")] as const);
+    const blocks = readdirSync(dir)
+      .filter((f) => f.endsWith(".css") && !LIGHT_SHEETS.has(f))
+      .map((f) => [f, readFileSync(join(dir, f), "utf8")] as const)
+      .filter(([, t]) => t.includes(LIGHT_MARK))
+      .map(([f, t]) => [f, t.slice(t.indexOf(LIGHT_MARK))] as const);
+    const tiny: string[] = [];
+    for (const [file, text] of [...sheets, ...blocks])
+      for (const [, sel, body] of strip(text).matchAll(/([^{}]+)\{([^{}]*)\}/g))
+        for (const m of body!.matchAll(/(?:font-size|--fs-[\w-]+):\s*(\d*\.?\d+)(rem|px)/g)) {
+          const px = Number(m[1]) * (m[2] === "rem" ? 16 : 1);
+          if (px < 13 && !(px === 12 && sel!.includes(".tabbar__label"))) tiny.push(`${file}: ${sel!.trim()} ${m[0]}`);
+        }
+    expect(tiny).toEqual([]);
+  });
+  it("Make clips stays the black pill while it is busy (never the dark system's red)", () => {
+    expect(strip(styles("vm-home-jobs.css"))).toMatch(
+      /html \.home \.newjob \.btn\.btn--primary:is\(:not\(\[aria-disabled="true"\]\), \.is-loading\) \{\s*background: var\(--btn-black\);/,
+    );
   });
 });
 
@@ -91,33 +141,10 @@ describe("the light look's shapes", () => {
   });
 });
 
-describe("Clips Funded keeps its dark tokens", () => {
-  it("tokens-stories.css is tokens.css's first :root block, word for word, on Clips Funded's pane", () => {
-    const t = styles("tokens.css");
-    const open = t.indexOf(":root {");
-    let depth = 0;
-    let end = open;
-    for (let i = open; i < t.length; i++) {
-      if (t[i] === "{") depth++;
-      if (t[i] === "}" && --depth === 0) {
-        end = i;
-        break;
-      }
-    }
-    // The values the page writes or reads at run time on <html> are not copied (they inherit, so the pane sees them live).
-    const RUNTIME = ["panel-veil", "plate-veil", "glass-brightness", "backdrop-veil", "light-pay", "titlebar-h", "top-safe", "status-bar-h", "status-shade-h", "top-line"];
-    const body = RUNTIME.reduce((b, n) => b.replace(new RegExp(`^  --${n}:[^\\n]*\\n`, "m"), ""), t.slice(open + ":root {".length, end + 1));
-    const copy = styles("tokens-stories.css");
-    expect(copy).toContain('[data-app-pane="stories"] {');
-    const from = copy.indexOf('[data-app-pane="stories"] {') + '[data-app-pane="stories"] {'.length;
-    let d = 1;
-    let to = from;
-    for (; to < copy.length && d > 0; to++) {
-      if (copy[to] === "{") d++;
-      if (copy[to] === "}") d--;
-    }
-    // (only the first block is the copy; the conditional blocks after it repeat tokens.css's own media and data rules)
-    expect(copy.slice(from, to).trim()).toBe(body.trim());
+describe("Clips Funded takes the same shared tokens", () => {
+  it("its pane re-declares none of them (light ones reach it from light.css), only that native controls are light", () => {
+    const sheet = styles("tokens-stories.css").replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    expect(sheet).toBe('[data-app-pane][data-app-pane="stories"] {\n  color-scheme: light;\n}');
   });
   it("light.css never names Clips Funded's own classes", () => {
     expect(light).not.toMatch(/\.st-|\.stories-app/);

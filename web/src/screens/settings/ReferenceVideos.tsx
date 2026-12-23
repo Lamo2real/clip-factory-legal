@@ -347,7 +347,7 @@ export function ReferenceVideos() {
           <p className="callout callout--bad" role="alert">
             <Icon name="alert" size={18} />
             <span>Couldn&apos;t read your videos. </span>
-            <button
+            <button data-press=""
               type="button"
               className="text-link"
               onClick={() => setTries((n) => n + 1)}
@@ -448,7 +448,7 @@ function RefRow({
           </Pill>
         </span>
       </span>
-      <button
+      <button data-press=""
         type="button"
         className="icon-btn ref-row__remove"
         aria-label={`Delete ${v.name}`}

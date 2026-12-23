@@ -146,3 +146,62 @@
     transition: none;
   }
 }
+
+/*@light-look*/
+/* The light look (docs/CONTRACTS.md §115, the calm pass): a white field, a soft blue ring, Paste a white pill inside
+   it and Add the black one. A link that goes in settles with one soft ring. */
+.stories-app .st-ref-link__input {
+  min-height: 52px;
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(40 50 90 / 0.1), 0 3px 12px rgb(40 50 90 / 0.06);
+}
+.stories-app .st-ref-link__input:focus-visible {
+  box-shadow: 0 0 0 3px rgb(43 85 214 / 0.35);
+}
+.stories-app .st-ref-link__mark {
+  --mark-cut: #fff;
+}
+.stories-app .st-ref-link__btn.st-chat-btn {
+  min-height: 0;
+  border-radius: var(--st-r-round);
+}
+.stories-app .st-ref-link__btn.st-ref-link__paste {
+  background: #f0f2f7;
+  box-shadow: none;
+}
+.stories-app .st-ref-link__btn.st-ref-link__paste:hover {
+  background: #e6e9f2;
+}
+.stories-app .st-ref-link__btn.st-ref-link__paste:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-ref-link.has-site::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--st-r-round);
+  box-shadow: 0 0 0 4px rgb(43 85 214 / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  animation: st-ref-link-settle 700ms var(--st-ease-out);
+}
+@keyframes st-ref-link-settle {
+  15% {
+    opacity: 1;
+  }
+}
+/* The button sits inside the field, so the field is its height and the gap around it. */
+@media (max-width: 767px) {
+  .stories-app .st-ref-link__input {
+    min-height: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-ref-link.has-site::after {
+    animation: none;
+  }
+}
+.reduce-motion .stories-app .st-ref-link.has-site::after {
+  animation: none;
+}

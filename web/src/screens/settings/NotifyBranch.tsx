@@ -15,6 +15,7 @@ import { currentOs } from "../../lib/device.ts";
 import { badgeSupported } from "../../lib/badge.ts";
 import { blockedHelp, deviceId, hideNotifyCard, notifyCardHidden, refreshPushState, syncPush, turnOff, turnOn, usePushState, type PushState } from "../../lib/push.ts";
 import { Apple, AppleSwitch, Panel } from "./parts.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 
 export const NOTIFY_DEFAULTS: NotifyChoices = { ready: true, stopped: true, resumed: false, steps: false, viral: true };
 
@@ -228,7 +229,7 @@ export function NotifyBranch() {
             {state === "off" ? (
               <div className="notify-device__row">
                 <Button variant="primary" size="lg" icon="bell" loading={busy} onClick={(e) => start(e.currentTarget)}>
-                  Turn on
+                  <PressLabel state={busy ? "busy" : "idle"}>Turn on</PressLabel>
                 </Button>
               </div>
             ) : null}
@@ -285,7 +286,7 @@ export function NotifyBranch() {
         <Apple id="notify-badge" aside={<Pill tone={badgeSupported() && state === "on" ? "success" : "neutral"}>{badgeSupported() ? (state === "on" ? "On" : "With notifications") : "Not here"}</Pill>} />
         <Apple id="notify-test">
           <Button variant="glass" icon="bell" loading={testing} disabled={state !== "on"} onClick={() => test()}>
-            Send a test
+            <PressLabel state={testing ? "busy" : "idle"}>Send a test</PressLabel>
           </Button>
         </Apple>
       </Panel>
@@ -318,7 +319,7 @@ export function NotifyCard() {
       <div className="notify-card__row">
         {state === "off" ? (
           <Button variant="primary" icon="bell" loading={busy} onClick={(e) => start(e.currentTarget).then((on) => on && later())}>
-            Turn on
+            <PressLabel state={busy ? "busy" : "idle"}>Turn on</PressLabel>
           </Button>
         ) : null}
         <Button variant="ghost" onClick={later}>

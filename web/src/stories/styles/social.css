@@ -93,3 +93,55 @@
 .st-drawglyph {
   display: contents;
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the redirect addresses, "Is this your …?", the setup's models ---------- */
+
+.stories-app .st-intended {
+  border-radius: var(--st-r-control);
+  background: var(--st-cream);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.stories-app .st-setup .st-setup__sub {
+  font-weight: 600;
+}
+.stories-app .st-setup__models {
+  gap: 0;
+}
+.stories-app .st-setup__model {
+  position: relative;
+  padding: var(--s5) 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-setup__model + .st-setup__model::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--st-track);
+}
+.stories-app .st-setup__model-name {
+  font-weight: 600;
+}
+.stories-app .st-setup__model-line {
+  color: var(--st-text-muted);
+}
+.stories-app .st-setup__model > .st-chip {
+  gap: var(--s6);
+  padding: 0;
+  background: none;
+}
+.stories-app .st-setup__model > .st-chip::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}

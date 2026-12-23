@@ -200,6 +200,7 @@ export function SplitScreenPick({
               ) : (
                 <label
                   ref={zone}
+                  data-press=""
                   className={`dropzone${busy ? " has-file is-locked" : ""}${error ? " is-bad" : ""}`}
                   onClick={(e) => {
                     if (!busy && !locked) return;

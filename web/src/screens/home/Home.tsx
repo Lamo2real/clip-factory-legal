@@ -349,7 +349,7 @@ function WorkingCard({ jobs, failed, onRetry }: { jobs: Job[] | null; failed: bo
                 className={`${done ? "is-done" : ""}${leavingClass(j.jobId)}${arrived.has(j.jobId) ? " build-in__item" : ""}`}
                 data-arrive={arrived.has(j.jobId) ? "" : undefined}
               >
-                <A href={`/jobs/${j.jobId}`} className="working__job">
+                <A href={`/jobs/${j.jobId}`} className="working__job" data-press="">
                   <IconTile size={40} className="working__mark">
                     <PlatformMark platform={j.source.platform} size={20} />
                   </IconTile>
@@ -430,7 +430,7 @@ function LiveStrip({ jobs }: { jobs: Job[] }) {
   if (!j || !show) return null;
   const pct = jobPercent(j);
   return (
-    <A href={`/jobs/${j.jobId}`} className="live-strip tap" aria-label={`${j.source.title ?? "Video"}: ${pct}%`}>
+    <A href={`/jobs/${j.jobId}`} className="live-strip tap" data-press="" aria-label={`${j.source.title ?? "Video"}: ${pct}%`}>
       <PlatformMark platform={j.source.platform} size={16} />
       <span className="live-strip__name clamp-1">{j.source.title ?? j.source.url ?? "Video"}</span>
       <span className="live-strip__bar" aria-hidden="true">
@@ -543,7 +543,7 @@ function CoverStack({ clips }: { clips: Clip[] | null }) {
 
 function ClipTeaser({ clip, arriving = false, fresh = "", i = 0 }: { clip: Clip; arriving?: boolean; fresh?: string; i?: number }) {
   return (
-    <A href={`/review#clip-${clip.clipId}`} className={`teaser glass${fresh || lift(arriving, i)}`} style={fresh ? undefined : liftAt(i)} data-clip={clip.clipId}>
+    <A href={`/review#clip-${clip.clipId}`} data-press="" className={`teaser glass${fresh || lift(arriving, i)}`} style={fresh ? undefined : liftAt(i)} data-clip={clip.clipId}>
       <span className="teaser__media">
         <Cover clipId={clip.clipId} src={clip.coverUrl} />
         <span className="teaser__tag">{MOMENT_LABEL[clip.momentType]}</span>

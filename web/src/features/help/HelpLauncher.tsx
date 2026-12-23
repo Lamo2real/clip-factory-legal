@@ -186,7 +186,7 @@ export function AskClipFactory({ client: given }: { client?: HelpClient } = {}) 
   return (
     <>
       {sw === "on" ? (
-        <button
+        <button data-press=""
           ref={launcher}
           type="button"
           className={`help-launcher${phone ? "" : " glass glass--lead"}${hidden ? " is-hidden" : ""}${open ? " is-open" : ""}${dropHover ? " is-drop" : ""}`}

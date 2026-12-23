@@ -168,6 +168,12 @@ export function Sidebar({ route }: { route?: Route } = {}) {
       aria-label="Main"
     >
       <div className="sidebar__top">
+        <A href="/" className="brand" aria-label="Clip Factory home">
+          <ClipMark />
+          <span className="brand__name">
+            Clip <em>Factory</em>
+          </span>
+        </A>
         <button
           type="button"
           className="icon-btn sidebar__toggle"
@@ -191,12 +197,6 @@ export function Sidebar({ route }: { route?: Route } = {}) {
             )}
           </span>
         </button>
-        <A href="/" className="brand" aria-label="Clip Factory home">
-          <ClipMark />
-          <span className="brand__name">
-            Clip <em>Factory</em>
-          </span>
-        </A>
       </div>
       <ul className="sidebar__list" id="sidebar-list" data-ws-tab-after={hosted ? "" : undefined}>
         <Glide active=".sidebar__item.is-active" className="glide--menu" as="li" ms={NAV_GLIDE_MS} />
@@ -205,7 +205,9 @@ export function Sidebar({ route }: { route?: Route } = {}) {
             <A
               href={item.href}
               className={`sidebar__item${active === item.key ? " is-active" : ""}`}
+              data-press=""
               data-help={`nav-${item.key}`}
+              data-send-target={item.key}
               aria-current={active === item.key ? "page" : undefined}
               aria-label={sidebarCollapsed ? accessible(item) : undefined}
               data-tip={sidebarCollapsed ? item.label : undefined}
@@ -297,7 +299,9 @@ export function TabBar({ route }: { route?: Route } = {}) {
               <A
                 href={item.href}
                 className={`tabbar__item${active === item.key ? " is-active" : ""}`}
+                data-press=""
                 data-help={`nav-${item.key}`}
+                data-send-target={item.key}
                 aria-current={active === item.key ? "page" : undefined}
                 aria-label={accessible(item)}
               >
@@ -317,7 +321,9 @@ export function TabBar({ route }: { route?: Route } = {}) {
             ref={moreBtn}
             type="button"
             className={`tabbar__item tabbar__more${inMore ? " is-active" : ""}`}
+            data-press=""
             data-help="nav-more"
+            data-send-target="jobs" // Jobs lives in More on a phone: what is sent there lands on it (lib/press.tsx).
             aria-haspopup="dialog"
             aria-expanded={more}
             aria-label={moreLabel}

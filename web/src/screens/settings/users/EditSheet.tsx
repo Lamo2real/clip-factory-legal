@@ -7,6 +7,7 @@ import { JOB_LIMIT_MAX, JOB_LIMIT_MIN, NAME_MAX, firstName, jobsLine, rowWord } 
 import { Sheet } from "../../../components/Sheet.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { Button, Stepper, Toggle } from "../../../components/ui.tsx";
+import { PressLabel } from "../../../lib/press.tsx";
 
 export function EditSheet({
   person,
@@ -93,7 +94,7 @@ export function EditSheet({
             Close
           </Button>
           <Button variant="primary" act="save" loading={busy === "save"} disabled={!changed || !nameOk} onClick={save}>
-            Save
+            <PressLabel state={busy === "save" ? "busy" : "idle"}>Save</PressLabel>
           </Button>
         </>
       }

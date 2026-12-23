@@ -25,3 +25,25 @@
   display: grid;
   gap: var(--s6);
 }
+
+/*@light-look*/
+/* The light look (docs/CONTRACTS.md §115): the Try row is parted from the pick-one rows by a thin line, not boxed. */
+.stories-app .st-stg-try {
+  position: relative;
+  margin-top: 0;
+  padding: var(--s9) 0 0;
+  border-radius: 0;
+  background: none;
+}
+.stories-app .st-stg-try::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--st-track);
+}
+.stories-app .st-stg-try__name {
+  font-weight: 600;
+}

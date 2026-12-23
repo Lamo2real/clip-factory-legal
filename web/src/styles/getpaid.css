@@ -619,3 +619,116 @@ html:has(.gp-page.has-pin) {
   transform: scale(var(--tap-scale));
   transition-timing-function: var(--ease-out), var(--ease-move), var(--ease-settle);
 }
+
+/*@light-look*/
+/* Get paid in the light look (CONTRACTS §115): a status is an icon and its words, never a chip; a card has no box
+   inside it (rows are parted by a thin divider). Clip Factory only. */
+.gp-list,
+.gp-page {
+  --fs-xs: 0.8125rem;
+}
+.gp-pill,
+.gp-chip {
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 500;
+}
+.gp-pill--success {
+  color: var(--ok);
+}
+.gp-pill--neutral {
+  color: var(--lt-grey);
+}
+.gp-pill--warn {
+  color: var(--warn-ink);
+}
+.gp-pill--error {
+  color: var(--bad);
+}
+.gp-pill--success,
+.gp-pill--neutral,
+.gp-pill--warn,
+.gp-pill--error {
+  background: none;
+}
+.gp-card__line,
+.gp-status__small,
+.gp-status__next,
+.gp-sent__small,
+.gp-whop__soon,
+.gp-whop__lede,
+.gp-sent__words,
+.gp-sent__arrive {
+  color: var(--lt-grey);
+}
+.gp-status__line,
+.gp-status__next,
+.gp-sent__headline,
+.gp-sent__money {
+  font-weight: 600;
+}
+.gp-status__next {
+  color: var(--lt-ink);
+}
+html:is(.see-through, [data-backdrop]) .gp-summary.gp-summary {
+  padding-block: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 500;
+}
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) .gp-summary.gp-summary {
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / var(--card-w));
+}
+.gp-result,
+.gp-result.is-ok {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gp-result.is-ok {
+  color: var(--ok);
+}
+.gp-whop__key {
+  padding: 16px 0 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gp-sent__rows {
+  gap: 0;
+}
+.gp-sent__row {
+  padding: 12px 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.gp-step .gstep__num.gp-step__optional {
+  font-weight: 600;
+}
+/* The sections stand apart; a Yes or No is as wide as its two words. */
+.gp-page .setup-part + .setup-part {
+  margin-top: 24px;
+}
+.gp-finance .segmented {
+  justify-self: start;
+}
+.gp-page .gstep__copies {
+  gap: 0;
+}
+.gp-page .gstep__copies .copy-chip {
+  padding-inline: 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}

@@ -79,7 +79,7 @@ export type CastPlace = "characters" | "cars";
 /** Back to the cast: the studio kit's back link with its round glass orb (the same as Production's and Review's). */
 function BackToCast({ place = "characters" }: { place?: CastPlace }) {
   return (
-    <A href={storiesHref({ name: place })} className="st-s-back st-s-back--orb">
+    <A data-press="" href={storiesHref({ name: place })} className="st-s-back st-s-back--orb">
       <span className="st-s-back__orb">‹</span> {place === "cars" ? "Vehicles" : "Characters"}
     </A>
   );
@@ -102,20 +102,20 @@ function Gallery({ ws }: { ws: string }) {
   const jobsArriving = useArrival(jobs.loaded);
   const [asking, setAsking] = useState<VehicleDraft | null>(null);
   return (
-    <section className="st-page st-studio st-s-make">
+    <section className="st-page st-studio st-s-make st-s-castpage">
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           <h1 className="st-s-head__title">Characters</h1>
         </div>
         <div className="st-s-head__actions">
-          <A href={`${storiesHref({ name: "character_new" })}#design`} className="st-btn">
+          <A data-press="" href={`${storiesHref({ name: "character_new" })}#design`} className="st-btn">
             Design with AI
           </A>
-          <A href={storiesHref({ name: "car_new" })} className="st-btn st-s-makecar">
+          <A data-press="" href={storiesHref({ name: "car_new" })} className="st-btn st-s-makecar">
             <StIcon name="car" size={18} />
             Make a vehicle
           </A>
-          <A href={storiesHref({ name: "character_new" })} className="st-btn st-btn--main">
+          <A data-press="strong" href={storiesHref({ name: "character_new" })} className="st-btn st-btn--main">
             New character
           </A>
         </div>
@@ -157,13 +157,13 @@ function Gallery({ ws }: { ws: string }) {
         />
       ) : null}
       {list.error && !list.data ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
           {list.error}
         </Notice>
       ) : !people ? (
         <Busy>Getting your cast…</Busy>
       ) : people.length === 0 && jobs.items.length ? null : people.length === 0 ? (
-        <EmptyCast title="No characters yet" action={<A href={storiesHref({ name: "character_new" })} className="st-btn st-btn--main">Make your first character</A>}>
+        <EmptyCast title="No characters yet" action={<A data-press="strong" href={storiesHref({ name: "character_new" })} className="st-btn st-btn--main">Make your first character</A>}>
           Make one once. Use it in every video.
         </EmptyCast>
       ) : (
@@ -200,7 +200,7 @@ export const deleteAsks = (d: Pick<VehicleDraft, "status" | "options" | "savedCh
 export function CastCard({ href, i, arriving, children }: { href: string; i: number; arriving: boolean; children: ReactNode }) {
   const lift = arrive(i, arriving);
   return (
-    <A href={href} className={cx("st-glass st-lens st-s-cast__card", lift.className)} style={lift.style}>
+    <A data-press="" href={href} className={cx("st-glass st-lens st-s-cast__card", lift.className)} style={lift.style}>
       {children}
     </A>
   );
@@ -288,14 +288,16 @@ export function NewCharacter({ ws }: { ws: string }) {
       toast.success(`Say hi to ${made.name}!`);
       // After the wait: never while Clip Factory is on screen (it happens once Clips Funded is back, §45.35 D17).
       storiesGoLater(characterHref(made), { replace: true });
+      return true;
     } catch (e) {
       setProblem(say(e));
       setSaving(false);
+      return false;
     }
   }
 
   return (
-    <section className="st-page st-studio st-s-make">
+    <section className="st-page st-studio st-s-make st-s-castpage">
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           <BackToCast />
@@ -310,7 +312,7 @@ export function NewCharacter({ ws }: { ws: string }) {
         saved={blank}
         mode="new"
         saving={saving}
-        onSave={(c) => void save(c)}
+        onSave={save}
         onChange={onEditorChange}
         serverProblem={problem ? <Notice tone="bad">{problem}</Notice> : null}
       />
@@ -500,7 +502,7 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
   const running = job?.status === "designing";
 
   async function save(input: CharacterInput) {
-    if (!c) return;
+    if (!c) return false;
     setSaving(true);
     setProblem(null);
     setStale(false);
@@ -510,9 +512,11 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
       setDraft(null);
       celebrate(document.querySelector(".st-s-editor__preview"), 90);
       toast.success(`${next.name} is saved.`);
+      return true;
     } catch (e) {
       if (isConflict(e) && !/already have/i.test(say(e))) setStale(true);
       else setProblem(say(e));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -575,21 +579,21 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
 
   if (loaded.error && !c)
     return (
-      <section className="st-page st-studio st-s-make">
-        <Notice tone="bad" action={<A href={storiesHref({ name: place })} className="st-btn">{place === "cars" ? "Back to Vehicles" : "Back to Characters"}</A>}>
+      <section className="st-page st-studio st-s-make st-s-castpage">
+        <Notice tone="bad" action={<A data-press="" href={storiesHref({ name: place })} className="st-btn">{place === "cars" ? "Back to Vehicles" : "Back to Characters"}</A>}>
           {loaded.error}
         </Notice>
       </section>
     );
   if (!c)
     return (
-      <section className="st-page st-studio st-s-make">
+      <section className="st-page st-studio st-s-make st-s-castpage">
         <Busy>{place === "cars" ? "Getting the vehicle…" : "Getting the character…"}</Busy>
       </section>
     );
 
   return (
-    <section className="st-page st-studio st-s-make">
+    <section className="st-page st-studio st-s-make st-s-castpage">
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
           <BackToCast place={home} />
@@ -598,7 +602,7 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
             In {count(c.storyCount, "video")}. Changes show in new videos and full remakes only.
           </p>
         </div>
-        <GlassPill icon={<MakeIcon name="delete" size={18} />} onClick={() => setAsking(true)}>
+        <GlassPill data-press="" icon={<MakeIcon name="delete" size={18} />} onClick={() => setAsking(true)}>
           Delete
         </GlassPill>
       </header>
@@ -667,13 +671,13 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
         mode="edit"
         saving={saving}
         otherMaker={otherMaker}
-        onSave={(input) => void save(input)}
+        onSave={save}
         serverProblem={
           stale ? (
             <Notice
               tone="bad"
               action={
-                <button type="button" className="st-btn" onClick={() => void reload()}>
+                <button data-press="" type="button" className="st-btn" onClick={() => void reload()}>
                   Reload
                 </button>
               }
@@ -694,10 +698,10 @@ export function CharacterPage({ ws, characterId, place = "characters", draftId }
           onClose={() => setAsking(false)}
           actions={
             <>
-              <button type="button" className="st-btn" onClick={() => setAsking(false)}>
+              <button data-press="" type="button" className="st-btn" onClick={() => setAsking(false)}>
                 Keep {c.name}
               </button>
-              <button type="button" className="st-btn st-s-danger" aria-disabled={deleting || undefined} onClick={() => !deleting && void remove()}>
+              <button data-press="" type="button" className="st-btn st-s-danger" aria-disabled={deleting || undefined} onClick={() => !deleting && void remove()}>
                 {deleting ? "Deleting…" : "Delete"}
               </button>
             </>
@@ -782,14 +786,14 @@ export function VehiclePictureCard({
       </span>
       {outside.length >= 2 ? (
         <div className="st-vphoto-pick">
-          <button type="button" className="st-btn" aria-expanded={open} onClick={() => toggle()}>
+          <button data-press="" type="button" className="st-btn" aria-expanded={open} onClick={() => toggle()}>
             Change picture
           </button>
           {open ? (
             <ul className="st-vphoto-pick__list" aria-label="Pick the picture">
               {outside.map((r, i) => (
                 <li key={r.assetId}>
-                  <button
+                  <button data-press=""
                     type="button"
                     className="st-vphoto-pick__item"
                     aria-pressed={r.assetId === picture.assetId}

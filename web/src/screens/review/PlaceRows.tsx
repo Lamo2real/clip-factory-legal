@@ -14,6 +14,9 @@ import { campaignTikTokProblem, PRIVACY_LABEL, tooLongForTikTok, type TikTokChoi
 import { TikTokCommercial } from "./TikTokCommercial.tsx";
 import { TikTokPrivacy } from "./TikTokPrivacy.tsx";
 
+/** Use my settings' ticks, one row after another. */
+const ROW_TICK_STEP_MS = 40;
+
 // The platforms' own caption limits.
 const LIMITS = { youtubeTitle: 100, youtubeDescription: 5000, instagram: 2200, facebook: 5000, tiktok: 2200, x: 280 } as const;
 
@@ -130,6 +133,7 @@ export function PlaceRows({
   onOptions,
   tiktok,
   campaign,
+  ticked = 0,
 }: {
   places: readonly Platform[];
   captions: Captions;
@@ -143,6 +147,8 @@ export function PlaceRows({
   tiktok: TikTokRow;
   /** A campaign clip: YouTube's choices are locked, and the lines say what the campaign needs. */
   campaign?: CampaignRows;
+  /** Above 0: Use my settings was just tapped, and each row draws one tick, 40 ms apart (a new number plays again). */
+  ticked?: number;
 }) {
   const id = useId();
   const [open, setOpen] = useState<ReadonlySet<Platform>>(() => new Set());
@@ -268,6 +274,11 @@ export function PlaceRows({
                 ) : null}
                 {over.includes(p) ? <span className="place-row__over">Too long. Make it shorter.</span> : null}
               </span>
+              {ticked ? (
+                <svg key={ticked} className="press-tick place-row__tick" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style={{ "--tick-at": `${shown.indexOf(p) * ROW_TICK_STEP_MS}ms` } as CSSProperties}>
+                  <path pathLength="1" d="M3 8.6 6.4 12 13 4.8" />
+                </svg>
+              ) : null}
               <Icon name="chevronRight" size={18} className="icon place-row__chev act-turn" />
             </summary>
             <div className="place-row__body">

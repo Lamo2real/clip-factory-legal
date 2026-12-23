@@ -41,7 +41,7 @@ export function BankCopyChip({ copy, view }: { copy: BankCopy; view: Pick<BankVi
           {value === null ? (keyPart ? KEY_FIRST : "Loading…") : copy.short ? firstLine(value) : value}
         </code>
       </span>
-      <button type="button" className="copy-chip__btn" onClick={() => void go(value)} aria-disabled={value === null || undefined} aria-label={state === "copied" ? `${name} copied` : `Copy ${name}`} data-act="copy">
+      <button type="button" className="copy-chip__btn" data-press="" onClick={() => void go(value)} aria-disabled={value === null || undefined} aria-label={state === "copied" ? `${name} copied` : `Copy ${name}`} data-act="copy">
         <ActGlyph act={act}>
           <Icon name={state === "copied" ? "check" : "copy"} size={18} />
         </ActGlyph>
@@ -155,7 +155,7 @@ export function BankStepCard({
       data-done={state.done || undefined}
       data-by={state.done ? (state.by ?? "you") : undefined}
     >
-      <button type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+      <button type="button" className="gstep__head" data-press="" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         <span className={`gstep__num${optional && !state.done ? " gp-step__optional" : ""}`} aria-hidden="true">
           <StepTick done={state.done} />
           {state.done ? null : optional ? "Optional" : n}
@@ -331,7 +331,7 @@ export function BankSteps({
         Do these once
       </h2>
       {view.fold ? (
-        <button type="button" className="bank-fold glass" aria-expanded={!folded} onClick={() => setUnfold((u) => !u)} data-bank="fold">
+        <button type="button" className="bank-fold glass" data-press="" aria-expanded={!folded} onClick={() => setUnfold((u) => !u)} data-bank="fold">
           <span className="gstep__num" aria-hidden="true">
             <Icon name="check" size={22} />
           </span>

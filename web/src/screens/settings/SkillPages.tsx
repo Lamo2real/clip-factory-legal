@@ -22,6 +22,7 @@ import { Trail, usePickAction, type Crumb } from "./parts.tsx";
 import { deleteWithUndo, markNewSkill, useHiddenSkills, useUndoableDeletes } from "./skillDeletes.ts";
 import { SKILL_DROP_WORDS, SkillBadges, skillDropCheck, skillFileProblem, skillOrigin, uploadProblem } from "./SkillsSection.tsx";
 import { SkillSectionOffer } from "./SkillSectionOffer.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 
 interface Place {
   tree: Tree;
@@ -684,7 +685,7 @@ function FormView({
       })}
       <div className="skill-form__actions">
         <Button ref={saveButton} type="submit" variant="primary" size="lg" icon="check" act={saveAct} loading={saving} data-sound="off">
-          {saveLabel}
+          <PressLabel state={saving ? "busy" : "idle"}>{saveLabel}</PressLabel>
         </Button>
         <LinkButton href={cancelHref} variant="ghost" size="lg" icon="x">
           Cancel
@@ -723,7 +724,7 @@ function FormView({
 function UseExample({ onUse }: { onUse: () => void }) {
   const act = useAction("paste");
   return (
-    <button
+    <button data-press=""
       type="button"
       className="skill-form__use"
       data-act="paste"
