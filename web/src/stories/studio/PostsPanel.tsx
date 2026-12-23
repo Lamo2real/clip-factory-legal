@@ -50,7 +50,7 @@ export function postDeleteWords(job: Pick<PublishingJob, "platform" | "publishin
 /** One post row's Delete (or Cancel post): the trash and the word. */
 function DeletePostButton({ words, onClick }: { words: PostDeleteWords; onClick: () => void }) {
   return (
-    <button type="button" className="st-btn st-s-small" onClick={onClick}>
+    <button data-press="" type="button" className="st-btn st-s-small" onClick={onClick}>
       <SIcon name="trash" size={18} />
       {words.button}
     </button>
@@ -66,10 +66,10 @@ export function ConfirmDeletePost({ words, onKeep, onDelete }: { words: PostDele
       className="st-vdel-sheet"
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onKeep}>
+          <button data-press="" type="button" className="st-btn" onClick={onKeep}>
             {POST_DELETE_WORDS.keep}
           </button>
-          <button type="button" className="st-btn st-btn--main" onClick={onDelete}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={onDelete}>
             <SIcon name="trash" size={20} />
             {words.button}
           </button>
@@ -195,14 +195,14 @@ export function PostRow({ job, onRetry, busy = false, mac, onDelete }: { job: Pu
       </span>
       <span className="st-s-post__actions">
         {job.url ? (
-          <a className="st-btn st-s-small" href={job.url} target="_blank" rel="noopener noreferrer">
+          <a data-press="" className="st-btn st-s-small" href={job.url} target="_blank" rel="noopener noreferrer">
             Open<span className="st-s-sr"> on {PLATFORM_LABEL[job.platform]}</span>
           </a>
         ) : null}
         {/* An account problem is fixed on Social accounts first: that is the main way out, Try again comes after. */}
         {stuck && accountProblem(job) ? <SocialAccountsLink className="st-btn st-s-small st-btn--main" /> : null}
         {stuck ? (
-          <button type="button" className={`st-btn st-s-small${accountProblem(job) ? "" : " st-btn--main"}`} aria-disabled={busy || undefined} onClick={() => !busy && onRetry(job)}>
+          <button data-press="" type="button" className={`st-btn st-s-small${accountProblem(job) ? "" : " st-btn--main"}`} aria-disabled={busy || undefined} onClick={() => !busy && onRetry(job)}>
             {busy ? "Trying…" : "Try again"}
           </button>
         ) : null}

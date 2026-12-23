@@ -39,6 +39,7 @@ import { Filmstrip } from "../studio/Filmstrip.tsx";
 import { usePaged, useSameScript, useWidth, useWorkspace } from "../studio/hooks.ts";
 import { storiesReduceMotion } from "../prefs.ts";
 import { Busy, celebrate, Chip, Notice, ShowMore, StSheet, Tag, TextField } from "../studio/kit.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { Player } from "../studio/Player.tsx";
 import { macInFlight } from "../studio/macRow.ts";
 import { PostsPanel, type PostMacProps } from "../studio/PostsPanel.tsx";
@@ -181,7 +182,7 @@ function QueueGroup({ ws, group, series }: { ws: string; group: (typeof QUEUE)[n
     return (
       <section aria-label={group.title}>
         <h2 className="st-s-section st-plate">{group.title}</h2>
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
           {list.error}
         </Notice>
       </section>
@@ -205,7 +206,7 @@ function QueueGroup({ ws, group, series }: { ws: string; group: (typeof QUEUE)[n
             return (
               <li key={s.storyId}>
                 {/* The lift goes on the glass card itself (a fading wrapper would cut its see-through glass). */}
-                <A href={storiesHref({ name: "review_story", storyId: s.storyId })} className={`st-s-qcard st-glass${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
+                <A data-press="" href={storiesHref({ name: "review_story", storyId: s.storyId })} className={`st-s-qcard st-glass${lift.className ? ` ${lift.className}` : ""}`} style={lift.style}>
                   {s.coverUrl ? <img className="st-s-qcard__cover" src={s.coverUrl} alt="" width={90} height={160} /> : <span className="st-s-qcard__cover is-blank" aria-hidden="true" />}
                   <span className="st-s-qcard__text">
                     <Tag tone={STATUS_TONE[s.status]} reel>{STATUS_LABEL[s.status]}</Tag>
@@ -257,7 +258,7 @@ function SeriesChip({ ws, story, onMoved }: { ws: string; story: Story; onMoved:
   return (
     <p className="st-series-chip">
       {s ? (
-        <A href={storiesHref({ name: "series_one", seriesId: s.seriesId })} className="st-btn st-s-small">
+        <A data-press="" href={storiesHref({ name: "series_one", seriesId: s.seriesId })} className="st-btn st-s-small">
           Series: {s.name}
         </A>
       ) : null}
@@ -297,6 +298,10 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [asking, setAsking] = useState<"none" | "whole">("none");
   const [busy, setBusy] = useState<string | null>(null);
+  // Decoration on Approve and the two Save buttons: a busy ring, then a tick (or a nudge) (lib/press.tsx).
+  const pressApprove = usePressState();
+  const pressCaptions = usePressState();
+  const pressSounds = usePressState();
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
@@ -445,8 +450,8 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
     });
   }
 
-  async function save(edit: Omit<StoryPatch, "version">, box: "captions" | "sounds") {
-    if (!story) return;
+  async function save(edit: Omit<StoryPatch, "version">, box: "captions" | "sounds"): Promise<boolean> {
+    if (!story) return false;
     setSaving(true);
     setProblem(null);
     setStale(false);
@@ -463,9 +468,11 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
             ? "Saved. Tap Check again."
             : "Saved. Tap Remake to put it in the video.",
       );
+      return true;
     } catch (e) {
       if (isConflict(e) && /changed|reload/i.test(say(e))) setStale(true);
       else setProblem(say(e));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -548,7 +555,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   if (loaded.error && !story)
     return (
       <section className="st-page st-studio">
-        <Notice tone="bad" action={<A href={storiesHref({ name: "review" })} className="st-btn">Back to Review</A>}>
+        <Notice tone="bad" action={<A data-press="" href={storiesHref({ name: "review" })} className="st-btn">Back to Review</A>}>
           {loaded.error}
         </Notice>
       </section>
@@ -604,11 +611,11 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
           <Player story={story} script={script} width={width} />
           {done ? (
             <div className="st-s-downloads" role="group" aria-label="Download">
-              <button type="button" className="st-btn" aria-disabled={busy !== null || undefined} onClick={() => void download()}>
+              <button data-press="" type="button" className="st-btn" aria-disabled={busy !== null || undefined} onClick={() => void download()}>
                 {busy === "download" ? "Getting the file…" : copies.data?.length ? "Download MP4" : "Download"}
               </button>
               {(copies.data ?? []).map((f) => (
-                <button key={f} type="button" className="st-btn" aria-disabled={busy !== null || undefined} onClick={() => void download(f)}>
+                <button data-press="" key={f} type="button" className="st-btn" aria-disabled={busy !== null || undefined} onClick={() => void download(f)}>
                   {busy === `download:${f}` ? "Getting the file…" : `Download ${FORMAT_NAME[f]}`}
                 </button>
               ))}
@@ -619,9 +626,9 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
 
         <div className="st-s-review__side">
           {live ? (
-            <section className="st-s-panel st-glass" aria-label="Being made again">
+            <section className="st-s-panel st-s-bare st-s-steps" aria-label="Being made again">
               <StepTrack job={job} story={story} label={`Making ${story.title}`} />
-              <A href={storiesHref({ name: "production_story", storyId })} className="st-btn">
+              <A data-press="" href={storiesHref({ name: "production_story", storyId })} className="st-btn">
                 Watch it being made
               </A>
             </section>
@@ -632,7 +639,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
               tone="bad"
               action={
                 editable ? (
-                  <button type="button" className="st-btn st-btn--main" onClick={() => (ownFix !== null ? setChanging(ownFix) : fixWords(problems))}>
+                  <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={() => (ownFix !== null ? setChanging(ownFix) : fixWords(problems))}>
                     Fix the words
                   </button>
                 ) : undefined
@@ -653,7 +660,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
             <Notice
               tone="info"
               action={
-                <button
+                <button data-press="strong"
                   type="button"
                   className="st-btn st-btn--main"
                   aria-disabled={busy !== null || undefined}
@@ -671,7 +678,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
               action={
                 <span className="st-s-ai-fix">
                   {!deciding ? remakeMenu : null}
-                  <button
+                  <button data-press="strong"
                     type="button"
                     className="st-btn st-btn--main"
                     aria-disabled={busy !== null || undefined}
@@ -691,7 +698,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
             <Notice
               tone="info"
               action={
-                <button
+                <button data-press="strong"
                   type="button"
                   className="st-btn st-btn--main"
                   aria-disabled={busy !== null || undefined}
@@ -712,7 +719,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
           {deciding ? (
             <section className="st-s-panel st-s-decide st-glass" aria-label="Your decision">
               <div className="st-s-decide__main">
-                <button
+                <button data-press="strong"
                   type="button"
                   className="st-btn st-btn--main st-s-big st-approve"
                   aria-disabled={!!block || busy !== null || undefined}
@@ -721,7 +728,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                     if (block || busy) return;
                     const btn = e.currentTarget;
                     void act("approve", async () => {
-                      const s = await storiesApi().approve(ws, storyId, story.version);
+                      const s = await pressApprove.run(() => storiesApi().approve(ws, storyId, story.version));
                       // The stars burst from Approve, then the decision panel lifts out before the approved page
                       // shows (§79 C6; at once under calm motion).
                       celebrate(btn, 150);
@@ -731,7 +738,9 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                     });
                   }}
                 >
-                  {busy === "approve" ? "Approving…" : "Approve"}
+                  <PressLabel state={pressApprove.state} busy="Approving…" done="Approved">
+                    {busy === "approve" ? "Approving…" : "Approve"}
+                  </PressLabel>
                 </button>
                 {block ? (
                   <p className="st-s-field__hint" id="st-approve-why">
@@ -747,11 +756,11 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
               <div className="st-s-decide__more">
                 {story.ownScript ? (
                   // The owner's own script: they change their own words; no note lets the AI change what happens.
-                  <button type="button" className="st-btn" aria-haspopup="dialog" onClick={() => setChanging(null)}>
+                  <button data-press="" type="button" className="st-btn" aria-haspopup="dialog" onClick={() => setChanging(null)}>
                     Change my script
                   </button>
                 ) : (
-                  <button
+                  <button data-press=""
                     type="button"
                     className="st-btn"
                     aria-expanded={form === "changes"}
@@ -763,10 +772,10 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                     Ask for changes
                   </button>
                 )}
-                <button type="button" className="st-btn" onClick={() => setAsking("whole")}>
+                <button data-press="" type="button" className="st-btn" onClick={() => setAsking("whole")}>
                   Remake the whole video
                 </button>
-                <button type="button" className="st-btn st-s-quiet" aria-expanded={form === "reject"} onClick={() => setForm((f) => (f === "reject" ? "none" : "reject"))}>
+                <button data-press="" type="button" className="st-btn st-s-quiet" aria-expanded={form === "reject"} onClick={() => setForm((f) => (f === "reject" ? "none" : "reject"))}>
                   Reject
                 </button>
               </div>
@@ -832,7 +841,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                     </div>
                   ) : null}
                   <div className="st-s-actionbar">
-                    <button type="submit" className="st-btn st-btn--main" aria-disabled={busy !== null || (!note.trim() && !picked.length) || undefined}>
+                    <button data-press="strong" type="submit" className="st-btn st-btn--main" aria-disabled={busy !== null || (!note.trim() && !picked.length) || undefined}>
                       {busy === "changes" ? "Sending…" : "Send the changes"}
                     </button>
                   </div>
@@ -849,7 +858,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                 >
                   <TextField label="Why? (you can skip this)" multiline rows={2} value={reason} onChange={setReason} max={500} placeholder="For example: the ending was flat" />
                   <div className="st-s-actionbar">
-                    <button type="submit" className="st-btn st-s-danger" aria-disabled={busy !== null || undefined}>
+                    <button data-press="" type="submit" className="st-btn st-s-danger" aria-disabled={busy !== null || undefined}>
                       {busy === "reject" ? "Rejecting…" : "Reject the video"}
                     </button>
                   </div>
@@ -860,7 +869,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
 
           {done ? (
             <section className="st-s-panel st-s-decide st-glass" aria-label="Post it">
-              <button
+              <button data-press="strong"
                 type="button"
                 className="st-btn st-btn--main st-s-big st-postit"
                 onClick={() => {
@@ -944,7 +953,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
       {story.ownScript ? <ScriptPanel ws={ws} own={story.ownScript} script={script} /> : null}
 
       {story.scenes.length ? (
-        <section className="st-s-panel st-glass" aria-labelledby="st-scenes-title">
+        <section className="st-s-panel st-s-bare" aria-labelledby="st-scenes-title">
           <h2 className="st-s-panel__title" id="st-scenes-title">
             Scenes
           </h2>
@@ -955,7 +964,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
             actions={
               editable && story.status !== "failed"
                 ? (sceneId) => (
-                    <button
+                    <button data-press=""
                       type="button"
                       className="st-btn st-s-small"
                       aria-disabled={busy !== null || undefined}
@@ -979,7 +988,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
         <Notice
           tone="bad"
           action={
-            <button
+            <button data-press=""
               type="button"
               className="st-btn"
               onClick={() =>
@@ -999,17 +1008,17 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
 
       {editable && script ? (
         <>
-          <section className="st-s-panel st-glass" aria-labelledby="st-captions-title">
+          <section className="st-s-panel st-s-bare" aria-labelledby="st-captions-title">
             <h2 className="st-s-panel__title" id="st-captions-title">
               Captions
             </h2>
-            <CaptionEditor key={`c:${storyId}:${saves.reloads}:${saves.captions}`} ws={ws} info={info} story={story} script={script} saving={saving} onSave={(e) => void save(e, "captions")} tab={captionTab} onTab={setCaptionTab} />
+            <CaptionEditor key={`c:${storyId}:${saves.reloads}:${saves.captions}`} ws={ws} info={info} story={story} script={script} saving={saving} saveState={pressCaptions.state} onSave={(e) => void pressCaptions.run(() => save(e, "captions"))} tab={captionTab} onTab={setCaptionTab} />
           </section>
-          <section className="st-s-panel st-glass" aria-labelledby="st-sfx-title">
+          <section className="st-s-panel st-s-bare" aria-labelledby="st-sfx-title">
             <h2 className="st-s-panel__title" id="st-sfx-title">
               Sound effects and music
             </h2>
-            <SfxEditor key={`s:${storyId}:${saves.reloads}:${saves.sounds}`} story={story} script={script} saving={saving} onSave={(e) => void save(e, "sounds")} />
+            <SfxEditor key={`s:${storyId}:${saves.reloads}:${saves.sounds}`} story={story} script={script} saving={saving} saveState={pressSounds.state} onSave={(e) => void pressSounds.run(() => save(e, "sounds"))} />
           </section>
         </>
       ) : done ? (
@@ -1054,10 +1063,10 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
           onClose={() => setSureReject(false)}
           actions={
             <>
-              <button type="button" className="st-btn" onClick={() => setSureReject(false)}>
+              <button data-press="" type="button" className="st-btn" onClick={() => setSureReject(false)}>
                 Keep it
               </button>
-              <button
+              <button data-press=""
                 type="button"
                 className="st-btn st-s-danger"
                 aria-disabled={busy !== null || undefined}
@@ -1085,10 +1094,10 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
           onClose={() => setAsking("none")}
           actions={
             <>
-              <button type="button" className="st-btn" onClick={() => setAsking("none")}>
+              <button data-press="" type="button" className="st-btn" onClick={() => setAsking("none")}>
                 Keep this one
               </button>
-              <button
+              <button data-press="strong"
                 type="button"
                 className="st-btn st-btn--main"
                 aria-disabled={busy !== null || undefined}
@@ -1136,10 +1145,10 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
           onClose={() => setConfirm(null)}
           actions={
             <>
-              <button type="button" className="st-btn" onClick={() => setConfirm(null)}>
+              <button data-press="" type="button" className="st-btn" onClick={() => setConfirm(null)}>
                 Not now
               </button>
-              <button
+              <button data-press="strong"
                 type="button"
                 className="st-btn st-btn--main"
                 aria-disabled={retrying !== null || undefined}

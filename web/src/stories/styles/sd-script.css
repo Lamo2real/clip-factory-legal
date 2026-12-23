@@ -367,3 +367,111 @@
   margin: 0;
   padding-left: 1.1em;
 }
+
+/*@light-look*/
+/* ---------- The calm light "Write it myself" (your scenes, your video, your script) ----------
+   A scene is one white card; inside it, fields are soft fills and questions are a pale blue line. */
+.stories-app .st-sc-list {
+  gap: 14px;
+}
+.stories-app .st-sc-scene {
+  padding: 12px clamp(14px, 2vw, 22px) 18px;
+  border-radius: var(--st-r-surface);
+  background: var(--st-panel);
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
+}
+.stories-app .st-sc-scene.is-asking {
+  box-shadow: 0 0 0 2px rgb(var(--st-accent-rgb) / 0.6), 0 8px 24px rgb(40 50 90 / 0.07);
+}
+.stories-app .st-sc-scene__num,
+.stories-app .st-sc-head__title {
+  font-weight: 600;
+}
+.stories-app .st-sc-tool {
+  box-shadow: none;
+  background: #f1f3f8;
+}
+.stories-app .st-sc-tool:hover {
+  background: var(--st-cream-hover);
+}
+.stories-app .st-sc-tool:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-sc-ask {
+  border-radius: var(--st-r-inner);
+  background: var(--st-cream-hover);
+}
+.stories-app .st-sc-ask__q {
+  color: var(--st-text-strong);
+}
+.stories-app .st-sc-tile {
+  border-radius: var(--st-r-control);
+  background: var(--st-panel);
+  box-shadow: 0 6px 18px rgb(40 50 90 / 0.06);
+}
+.stories-app .st-sc-tile:hover {
+  background: #fff;
+}
+.stories-app .st-sc-tile:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-sc-tile.is-asking {
+  box-shadow: 0 0 0 2px rgb(var(--st-accent-rgb) / 0.6);
+}
+.stories-app .st-sc-tile__num {
+  border-radius: 50%;
+  color: #fff;
+  background: var(--st-text-strong);
+}
+.stories-app .st-sc-tile__words {
+  color: var(--st-text-soft);
+}
+.stories-app .st-sc-sofar {
+  padding: 4px 18px;
+  border-radius: var(--st-r-control);
+  background: var(--st-panel);
+  box-shadow: 0 6px 18px rgb(40 50 90 / 0.06);
+}
+.stories-app .st-sc-written {
+  gap: 0;
+  padding: 4px clamp(14px, 2vw, 24px);
+  border-radius: var(--st-r-surface);
+  background: var(--st-panel);
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
+}
+.stories-app .st-sc-written__scene {
+  padding: 16px 0;
+  border-radius: 0;
+  background: none;
+}
+.stories-app .st-sc-written__scene + .st-sc-written__scene {
+  background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
+}
+
+/* Write it myself: the scenes rise into place, one after another (once, when it is picked). */
+.stories-app .st-sc > *,
+.stories-app .st-sc-list > li {
+  animation: st-sc-rise 240ms var(--st-ease-out) backwards;
+}
+.stories-app .st-sc-list > li:nth-child(2) {
+  animation-delay: 60ms;
+}
+.stories-app .st-sc-list > li:nth-child(n + 3) {
+  animation-delay: 120ms;
+}
+@keyframes st-sc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-sc > *,
+  .stories-app .st-sc-list > li {
+    animation: none;
+  }
+}
+.reduce-motion .stories-app .st-sc > *,
+.reduce-motion .stories-app .st-sc-list > li {
+  animation: none;
+}

@@ -234,10 +234,10 @@ export function RedesignCompare({ now, next, onUse, onDrop, celebrate: party = f
       )}
       {kept.length ? <p className="st-s-field__hint">Stays the same: {kept.map((k) => PART_LABEL[k]).join(", ")}.</p> : null}
       <div className="st-s-actionbar">
-        <button type="button" className="st-btn" onClick={onDrop}>
+        <button data-press="" type="button" className="st-btn" onClick={onDrop}>
           Keep {now.name} as now
         </button>
-        <button type="button" className="st-btn st-btn--main" aria-disabled={!changed.length || undefined} onClick={() => changed.length && onUse()}>
+        <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={!changed.length || undefined} onClick={() => changed.length && onUse()}>
           Use this
         </button>
       </div>
@@ -402,7 +402,7 @@ export function DesignPanel({
           </h2>
           <p className="st-s-design__lede">{name ? `Describe a new look for ${name}, or use one of its pictures. You check it before saving.` : "Describe your character or add a picture. You get a first try to change and save."}</p>
         </div>
-        <button type="button" className="st-btn" onClick={() => setOpen(true)}>
+        <button data-press="" type="button" className="st-btn" onClick={() => setOpen(true)}>
           Design with AI
         </button>
       </section>
@@ -429,7 +429,7 @@ export function DesignPanel({
         {picture ? (
           <span className="st-s-design__pic">
             {picture.url ? <img src={picture.url} alt="The picture to design from" width={72} height={72} /> : <span className="st-s-design__noimg" aria-hidden="true" />}
-            <button type="button" className="st-btn st-s-small" onClick={() => setPicture(null)}>
+            <button data-press="" type="button" className="st-btn st-s-small" onClick={() => setPicture(null)}>
               Use no picture
             </button>
           </span>
@@ -457,7 +457,7 @@ export function DesignPanel({
                 if (f) void send(f);
               }}
             />
-            <label htmlFor="st-design-file" className="st-btn">
+            <label data-press="" htmlFor="st-design-file" className="st-btn">
               Add a picture
             </label>
           </span>
@@ -466,7 +466,7 @@ export function DesignPanel({
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       {waitPhotos ? <p className="st-s-field__hint st-s-design__keep">{KEEP_OPEN}</p> : null}
       <div className="st-s-actionbar">
-        <button
+        <button data-press=""
           type="button"
           className="st-btn"
           onClick={() => {
@@ -596,14 +596,14 @@ function GoButton({ starting, waitPhotos, wait, running, onClick, label = "Desig
   if (starting || waitPhotos) {
     const words = waitPhotos && !starting ? "Sending photos" : "Starting your design";
     return (
-      <button type="button" className="st-btn st-btn--main st-s-design__go is-starting" aria-disabled aria-busy aria-label={words}>
+      <button data-press="strong" type="button" className="st-btn st-btn--main st-s-design__go is-starting" aria-disabled aria-busy aria-label={words}>
         <ReloadSpark size={18} className="st-s-design__spark" />
         <ReloadBar value={wait} label={words} className="st-s-design__bar" />
       </button>
     );
   }
   return (
-    <button type="button" className="st-btn st-btn--main st-s-design__go" aria-disabled={running || undefined} onClick={onClick}>
+    <button data-press="strong" type="button" className="st-btn st-btn--main st-s-design__go" aria-disabled={running || undefined} onClick={onClick}>
       {running ? "Designing…" : label}
     </button>
   );
@@ -745,7 +745,7 @@ export function CarDesign({
           </h2>
           <p className="st-s-design__lede">{name ? `Add photos of ${name}. You check it before saving.` : "Add photos of your vehicle."}</p>
         </div>
-        <button type="button" className="st-btn" onClick={() => setOpen(true)}>
+        <button data-press="" type="button" className="st-btn" onClick={() => setOpen(true)}>
           Design with AI
         </button>
       </section>
@@ -798,7 +798,7 @@ export function CarDesign({
       {waitPhotos ? <p className="st-s-field__hint st-s-design__keep">{KEEP_OPEN}</p> : null}
       <div className="st-s-actionbar">
         {characterId ? (
-          <button
+          <button data-press=""
             type="button"
             className="st-btn"
             onClick={() => {

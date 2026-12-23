@@ -20,6 +20,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Dropdown } from "../../components/Dropdown.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { A } from "../../components/ui.tsx";
 import type { TikTokCreator as ClipsTikTokCreator } from "../../api/types.ts";
 import {
@@ -240,6 +241,8 @@ export function PublishSheet({
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [sentIds, setSentIds] = useState<string[] | null>(null);
+  // Decoration on Upload: the busy ring while it checks and sends, a nudge when it could not (lib/press.tsx).
+  const pressUpload = usePressState();
   /** The accounts checked live in this sheet (when), and the one being checked now. */
   const [checked, setChecked] = useState<Partial<Record<Platform, number>>>({});
   const [checking, setChecking] = useState<Platform[]>([]);
@@ -387,7 +390,7 @@ export function PublishSheet({
         if (yes[p]) t.confirmAccount = yes[p];
         return t;
       });
-      const made = await storiesApi().publish(ws, story.storyId, targets);
+      const made = await pressUpload.run(() => storiesApi().publish(ws, story.storyId, targets));
       setSentIds(made.map((j) => j.publishingJobId));
       onSent(made);
     } catch (e) {
@@ -438,11 +441,13 @@ export function PublishSheet({
               {why}
             </p>
           ) : null}
-          <button type="button" className="st-btn" onClick={onClose}>
+          <button data-press="" type="button" className="st-btn" onClick={onClose}>
             Not now
           </button>
-          <button type="button" className="st-btn st-btn--main st-s-big st-s-upload" aria-disabled={!!why || sending || checking.length > 0 || undefined} title={why ?? undefined} onClick={upload}>
-            {sending ? "Checking and sending…" : chosen.length > 1 ? `Upload to ${chosen.length} places` : "Upload"}
+          <button data-press="strong" type="button" className="st-btn st-btn--main st-s-big st-s-upload" aria-disabled={!!why || sending || checking.length > 0 || undefined} title={why ?? undefined} onClick={upload}>
+            <PressLabel state={sending ? "busy" : pressUpload.state} busy="Checking and sending…">
+              {sending ? "Checking and sending…" : chosen.length > 1 ? `Upload to ${chosen.length} places` : "Upload"}
+            </PressLabel>
           </button>
         </>
       }
@@ -462,7 +467,7 @@ export function PublishSheet({
                 const when = checked[a.platform] ? "just now" : a.lastCheckedAt ? ago(a.lastCheckedAt) : null;
                 return (
                   <li key={a.platform} className="st-s-places__item">
-                    <button type="button" className={`st-s-place${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => toggle(a.platform)}>
+                    <button data-press="" type="button" className={`st-s-place${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => toggle(a.platform)}>
                       <span className="st-s-place__mark">
                         <PlatformMark platform={a.platform} size={26} />
                       </span>
@@ -482,7 +487,7 @@ export function PublishSheet({
                         <p className={`st-s-dest__note${checkNote[a.platform] && checkNote[a.platform] !== "Checked just now: this is the account the video goes to." ? " is-bad" : ""}`} role="status">
                           {checkNote[a.platform] ?? (when ? `Last checked ${when}.` : "Not checked yet.")}
                         </p>
-                        <button type="button" className="st-btn st-s-small" aria-disabled={busy || sending || undefined} onClick={() => !busy && !sending && void check(a.platform)}>
+                        <button data-press="" type="button" className="st-btn st-s-small" aria-disabled={busy || sending || undefined} onClick={() => !busy && !sending && void check(a.platform)}>
                           {busy ? "Checking…" : "Check now"}
                         </button>
                       </div>
@@ -507,7 +512,7 @@ export function PublishSheet({
                     <span className="st-s-place__platform">{PLATFORM_LABEL[a.platform]}</span>
                     <span className="st-s-place__name">{accountState(a)}</span>
                   </span>
-                  <A href={socialHref(a.platform)} className="st-btn st-s-small">
+                  <A data-press="" href={socialHref(a.platform)} className="st-btn st-s-small">
                     Connect in Social accounts
                   </A>
                 </li>
@@ -518,7 +523,7 @@ export function PublishSheet({
           {connected.length ? (
             <div className="st-s-presets">
               {/* Upload is the one main button: this one is plain. */}
-              <button type="button" className="st-btn" onClick={useMine}>
+              <button data-press="" type="button" className="st-btn" onClick={useMine}>
                 {mine ? (
                   <>
                     <StIcon name="check" size={18} />
@@ -528,7 +533,7 @@ export function PublishSheet({
                   "Use my settings"
                 )}
               </button>
-              <button type="button" className="st-btn" aria-expanded={more} aria-controls={`${id}-more`} onClick={() => setMore((m) => !m)}>
+              <button data-press="" type="button" className="st-btn" aria-expanded={more} aria-controls={`${id}-more`} onClick={() => setMore((m) => !m)}>
                 {more ? "Fewer details" : "More details"}
               </button>
             </div>
@@ -551,7 +556,7 @@ export function PublishSheet({
                 <Notice
                   tone="info"
                   action={
-                    <A href={MAC_CARD_HREF} className="st-btn">
+                    <A data-press="" href={MAC_CARD_HREF} className="st-btn">
                       {MW.MAC_SET_IT_UP}
                     </A>
                   }
@@ -565,7 +570,7 @@ export function PublishSheet({
             <fieldset className="st-s-group st-s-tiktok">
               <legend className="st-s-group__title">TikTok</legend>
               {creatorProblem ? (
-                <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => setAsked((n) => n + 1)}>Ask TikTok again</button>}>
+                <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => setAsked((n) => n + 1)}>Ask TikTok again</button>}>
                   {creatorProblem}
                 </Notice>
               ) : !creator ? (
@@ -673,10 +678,10 @@ export function PublishSheet({
               onClose={() => setAsk(null)}
               actions={
                 <>
-                  <button type="button" className="st-btn" onClick={() => setAsk(null)}>
+                  <button data-press="" type="button" className="st-btn" onClick={() => setAsk(null)}>
                     Not now
                   </button>
-                  <button type="button" className="st-btn st-btn--main" aria-disabled={sending || undefined} onClick={() => !sending && sayYes()}>
+                  <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={sending || undefined} onClick={() => !sending && sayYes()}>
                     {sending ? "Sending…" : postYes(ask.message)}
                   </button>
                 </>
@@ -729,7 +734,7 @@ function SentSheet({ sent, onClose, onRetry, mac }: { sent: PublishingJob[]; onC
       wide
       className="st-s-posted-sheet"
       actions={
-        <button type="button" className="st-btn st-btn--main" onClick={onClose}>
+        <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={onClose}>
           {done ? "Done" : "Close (it keeps going)"}
         </button>
       }
@@ -737,6 +742,14 @@ function SentSheet({ sent, onClose, onRetry, mac }: { sent: PublishingJob[]; onC
       {/* Posted: the tick draws itself in (strokes, then the star burst's sparkle around the title). */}
       {done ? <DrawTick ring size={36} className="st-s-posted__tick" /> : null}
       {done && stamp ? <Stamp key={stamp} word="POSTED" className="st-s-posted__stamp" onDone={unstamp} /> : null}
+      {/* The places it went to light up one after another (decoration: each row below names its place). */}
+      <div className="st-s-lit" aria-hidden="true">
+        {sent.map((j, i) => (
+          <span key={j.publishingJobId} className="st-s-lit__mark" style={{ animationDelay: `${180 + i * 140}ms` }}>
+            <PlatformMark platform={j.platform} size={24} />
+          </span>
+        ))}
+      </div>
       <p className="st-s-field__hint">
         {done
           ? "Your video is up. The numbers come in over the next 7 days."
