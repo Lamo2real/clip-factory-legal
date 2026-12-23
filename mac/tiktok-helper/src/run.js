@@ -575,8 +575,9 @@ async function doPost(lane, job, { fresh = false, fr, relogged = false, queue = 
       } else {
         lane.remember(job.clipId, { step });
       }
-      await beat.step(step);
+      const retried = await beat.step(step, lane.kind === "clips" && step === "pressing");
       await fr.step(STEP_WORDS[step] || step);
+      return retried;
     };
     const result = await post(opened.page, job, file, onStep, postOpts(lane, job));
     await beat.stop();

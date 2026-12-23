@@ -236,3 +236,38 @@ test("doFind's timer beats the job with finding (not its last doPost step) and t
   ]);
   await beats.stop();
 });
+
+test("lost authorization replies retry only the same claim before a single click", async () => {
+  const calls = [];
+  const ledger = [];
+  const api = { async step(...args) {
+    calls.push(args);
+    if (calls.length === 1) throw new TypeError("fetch failed");
+    if (calls.length === 2) throw new ApiError(503, "temporary");
+  } };
+  const beat = startBeats({ api, state: { device, ledger: {} }, job: { clipId: "c", attempt: 2 },
+    queue: [], log() {}, record: (fields) => ledger.push(fields), every: 10 });
+  try {
+    assert.equal(await beat.step("pressing", true), true);
+    assert.deepEqual(calls, [[ "c", device, "pressing", 2 ], ["c", device, "pressing", 2, true], ["c", device, "pressing", 2, true]]);
+    assert.deepEqual(ledger, [{ sentStep: "pressing" }]);
+  } finally { await beat.stop(); }
+});
+
+test("press authorization retries stop at two, never retry a refusal or another step", async () => {
+  for (const [step, error, expected] of [
+    ["pressing", new TypeError("fetch failed"), 3],
+    ["pressing", new ApiError(409, "refused"), 1],
+    ["pressing", new ApiError(401, "signed out"), 1],
+    ["settings", new TypeError("fetch failed"), 1],
+  ]) {
+    let calls = 0;
+    const api = { async step() { calls++; throw error; } };
+    const beat = startBeats({ api, state: { device, ledger: {} }, job: { clipId: "c", attempt: 2 },
+      queue: [], log() {}, record: () => assert.fail("not acknowledged") });
+    try {
+      await assert.rejects(beat.step(step, true), error);
+      assert.equal(calls, expected);
+    } finally { await beat.stop(); }
+  }
+});

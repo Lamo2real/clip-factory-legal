@@ -3102,3 +3102,31 @@ def test_content_rewards_counts_its_30_minutes_from_the_macs_press(
         iso(pressed + timedelta(minutes=25)),
         iso(pressed + timedelta(minutes=30)),
     )
+
+
+def test_retry_press_rechecks_switches_and_preserves_the_original_press(
+    call: Call, store: db.Store, clock: Clock
+) -> None:
+    _mac_on(call)
+    call("PUT", "/v1/settings", {"autoPost": {"on": True}})
+    clip_id = _mac_clip(store, source="auto")["clipId"]
+    assert _claim(call, clip_id)[0] == 200
+    path = f"/v1/clips/{clip_id}/tiktok/mac/step"
+    retry = {"device": DEVICE, "step": "pressing", "retryPress": True, "attempt": 1}
+    assert call("POST", path, {**retry, "attempt": None})[0] == 400
+    assert call("POST", path, {**retry, "step": "finding"})[0] == 400
+    assert call("POST", path, {**retry, "retryPress": "yes"})[0] == 400
+    assert _step(call, clip_id, "pressing")[0] == 200
+    first = _raw_post(store, clip_id)["macPressedAt"]
+    clock.now = NOW + timedelta(seconds=2)
+    assert call("POST", path, retry)[0] == 200
+    assert _raw_post(store, clip_id)["macPressedAt"] == first
+    assert call("POST", path, {**retry, "attempt": 2})[0] == 409
+    call("PUT", "/v1/settings", {"autoPost": {"on": False}})
+    assert call("POST", path, retry)[0] == 409
+    call("PUT", "/v1/settings", {"autoPost": {"on": True}})
+    _mac_on(call, False)
+    assert call("POST", path, retry)[0] == 409
+    assert _step(call, clip_id, "finding")[0] == 200
+    _mac_on(call)
+    assert call("POST", path, retry)[0] == 409

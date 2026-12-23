@@ -265,18 +265,33 @@ def step(app: App, req: Request) -> Response:
     """``POST /v1/clips/{clipId}/tiktok/mac/step`` ``{device, step, attempt?}`` → ``{job}``. The same step sent again
     is the job's beat (``macBeatAt``)."""
     body = req.json()
-    validate.only_keys(body, {"device", "step", "attempt"})
+    validate.only_keys(body, {"device", "step", "attempt", "retryPress"})
     device = _device(body)
     attempt = _attempt(body)
     name = body.get("step")
+    retry = body.get("retryPress", False)
+    if not isinstance(retry, bool) or (retry and (name != "pressing" or attempt is None)):
+        raise bad_request("retryPress needs pressing and a claim attempt.")
     if name not in tiktok_mac.STEPS:
         raise bad_request("step must be video, opening, uploading, settings, pressing or finding.")
     item = clip_routes._clip_or_404(app, req)
+    if retry:
+        rows = posts.posts_for_clip(app.store, req.user_id, item["clipId"], consistent=True)
+        closed = clip_routes.campaign_closed(app, clip_routes.campaign_clip(app, req.user_id, item, rows))
+        if closed:
+            raise conflict(closed)
     if name in BEFORE_POST:
         _campaign_before_post(app, req, item, device, attempt)
     try:
         row, pressed = tiktok_mac.step(
-            app.store, item, device, name, app.clock(), settings=settings.load(app.store, req.user_id), attempt=attempt
+            app.store,
+            item,
+            device,
+            name,
+            app.clock(),
+            settings=settings.load(app.store, req.user_id),
+            attempt=attempt,
+            retry_press=retry,
         )
     except tiktok_self.Refused as e:
         raise _refused(e) from e

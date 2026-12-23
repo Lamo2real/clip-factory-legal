@@ -823,7 +823,12 @@ export async function post(page, job, file, onStep, opts = {}) {
     return { dryRun: true, link: null, sure: false, posts: before.length, baseline, ...(label ? { label } : {}) };
   }
 
-  await onStep("pressing", { baseline }); // the point of no return: recorded before the click
+  const retried = await onStep("pressing", { baseline });
+  if (retried === true && kind === "clips") {
+    await recheckAccount(page, opts, session);
+    await checkLabel(studioForm(page), job);
+    await checkPrivacy(page, job.privacy);
+  }
   await button.click();
 
   // After the press: TikTok may ask once more while its checks run ("Continue to post?" › "Post now").
