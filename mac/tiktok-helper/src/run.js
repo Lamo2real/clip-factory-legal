@@ -238,8 +238,12 @@ async function finished(lane, job, link, { counted }) {
     await stopped(lane, job, REASONS.linkElsewhere(on || "another account", target || "your TikTok"), true);
     return false;
   }
+  // Keep the Studio link across a lost /done reply. Never reuse it for another claim.
+  if (lane.kind === "clips" && Number.isInteger(job.attempt)) {
+    lane.remember(job.clipId, { pendingDone: { link, counted, attempt: job.attempt, device: lane.state.device } });
+  }
   const answer = await lane.api.done(job.clipId, lane.state.device, link, job.attempt);
-  lane.remember(job.clipId, { step: "done", link });
+  lane.remember(job.clipId, { step: "done", link, pendingDone: null });
   if (counted) {
     lane.state.posted.push({ ...jobIds(lane, job), hook: job.hook, link, at: iso() });
     lane.save();
@@ -575,7 +579,13 @@ async function doPost(lane, job, { fresh = false, fr, relogged = false, queue = 
       } else {
         lane.remember(job.clipId, { step });
       }
-      const retried = await beat.step(step, lane.kind === "clips" && step === "pressing");
+      const gate = lane.kind === "clips" && step === "pressing";
+      const retried = await beat.step(step, gate).catch((error) => {
+        // This callback has not returned, so the button click cannot have happened.
+        // On the next tick a server-side pressedAt still forces find-only recovery.
+        if (gate) lane.remember(job.clipId, { step: "authorization_failed" });
+        throw error;
+      });
       await fr.step(STEP_WORDS[step] || step);
       return retried;
     };
@@ -655,6 +665,14 @@ async function doPost(lane, job, { fresh = false, fr, relogged = false, queue = 
   }
 }
 
+export function pendingConfirmation(lane, job) {
+  const saved = lane.state.ledger[job.clipId]?.pendingDone;
+  if (lane.kind !== "clips" || !saved || !Number.isInteger(job.attempt) || saved.attempt !== job.attempt ||
+      saved.device !== lane.state.device || !saved.link || !postTarget(lane, job) ||
+      bare(linkHandle(saved.link)) !== bare(postTarget(lane, job))) return null;
+  return saved;
+}
+
 async function doFind(lane, job, { relogged = false, fr = frame(), queue = [], beats = null } = {}) {
   const { state } = lane;
   const api = lane.api;
@@ -672,6 +690,12 @@ async function doFind(lane, job, { relogged = false, fr = frame(), queue = [], b
   const beat = beats || startBeats({ api, state, job, queue, log: beatLog, record: () => {}, current: "finding" });
   try {
     if (!relogged && !(await findBeat({ api, state, job, queue, log: beatLog }))) return;
+    const saved = pendingConfirmation(lane, job);
+    if (saved) {
+      await beat.stop();
+      found = await finished(lane, job, saved.link, { counted: saved.counted });
+      return;
+    }
     const opened = await chrome.open(lane);
     browser = opened.browser;
     page = opened.page;

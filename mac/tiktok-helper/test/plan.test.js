@@ -598,3 +598,11 @@ test("pickWork is the same with a login hold: Clip Factory first, one thing per 
   assert.deepEqual(pickWork({ clips: { action: "post" }, lanes }), { lane: "clips", what: "post" });
   assert.deepEqual(pickWork({ clips: { action: "paused" }, lanes }), { lane: "clips", what: "tidy" });
 });
+
+test("a failed gate before click resumes only if the server never recorded pressing", () => {
+  const state = fresh();
+  state.ledger.c1 = { device, step: "authorization_failed", sentStep: "settings" };
+  const decide = (pressedAt) => nextAction({ on: true, queue: [job({ state: "working", pressedAt })], state, settings, device, now });
+  assert.equal(decide().action, "resume");
+  assert.equal(decide(now.toISOString()).action, "find");
+});

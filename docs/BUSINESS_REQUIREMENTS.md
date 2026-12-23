@@ -1366,3 +1366,7 @@ People can sign up by themselves; the price is the owner's emails ([CONTRACTS §
 - AC1. Running setup again asks for a Clip Factory sign-in if the previous one expired or is missing.
 - AC2. A valid sign-in continues without another prompt. A connection failure keeps it safe for the next try.
 - AC3. The helper keeps its TikTok account checks and never opens a new sign-in tab in the background.
+
+## BR-112: Reliable TikTok uploads (2026-12-23)
+
+Recover from temporary network failures without duplicate posts or bypassing posting controls.

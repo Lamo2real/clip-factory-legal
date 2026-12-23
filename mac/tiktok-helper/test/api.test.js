@@ -185,3 +185,12 @@ test("§47.11: a login stop carries code login (only when given), and both lanes
     ]
   );
 });
+
+test("only explicit pre-click recovery requests a fresh authorization", async () => {
+  const { calls, fetchImpl } = fake();
+  const api = client("https://api.example", "tok", fetchImpl);
+  await api.step("c", "m", "pressing", 2);
+  await api.step("c", "m", "pressing", 2, true);
+  assert.deepEqual(calls[0].body, { device: "m", step: "pressing", attempt: 2 });
+  assert.deepEqual(calls[1].body, { ...calls[0].body, retryPress: true });
+});

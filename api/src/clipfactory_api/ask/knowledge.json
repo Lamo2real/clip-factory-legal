@@ -1,5 +1,5 @@
 {
- "version": "6f464dcbb0a5",
+ "version": "f3cdf2aa4eaf",
  "parts": [
   {
    "id": "app-map",
@@ -718,6 +718,12 @@
    "title": "CONTRACTS: 119. Recover a Mac helper sign-in (2026-12-23)",
    "line": "On explicit setup under the run lock, version 1.4.1 checks the saved Clip Factory sign-in with a real refresh",
    "chars": 568
+  },
+  {
+   "id": "contracts-120",
+   "title": "CONTRACTS: 120. TikTok pre-click recovery (2026-12-23)",
+   "line": "The Mac may retry a lost pressing reply twice before clicking (§47). The step accepts optional",
+   "chars": 438
   },
   {
    "id": "adr-01",
@@ -1794,6 +1800,12 @@
    "chars": 335
   },
   {
+   "id": "adr-185",
+   "title": "DECISIONS: ADR-185 Retry authorization before Post",
+   "line": "Retry a transient server or network failure inside the same claim. Never repeat the click.",
+   "chars": 225
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -2482,6 +2494,12 @@
    "title": "BUSINESS_REQUIREMENTS: BR-111: Recover the Mac helper sign-in (2026-12-23)",
    "line": "AC1. Running setup again asks for a Clip Factory sign-in if the previous one expired or is missing.",
    "chars": 371
+  },
+  {
+   "id": "business-br-112-reliable-tiktok-uploads-2026-12-23",
+   "title": "BUSINESS_REQUIREMENTS: BR-112: Reliable TikTok uploads (2026-12-23)",
+   "line": "Recover from temporary network failures without duplicate posts or bypassing posting controls.",
+   "chars": 144
   }
  ],
  "actions": [
