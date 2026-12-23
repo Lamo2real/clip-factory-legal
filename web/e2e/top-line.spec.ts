@@ -39,7 +39,8 @@ async function tops(page: Page) {
           return c.getBoundingClientRect().height > 2 && cs.position !== "absolute" && cs.position !== "fixed" && !c.matches(".sr-only");
         }) as HTMLElement | undefined;
       const el = takesRoom(content) ?? takesRoom(page) ?? first;
-      const plate = el?.matches(".page-head") ? el.querySelector<HTMLElement>(".page-head__text") ?? el : el;
+      // (the light look has no plate behind the title: the first row itself, the page head, starts on the line, with its own air inside, §115)
+      const plate = el;
       return plate ? Math.round(plate.getBoundingClientRect().top * 10) / 10 : null;
     })();
     const probe = document.createElement("div");

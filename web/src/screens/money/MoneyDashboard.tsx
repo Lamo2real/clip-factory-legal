@@ -48,6 +48,7 @@ import { withBack } from "../../lib/backLink.ts";
 import { useCountUp } from "../../lib/countUp.ts";
 import { MoneyChart } from "./MoneyChart.tsx";
 import { forgetClipCache, MoneyClipList, prefetchMoneyClips } from "./MoneyClipList.tsx";
+import "../../styles/money-light.css";
 
 /** Where the controls sit in the dock: phones, and touch screens up to a large tablet. */
 export const DOCK_QUERY = "(max-width: 767px), (pointer: coarse) and (max-width: 1194px)";

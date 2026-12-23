@@ -59,7 +59,8 @@ test("the scan does find an edge when one is drawn (so the checks above can fail
   await page.goto("/settings");
   await settle(page);
   expect(await visibleEdges(page)).toEqual([]);
-  await page.addStyleTag({ content: ".glass { border-color: rgb(239 231 218 / 0.22) !important; } .glass { box-shadow: inset 0 1px 0 #efe7da !important; }" });
+  // Draw ink on the light cards (§115). The old cream is now a permitted pale hairline.
+  await page.addStyleTag({ content: ".glass { border-color: rgb(21 22 27 / 0.22) !important; box-shadow: inset 0 1px 0 #15161b !important; }" });
   const found = await visibleEdges(page);
   expect(found.some((f) => f.includes("border-top"))).toBe(true);
   expect(found.some((f) => f.includes("box-shadow"))).toBe(true);

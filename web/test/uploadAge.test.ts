@@ -1,4 +1,4 @@
-// Library cards: the upload date is orange when new and fades a step a day to off-white over three weeks (§64), by
+// Library cards: the upload date is orange when new and fades a step a day to helper grey over three weeks (§64), by
 // age, not list place, and both ends stay readable (>= 4.5:1) on the grey smoke glass.
 import { describe, expect, it } from "vitest";
 import { AGE_NEW, AGE_OLD, FADE_DAYS, uploadAgeColor, uploadAgeStep } from "../src/lib/uploadAge.ts";
@@ -17,7 +17,7 @@ const contrast = (a: readonly number[], b: readonly number[]) => {
 };
 
 describe("uploadAgeColor", () => {
-  it("is the brightest orange today and off-white at three weeks and after", () => {
+  it("is the deep orange today and grey at three weeks and after", () => {
     expect(rgb(uploadAgeColor(ago(0, 3), now))).toEqual([...AGE_NEW]);
     expect(rgb(uploadAgeColor(ago(FADE_DAYS), now))).toEqual([...AGE_OLD]);
     expect(rgb(uploadAgeColor(ago(90), now))).toEqual([...AGE_OLD]);
@@ -26,7 +26,7 @@ describe("uploadAgeColor", () => {
     const steps = Array.from({ length: FADE_DAYS + 1 }, (_, d) => uploadAgeStep(ago(d, 1), now));
     for (let d = 1; d < steps.length; d++) expect(steps[d]!).toBeGreaterThan(steps[d - 1]!);
     expect(uploadAgeStep(ago(1, 1), now)).toBeCloseTo(1 / FADE_DAYS);
-    // The blue channel climbs toward off-white with age.
+    // The blue channel climbs toward grey with age.
     const blues = [0, 3, 7, 14, 21].map((d) => rgb(uploadAgeColor(ago(d), now))[2]!);
     expect([...blues].sort((a, b) => a - b)).toEqual(blues);
   });
@@ -34,9 +34,9 @@ describe("uploadAgeColor", () => {
     expect(uploadAgeStep(new Date(now + 3_600_000).toISOString(), now)).toBe(0);
     expect(uploadAgeColor("not a date", now)).toBe(`rgb(${AGE_OLD.join(", ")})`);
   });
-  it("keeps every step readable on the grey smoke glass", () => {
-    // The one smoke (ADR-124: grey 44 at 0.80) over a pure white backdrop: the lightest the glass ever gets.
-    const smoke = [86, 86, 86];
+  it("keeps every step readable on a white card", () => {
+    // The light look's card (white at 0.78 over the palest page, #eaecf0, at its darkest): the dimmest surface a date sits on.
+    const smoke = [243, 244, 247];
     for (let d = 0; d <= FADE_DAYS; d++) expect(contrast(rgb(uploadAgeColor(ago(d), now)), smoke)).toBeGreaterThanOrEqual(4.5);
   });
 });

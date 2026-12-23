@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 import { SETTINGS_ROUTES, settle } from "./helpers.ts";
 
 test.describe("phones", () => {
-  // CONTRACTS §103: five tabs (Ask is the sixth cell), icons only (the owner: "remove the text on the navigation bar completely"), each named
-  // for screen readers, More holding Jobs and Settings.
+  // §115 puts Ask in the brand row and gives each tab an icon and a visible name.
   for (const width of [320, 360, 375, 402]) {
     test(`bottom bar shows an icon on every tab, and its name to screen readers, at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
@@ -18,9 +17,10 @@ test.describe("phones", () => {
       const words = [/^Home$/, /^Review/, /^Library$/, /^Money$/, /^More/];
       const b = (await bar.boundingBox())!;
       for (const [i, item] of (await items.all()).entries()) {
-        // No word on the bar: its icon alone, and its name for screen readers.
+        // Check the printed label independently of the accessible name.
         await expect(item).toHaveAccessibleName(words[i]!);
-        expect((await item.innerText()).replace(/\d+/g, "").trim()).toBe("");
+        await expect(item.locator(".tabbar__label")).toBeVisible();
+        await expect(item.locator(".tabbar__label")).toHaveText(words[i]!);
         await expect(item.locator("svg").first()).toBeVisible();
         const box = (await item.boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(48);
@@ -29,19 +29,21 @@ test.describe("phones", () => {
         expect(box.x).toBeGreaterThanOrEqual(b.x);
         expect(box.x + box.width).toBeLessThanOrEqual(b.x + b.width);
       }
-      // One centred bar (redrawn 2026-12-18): edge to edge, the five tabs and Ask's mark in six equal cells, the tabs'
-      // centres evenly spaced, no circles (square corners, no lens round the chosen tab), every target 44 px or more.
-      expect(Math.abs(b.x) + Math.abs(b.x + b.width - width)).toBeLessThanOrEqual(1);
+      expect(b.x).toBeCloseTo(20, 0);
+      expect(b.x + b.width).toBeCloseTo(width - 20, 0);
+      const list = (await bar.locator(".tabbar__list").boundingBox())!;
+      expect(list.width).toBeCloseTo(b.width - 15, 0);
       const centres = (await items.all()).map(async (i) => {
         const r = (await i.boundingBox())!;
         return r.x + r.width / 2;
       });
       const xs = await Promise.all(centres);
-      for (const [i, x] of xs.entries()) expect(Math.abs(x - (width / 6) * (i + 0.5))).toBeLessThanOrEqual(1);
+      for (const [i, x] of xs.entries()) expect(Math.abs(x - list.x - (list.width / 5) * (i + 0.5))).toBeLessThanOrEqual(1);
       const ask = (await page.locator(".help-launcher").boundingBox())!;
-      expect(Math.abs(ask.x + ask.width / 2 - (width / 6) * 5.5)).toBeLessThanOrEqual(1);
+      const row = (await page.locator(".topbar").boundingBox())!;
+      expect(Math.abs(ask.y + ask.height / 2 - (row.y + row.height / 2))).toBeLessThanOrEqual(1);
       expect(ask.height).toBeGreaterThanOrEqual(44);
-      expect(await items.first().evaluate((e) => getComputedStyle(e).borderRadius)).toBe("0px");
+      expect(await items.first().evaluate((e) => getComputedStyle(e).borderRadius)).toBe("999px");
       await bar.getByRole("link", { name: /^Review/ }).click();
       await expect(page).toHaveURL(/\/review$/);
       await expect(bar.getByRole("link", { name: /^Review/ })).toHaveAttribute("aria-current", "page");

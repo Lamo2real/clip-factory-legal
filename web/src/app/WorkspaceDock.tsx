@@ -899,7 +899,8 @@ export function TopBarSwitch() {
       const had = host.hasAttribute("data-ws-squeeze");
       if (had) host.removeAttribute("data-ws-squeeze");
       const s = getComputedStyle(bar);
-      const room = bar.clientWidth - px(s.paddingLeft) - px(s.paddingRight);
+      // Clip Factory reserves space for the absolutely positioned Ask button beside the switch (§115.5).
+      const room = bar.clientWidth - px(s.paddingLeft) - px(s.paddingRight) - px(s.getPropertyValue("--topbar-ask-room"));
       const kids = Array.from(host.children).filter((c): c is HTMLElement => c instanceof HTMLElement && getComputedStyle(c).display !== "none");
       const own = kids.reduce((n, c) => n + c.offsetWidth, 0) + AIR * Math.max(0, kids.length - 1);
       // offsetWidth is rounded: half a pixel more for the brand, to be safe.
