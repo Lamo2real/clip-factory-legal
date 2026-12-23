@@ -684,3 +684,80 @@
     padding-inline-end: calc(var(--s1) + 64px);
   }
 }
+
+/*@light-look*/
+/* Your bank in the light look (CONTRACTS §115): cards on the page, and inside them space and thin dividers, never a
+   grey box; a warning keeps its soft tint. Clip Factory only. */
+.bank-page {
+  --fs-xs: 0.8125rem;
+}
+.bank-key,
+.bank-reached__place,
+.bank-row,
+.bank-picker__new,
+.bank-picker__error,
+.bank-link.is-stopped {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.bank-key,
+.bank-reached__place,
+.bank-row,
+.bank-money .bank-reached__place {
+  padding: 12px 0;
+  border-top: 1px solid var(--lt-line);
+}
+.bank-picker__new,
+.bank-picker__error {
+  padding: 0;
+}
+.bank-link.is-stopped {
+  border: 1px solid var(--lt-line);
+  border-radius: var(--r-card);
+}
+.bank-pick {
+  border: 1px solid var(--lt-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: none;
+}
+.bank-pick:hover:not([disabled]),
+.bank-pick:active:not([disabled]) {
+  background: var(--accent-tint);
+  box-shadow: none;
+}
+.bank-pick:focus-visible {
+  box-shadow: var(--focus);
+}
+.bank-pick__name,
+.bank-fold,
+.bank-asks__fold,
+.bank-link__name,
+.bank-ask__title,
+.bank-reached__name,
+.bank-reached__amounts,
+.bank-reached__total-label,
+.bank-row__money,
+.bank-key__label,
+.bank-picker__label {
+  font-weight: 600;
+}
+.bank-connect.is-ok .gp-result {
+  background: none;
+  color: var(--ok);
+}
+.bank-reached__small,
+.bank-reached__note,
+.bank-link__small,
+.bank-picker__small,
+.bank-row__where,
+.bank-row__how {
+  color: var(--lt-grey);
+}
+.bank-done__mark {
+  background: rgb(var(--lt-ink-rgb) / 0.05);
+}
+.bank-done__mark.is-ok {
+  background: var(--accent-tint);
+}

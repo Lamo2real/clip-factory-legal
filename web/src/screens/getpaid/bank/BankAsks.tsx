@@ -224,7 +224,7 @@ export function BankAsks({ view, crOn }: { view: BankView; crOn: boolean }) {
       {view.asksMore ? <p className="bank-asks__more">and {view.asksMore} more</p> : null}
       {unsure.length ? (
         <div className="bank-asks__unsure">
-          <button type="button" className="bank-asks__fold glass" aria-expanded={openSure} onClick={() => setOpenSure((o) => !o)}>
+          <button type="button" className="bank-asks__fold glass" data-press="" aria-expanded={openSure} onClick={() => setOpenSure((o) => !o)}>
             <Icon name="question" size={20} />
             <span>Not sure yet ({unsure.length})</span>
             <Icon name="chevronDown" size={20} className="icon act-turn" />

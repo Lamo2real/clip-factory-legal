@@ -104,7 +104,7 @@ export function FinderMatchCard({
   );
 
   const head = (
-    <button type="button" className="finder-match__head" aria-expanded={open} aria-controls={open ? `${id}-body` : undefined} onClick={onToggle}>
+    <button type="button" className="finder-match__head" data-press="" aria-expanded={open} aria-controls={open ? `${id}-body` : undefined} onClick={onToggle}>
       <BrandMark name={match.brand || match.name} />
       <span className="finder-match__title">
         <span className="finder-match__name user-text clamp-2">{match.name.slice(0, 300)}</span>
