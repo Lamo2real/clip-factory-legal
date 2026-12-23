@@ -13,6 +13,7 @@ import "../styles/studio.css";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "../../components/Toasts.tsx";
 import { DRAW_TOKENS, staggerStyle, useDrawIn } from "../../lib/drawIn.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { useStoriesLoad } from "../load.ts";
 import { navigate, setLeaveGuard } from "../../lib/router.ts";
 import { storiesApi } from "../api/client.ts";
@@ -23,6 +24,7 @@ import { storiesReduceMotion } from "../prefs.ts";
 import { isStoriesPath, storiesHref } from "../routes.ts";
 import { StIcon, StTech, type StIconName } from "../ui.tsx";
 import { BuildIn, IconTile, PickOne, Tag as ReelTag } from "../glass/reel/index.ts";
+import { sendToProduction } from "../chat/send.ts";
 import { useAppActive } from "../pane.tsx";
 import { merged, ModelMenu, sendPick, TaskLine, useAiInfo, useAiTask, usualFor, type AiInfo } from "../studio/ai.tsx";
 import { makeCalm, useArrival } from "../studio/arrive.ts";
@@ -268,9 +270,9 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
     requestAnimationFrame(() => draftsRef.current?.scrollIntoView?.({ behavior: storiesReduceMotion() ? "auto" : "smooth", block: "nearest" }));
   }
 
-  async function saveDraft(k: number) {
+  async function saveDraft(k: number): Promise<boolean> {
     const d = drafts?.drafts[k];
-    if (!d || d.saved || d.saving || savingDrafts.current.has(d.input)) return;
+    if (!d || d.saved || d.saving || savingDrafts.current.has(d.input)) return false;
     savingDrafts.current.add(d.input);
     setDrafts((s) => (s ? { ...s, drafts: s.drafts.map((x, i) => (i === k ? { ...x, saving: true } : x)) } : s));
     try {
@@ -279,10 +281,12 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
       setDrafts((s) => (s ? { ...s, drafts: s.drafts.map((x, i) => (i === k ? { ...x, saving: false, saved: true } : x)) } : s));
       celebrate(document.querySelector(`[data-draft="${k}"]`), 50);
       toast.success(`Saved “${idea.title}”.`);
+      return true;
     } catch (e) {
       savingDrafts.current.delete(d.input);
       setDrafts((s) => (s ? { ...s, drafts: s.drafts.map((x, i) => (i === k ? { ...x, saving: false } : x)) } : s));
       toast.error(say(e));
+      return false;
     }
   }
 
@@ -318,10 +322,10 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
         </div>
         <div className="st-s-head__actions">
           <SeriesSwitch ws={ws} value={seriesFilter} onChange={(v) => navigate(storiesHref({ name: "ideas", ...(seriesQuery(v) ? { seriesId: seriesQuery(v) } : {}) }))} />
-          <button type="button" className="st-btn" aria-expanded={open === "ask"} onClick={() => setOpen((o) => (o === "ask" ? "none" : "ask"))}>
+          <button type="button" className="st-btn" data-press="" aria-expanded={open === "ask"} onClick={() => setOpen((o) => (o === "ask" ? "none" : "ask"))}>
             Ask for ideas
           </button>
-          <button type="button" className="st-btn st-btn--main" aria-expanded={open === "new"} onClick={() => (open === "new" ? closeNew() : setOpen("new"))}>
+          <button type="button" className="st-btn st-btn--main" data-press="strong" aria-expanded={open === "new"} onClick={() => (open === "new" ? closeNew() : setOpen("new"))}>
             New idea
           </button>
         </div>
@@ -367,7 +371,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
             <h2 className="st-s-drafts__title" id="st-drafts-title">
               {drafts.from}
             </h2>
-            <button type="button" className="st-btn st-s-quiet" onClick={() => setDrafts(null)}>
+            <button type="button" className="st-btn st-s-quiet" data-press="" onClick={() => setDrafts(null)}>
               Done
             </button>
           </div>
@@ -380,18 +384,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
                 {d.needsAdvice ? <Tag tone="coral">Needs checked advice</Tag> : null}
                 <h3 className="st-s-draft__title">{d.input.title}</h3>
                 <p className="st-s-draft__line">{d.input.logline}</p>
-                <button type="button" className={`st-btn${d.saved ? "" : " st-btn--main"}`} aria-disabled={d.saved || d.saving || undefined} onClick={() => void saveDraft(k)}>
-                  {d.saved ? (
-                    <>
-                      <StIcon name="check" size={16} />
-                      Saved
-                    </>
-                  ) : d.saving ? (
-                    "Saving…"
-                  ) : (
-                    "Save"
-                  )}
-                </button>
+                <DraftSave saved={d.saved} saving={d.saving} onSave={() => saveDraft(k)} />
               </li>
             ))}
           </ul>
@@ -412,7 +405,14 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
       />
 
       {ideas.error && !ideas.data ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void ideas.reload()}>Try again</button>}>
+        <Notice
+          tone="bad"
+          action={
+            <button type="button" className="st-btn" data-press="strong" onClick={() => void ideas.reload()}>
+              Try again
+            </button>
+          }
+        >
           {ideas.error}
         </Notice>
       ) : !ideas.data ? (
@@ -464,6 +464,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
               <button
                 type="button"
                 className="st-btn"
+                data-press=""
                 onClick={() => {
                   setQuestion(null);
                   setDraft(EMPTY_DRAFT);
@@ -472,7 +473,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
               >
                 Yes, throw it away
               </button>
-              <button type="button" className="st-btn st-btn--main" onClick={() => setQuestion(null)}>
+              <button type="button" className="st-btn st-btn--main" data-press="strong" onClick={() => setQuestion(null)}>
                 No, keep it
               </button>
             </>
@@ -490,6 +491,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
               <button
                 type="button"
                 className="st-btn"
+                data-press=""
                 onClick={() => {
                   const go = question.proceed;
                   setQuestion(null);
@@ -501,6 +503,7 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
               <button
                 type="button"
                 className="st-btn st-btn--main"
+                data-press="strong"
                 onClick={() => {
                   setQuestion(null);
                   // Back to the typing that is not saved: New idea opens again when it holds it.
@@ -519,6 +522,27 @@ export function IdeasScreen({ ws, page }: StoriesScreenProps) {
   );
 }
 
+/** One draft's Save: a ring while it goes, a tick once it is kept. */
+function DraftSave({ saved, saving, onSave }: { saved: boolean; saving: boolean; onSave: () => Promise<boolean> }) {
+  const press = usePressState();
+  return (
+    <button
+      type="button"
+      className={`st-btn${saved ? "" : " st-btn--main"}`}
+      data-press="strong"
+      aria-disabled={saved || saving || undefined}
+      onClick={() => {
+        if (!saved && !saving) void press.run(onSave);
+      }}
+    >
+      <PressLabel state={saving ? "busy" : press.state} busy="Saving…" done="Saved">
+        {saved ? <StIcon name="check" size={16} /> : null}
+        {saved ? "Saved" : "Save"}
+      </PressLabel>
+    </button>
+  );
+}
+
 function NewIdeaForm({ series, draft, onDraft, onSave, onCancel }: { series: Series | null; draft: NewDraft; onDraft: (d: NewDraft) => void; onSave: (i: IdeaInput) => Promise<void>; onCancel: () => void }) {
   const { title, logline, category } = draft;
   const setTitle = (v: string) => onDraft({ ...draft, title: v });
@@ -528,6 +552,7 @@ function NewIdeaForm({ series, draft, onDraft, onSave, onCancel }: { series: Ser
   const [busy, setBusy] = useState(false);
   // Set at once on the first tap (or Enter): a second one before the answer saves nothing more.
   const busyRef = useRef(false);
+  const press = usePressState();
 
   async function save() {
     if (busyRef.current) return;
@@ -540,7 +565,7 @@ function NewIdeaForm({ series, draft, onDraft, onSave, onCancel }: { series: Ser
     setBusy(true);
     setProblem(null);
     try {
-      await onSave({ title: title.trim(), logline: logline.trim(), category, source: "manual" });
+      await press.run(() => onSave({ title: title.trim(), logline: logline.trim(), category, source: "manual" }));
     } catch (e) {
       setProblem(say(e));
       busyRef.current = false;
@@ -565,11 +590,13 @@ function NewIdeaForm({ series, draft, onDraft, onSave, onCancel }: { series: Ser
       {category === "driving_safety" ? <p className="st-s-field__hint">Driving-safety videos only use checked advice from road authorities.</p> : null}
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       <div className="st-s-actionbar">
-        <button type="button" className="st-btn" onClick={onCancel}>
+        <button type="button" className="st-btn" data-press="" onClick={onCancel}>
           Cancel
         </button>
-        <button type="submit" className="st-btn st-btn--main" aria-disabled={busy || undefined}>
-          {busy ? "Saving…" : "Save idea"}
+        <button type="submit" className="st-btn st-btn--main" data-press="strong" aria-disabled={busy || undefined}>
+          <PressLabel state={busy ? "busy" : press.state} busy="Saving…" done="Saved">
+            Save idea
+          </PressLabel>
         </button>
       </div>
     </form>
@@ -640,13 +667,13 @@ function Lines({ label, item, lines, max, most, least = 0, onChange }: { label: 
         {lines.map((line, i) => (
           <li key={i} className="st-s-lines__row">
             <TextField label={`${item} ${i + 1}`} value={line} max={max} onChange={(v) => onChange(lines.map((x, k) => (k === i ? v : x)))} />
-            <button type="button" className="st-btn st-s-small st-s-quiet" aria-disabled={lines.length <= least || undefined} onClick={() => lines.length > least && onChange(lines.filter((_, k) => k !== i))}>
+            <button type="button" className="st-btn st-s-small st-s-quiet" data-press="" aria-disabled={lines.length <= least || undefined} onClick={() => lines.length > least && onChange(lines.filter((_, k) => k !== i))}>
               Remove<span className="st-s-sr">{` ${item.toLowerCase()} ${i + 1}`}</span>
             </button>
           </li>
         ))}
       </ol>
-      <button type="button" className="st-btn st-s-small" aria-disabled={lines.length >= most || undefined} onClick={() => lines.length < most && onChange([...lines, ""])}>
+      <button type="button" className="st-btn st-s-small" data-press="" aria-disabled={lines.length >= most || undefined} onClick={() => lines.length < most && onChange([...lines, ""])}>
         {lines.length >= most ? `${most} is the most` : `Add ${item.toLowerCase()}`}
       </button>
     </fieldset>
@@ -663,6 +690,7 @@ function EditIdeaForm({ idea, onSave, onCancel, onChanged }: { idea: Idea; onSav
   const [busy, setBusy] = useState(false);
   // Set at once on the first tap (or Enter): a second one before the answer sends nothing more.
   const busyRef = useRef(false);
+  const press = usePressState();
   const setPart = (part: Partial<VideoConcept>) => {
     setProblem(null);
     setConcept((c) => (c ? { ...c, ...part } : c));
@@ -684,7 +712,7 @@ function EditIdeaForm({ idea, onSave, onCancel, onChanged }: { idea: Idea; onSav
     setBusy(true);
     setProblem(null);
     try {
-      await onSave(patch);
+      await press.run(() => onSave(patch));
     } catch (e) {
       setProblem(say(e));
       busyRef.current = false;
@@ -726,11 +754,13 @@ function EditIdeaForm({ idea, onSave, onCancel, onChanged }: { idea: Idea; onSav
       ) : null}
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       <div className="st-s-actionbar">
-        <button type="button" className="st-btn" onClick={onCancel}>
+        <button type="button" className="st-btn" data-press="" onClick={onCancel}>
           Cancel
         </button>
-        <button type="submit" className="st-btn st-btn--main" aria-disabled={busy || undefined}>
-          {busy ? "Saving…" : "Save changes"}
+        <button type="submit" className="st-btn st-btn--main" data-press="strong" aria-disabled={busy || undefined}>
+          <PressLabel state={busy ? "busy" : press.state} busy="Saving…" done="Saved">
+            Save changes
+          </PressLabel>
         </button>
       </div>
     </form>
@@ -797,12 +827,14 @@ function AskForIdeas({
       <KindPick label="What kind?" value={kind} options={[{ value: "any" as const, label: "Any kind", line: "A mix of everything" }, ...KIND_OPTIONS]} onChange={setKind} />
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       <div className="st-s-actionbar">
-        <button type="button" className="st-btn" onClick={onCancel}>
+        <button type="button" className="st-btn" data-press="" onClick={onCancel}>
           Cancel
         </button>
         <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
-        <button type="submit" className="st-btn st-btn--main" aria-disabled={busy || undefined}>
-          {busy ? "Thinking…" : "Get ideas"}
+        <button type="submit" className="st-btn st-btn--main" data-press="strong" aria-disabled={busy || undefined}>
+          <PressLabel state={busy ? "busy" : "idle"} busy="Thinking…">
+            Get ideas
+          </PressLabel>
         </button>
       </div>
       {/* Under the buttons: the line that appears once the ask starts never moves them (a double tap stays on Get ideas). */}
@@ -943,10 +975,10 @@ function IdeaCard({
         <div className="st-s-idea__top">
           <h2 className="st-s-idea__title">{idea.title}</h2>
           <span className="st-s-idea__tools">
-            <GlassPill icon={<MakeIcon name="edit" size={18} drawAt={drawAt} />} aria-label={`Edit ${idea.title}`} data-tip="Edit" aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
+            <GlassPill icon={<MakeIcon name="edit" size={18} drawAt={drawAt} />} aria-label={`Edit ${idea.title}`} data-tip="Edit" data-press="" aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
               Edit
             </GlassPill>
-            <GlassPill icon={<MakeIcon name="delete" size={18} drawAt={drawAt == null ? undefined : drawAt + DRAW_TOKENS["--stagger-draw"]} />} aria-label={`Delete ${idea.title}`} data-tip="Delete" onClick={onDelete}>
+            <GlassPill icon={<MakeIcon name="delete" size={18} drawAt={drawAt == null ? undefined : drawAt + DRAW_TOKENS["--stagger-draw"]} />} aria-label={`Delete ${idea.title}`} data-tip="Delete" data-press="" onClick={onDelete}>
               Delete
             </GlassPill>
             <MoveToSeries
@@ -976,7 +1008,7 @@ function IdeaCard({
         {blocked ? (
           <>
             <p className="st-s-idea__advice is-bad">{NO_GUIDANCE}</p>
-            <button type="button" className="st-btn st-s-small st-s-idea__fix" aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
+            <button type="button" className="st-btn st-s-small st-s-idea__fix" data-press="strong" aria-disabled={busy || undefined} onClick={() => !busy && setEditing(true)}>
               <MakeIcon name="edit" size={18} />
               Edit it
             </button>
@@ -993,10 +1025,12 @@ function IdeaCard({
           <button
             type="button"
             className={cx("st-btn", "st-s-idea__make", blocked && "is-blocked")}
+            data-press="strong"
             aria-disabled={blocked || undefined}
-            onClick={() => {
-              if (blocked) setProblem(BLOCKED_NEXT);
-              else navigate(storiesHref({ name: "production_new", ideaId: idea.ideaId, ...(idea.seriesId ? { seriesId: idea.seriesId } : {}) }));
+            onClick={(e) => {
+              if (blocked) return setProblem(BLOCKED_NEXT);
+              sendToProduction(e.currentTarget);
+              navigate(storiesHref({ name: "production_new", ideaId: idea.ideaId, ...(idea.seriesId ? { seriesId: idea.seriesId } : {}) }));
             }}
           >
             Make the video
@@ -1005,20 +1039,20 @@ function IdeaCard({
           <StTech label="More" className="st-s-idea__more">
             <span className="st-s-idea__moreacts">
               {c ? (
-                <button type="button" className="st-btn" aria-expanded={showConcept} onClick={() => setShowConcept((s) => !s)}>
+                <button type="button" className="st-btn" data-press="" aria-expanded={showConcept} onClick={() => setShowConcept((s) => !s)}>
                   {showConcept ? "Hide the full idea" : "See the full idea"}
                 </button>
               ) : null}
               {!c || showConcept ? (
                 <span className="st-s-aipair">
-                  <button type="button" className="st-btn" aria-disabled={blocked || busy || undefined} onClick={expand}>
+                  <button type="button" className="st-btn" data-press="strong" aria-disabled={blocked || busy || undefined} onClick={expand}>
                     {expanding.phase === "working" ? "Writing…" : c ? "Write it again" : "Make it a full idea"}
                   </button>
                   <ModelMenu info={info} usual={expandUsual} value={expandPick} onChange={setExpandPick} compact />
                 </span>
               ) : null}
               <span className="st-s-aipair">
-                <button type="button" className="st-btn" aria-disabled={blocked || busy || undefined} onClick={more}>
+                <button type="button" className="st-btn" data-press="" aria-disabled={blocked || busy || undefined} onClick={more}>
                   {varying.phase === "working" ? "Thinking…" : "More like this"}
                 </button>
                 <ModelMenu info={info} usual={moreUsual} value={morePick} onChange={setMorePick} compact />

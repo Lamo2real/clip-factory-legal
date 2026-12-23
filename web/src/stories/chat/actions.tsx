@@ -31,9 +31,11 @@ import type { AiSetting, CharacterInput, ChatAction, IdeaCategory, IdeaInput, Mo
 import { cleanPick, LISTED_INFO, ModelMenu, modelOf, sendPick, storyUsual, unusableModel, usableUsual, type AiInfo, type Usual } from "../studio/ai.tsx";
 import { CastPreview } from "../preview/CastPreview.tsx";
 import { isStoriesPath, matchStories } from "../routes.ts";
+import { PressLabel } from "../../lib/press.tsx";
 import { CATEGORIES, productionNewHref, type ProductionPrefill } from "./handoff.ts";
 import { Btn, centerOf, cheer, Icon, sentence, type IconName } from "./kit.tsx";
 import { projectHref } from "./project.ts";
+import { sendToProduction } from "./send.ts";
 
 /** What a tap did: the words, the link to see it, and whether the page goes there at once. */
 export interface ActionResult {
@@ -292,8 +294,13 @@ export function ActionCard({
 
   async function tap(e: MouseEvent<HTMLButtonElement>) {
     if (plan.kind === "broken" || state.kind === "busy") return;
-    if (plan.kind === "go") return navigate(plan.href);
-    const at = centerOf(e.currentTarget);
+    const button = e.currentTarget;
+    if (plan.kind === "go") {
+      // "Make the video": small cards fly from the button to Production while the page opens.
+      if (action.kind === "make_video") sendToProduction(button);
+      return navigate(plan.href);
+    }
+    const at = centerOf(button);
     setState({ kind: "busy" });
     try {
       // The pick, or the usual's stand-in for a model the studio knows cannot be used (§45.36 E12): only once the video's
@@ -301,6 +308,7 @@ export function ActionCard({
       // it could not be read, exactly the pick (the server uses the kept setting itself).
       const result = await plan.run(ws, task ? (own.data ? sendPick(info, storyUsual(info, { ai: own.data }, task), pick) : cleanPick(pick)) : undefined);
       done.set(id, result);
+      if (action.kind === "make_video" || action.kind === "remake_scene") sendToProduction(button);
       setState({ kind: "done", ...result });
       cheer(at);
       // After the wait: never while Clip Factory is on screen (it happens once Clips Funded is back, §45.35 D17).
@@ -337,8 +345,11 @@ export function ActionCard({
         </p>
       ) : (
         <div className="st-chat-action__row">
-          <Btn main={action.kind !== "open"} icon={state.kind === "failed" ? "retry" : ICON[action.kind]} off={plan.kind === "broken" || state.kind === "busy"} onClick={tap}>
-            {state.kind === "busy" ? "Working on it…" : state.kind === "failed" ? "Try again" : typeof action.label === "string" && action.label.trim() ? action.label : (LABEL[action.kind] ?? "Open it")}
+          <Btn main={action.kind !== "open"} off={plan.kind === "broken" || state.kind === "busy"} onClick={tap}>
+            <PressLabel state={state.kind === "busy" ? "busy" : state.kind === "failed" ? "error" : "idle"} busy="Working on it…">
+              <Icon name={state.kind === "failed" ? "retry" : ICON[action.kind]} size={20} />
+              {state.kind === "failed" ? "Try again" : typeof action.label === "string" && action.label.trim() ? action.label : (LABEL[action.kind] ?? "Open it")}
+            </PressLabel>
           </Btn>
           {task && usual ? (
             <ModelMenu

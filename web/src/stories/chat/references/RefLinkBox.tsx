@@ -21,6 +21,7 @@ import type { ReferenceVideo } from "../../api/types.ts";
 import { cx } from "../../glass/index.ts";
 import { storiesReduceMotion } from "../../prefs.ts";
 import { useAppActive } from "../../pane.tsx";
+import { PressLabel } from "../../../lib/press.tsx";
 import { Icon, sentence } from "../kit.tsx";
 
 /** What the box holds: nothing, one video's link (cleaned, with its site), or something else (the line says why). */
@@ -179,12 +180,14 @@ export function RefLinkBox({ link }: { link: RefLink }) {
   const { look } = link;
   const button: ReactNode =
     look.kind === "ok" ? (
-      <button type="button" className="st-chat-btn st-chat-btn--main st-ref-link__btn st-ref-link__add" aria-disabled={link.adding || undefined} onClick={() => void link.add()}>
-        <Icon name="plus" size={20} />
-        {link.adding ? "Adding…" : "Add"}
+      <button type="button" className="st-chat-btn st-chat-btn--main st-ref-link__btn st-ref-link__add" data-press="strong" aria-disabled={link.adding || undefined} onClick={() => void link.add()}>
+        <PressLabel state={link.adding ? "busy" : "idle"} busy="Adding…">
+          <Icon name="plus" size={20} />
+          Add
+        </PressLabel>
       </button>
     ) : look.kind === "empty" && canReadClipboard() ? (
-      <button type="button" className="st-chat-btn st-chat-btn--quiet st-ref-link__btn st-ref-link__paste" onClick={() => void link.paste()}>
+      <button type="button" className="st-chat-btn st-chat-btn--quiet st-ref-link__btn st-ref-link__paste" data-press="" onClick={() => void link.paste()}>
         Paste
       </button>
     ) : null;
