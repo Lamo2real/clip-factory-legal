@@ -205,3 +205,31 @@
 html.reduce-motion #auto-post-on .switch__thumb {
   transition: none;
 }
+
+/*@light-look*/
+/* ---------- Calm: queued clips are rows with thin dividers (owner's recording, 2026-12-21) ---------- */
+html .settings :is(ul, ol):has(> .autopost__row) {
+  gap: 0;
+}
+html .settings .autopost__row {
+  padding-inline: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html .settings .autopost__row + .autopost__row {
+  border-top: 1px solid var(--lt-line);
+}
+html .settings :is(.autopost__cover, .autopost__mark) {
+  background: #eceef3;
+}
+html .settings :is(.autopost__hook, .autopost__name) {
+  font-weight: 600;
+}
+/* A phone: the quiet Throw away starts under the clip's words, not under its cover. */
+@media (max-width: 479px) {
+  html .settings .autopost__row > .btn--ghost:last-child {
+    grid-column: 2;
+    padding-inline-start: 0;
+  }
+}
