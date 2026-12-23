@@ -33,6 +33,48 @@ html .home .hero__title {
   letter-spacing: -0.02em;
   padding: 24px 0 0 var(--loose-x);
 }
+/* A computer: the title sits as far inside the top line as every page's does (--page-lead, light.css). */
+@media (min-width: 768px) {
+  html .home .hero__title {
+    padding-top: var(--page-lead, 24px);
+  }
+}
+/* A narrow computer (about 1024 px): two columns would squeeze Next to check, so the form comes first and the next
+   clip sits under it as a wide card, the frame beside its words. */
+@container home (min-width: 600px) and (max-width: 839.98px) {
+  html .home .hero:not(.hero--bare) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "side"
+      "work"
+      "setup";
+  }
+  html .home .next-clip {
+    grid-template-columns: minmax(104px, 168px) minmax(0, 1fr);
+    grid-template-rows: auto;
+    justify-items: stretch;
+    height: auto;
+  }
+  html .home .next-clip > .cover-stack {
+    align-self: start;
+    width: 100%;
+    height: auto;
+  }
+  /* One cover, standing: the fan needs the tall column. */
+  html .home .next-clip .cover-stack__item:not(.is-front) {
+    display: none;
+  }
+  html .home .next-clip .cover-stack__item.is-front {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    margin: 0;
+    transform: none;
+    animation: none;
+  }
+}
 html .home .hero__lede {
   margin: -12px 0 8px;
   padding-inline-start: var(--loose-x);
@@ -225,7 +267,8 @@ html .home .segmented {
   box-shadow: none;
   border: 0;
 }
-html .home .newjob .btn.btn--primary:not([aria-disabled="true"]) {
+/* Busy is still the black pill: the button says it is working, it does not turn red. */
+html .home .newjob .btn.btn--primary:is(:not([aria-disabled="true"]), .is-loading) {
   background: var(--btn-black);
   color: #fff;
 }

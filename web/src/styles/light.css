@@ -158,7 +158,6 @@
   --fs-h3: 1rem;
   --fs-body: 1rem;
   --fs-small: 0.875rem;
-  --fs-xs: 0.75rem;
   --fs-hero: 1.75rem;
   --fs-display: 1.75rem;
   --fs-title: 1.375rem;
@@ -405,7 +404,7 @@ h3 {
   flex: 1 1 auto;
   min-width: 0;
   gap: 8px;
-  /* Keep the panel's text inset on the left. The row gap already separates the title and action. */
+  /* No end inset: the row gap already separates the title and action (its start follows --loose-x). */
   padding-inline-end: 0;
 }
 .page-head__actions {
@@ -728,11 +727,6 @@ nav.tabbar.glass {
   border-radius: 999px;
   background: #fefefe;
   box-shadow: var(--pill-shadow);
-}
-/* Keep the same readable count on the folded sidebar and the phone icon. */
-.sidebar .badge,
-.tabbar__item .badge {
-  font-size: 13px;
 }
 .tabbar__item .badge {
   top: 3px;
@@ -1120,7 +1114,7 @@ button.kit-row:hover,
   }
   .setup-todo .setup-todo__pill {
     padding-inline: 6px;
-    font-size: 0.78125rem;
+    font-size: 0.8125rem;
   }
   .setup-todo .setup-todo__pill-count {
     padding-inline: 0;
@@ -1620,4 +1614,221 @@ html .job-steps__number {
 .reduce-motion .newjob .dropzone > input[accept^="video"] + .act::after,
 .reduce-motion .job-steps__dot {
   transition: none;
+}
+
+/* ---------- Review of the calm look (CONTRACTS §121) ---------- */
+/* One lead above every page's title: the first row still starts on the top line (§11.1), its words this far inside it.
+   Phones have the top bar there, and the pill strip (768 to 939 px) is its own air. */
+:root {
+  --page-lead: 0px;
+  /* The step or choice that is "now" is the accent, never the dark system's red. */
+  --dot-now: var(--accent);
+}
+@media (min-width: 768px) {
+  :root {
+    --page-lead: 28px;
+  }
+}
+@media (min-width: 768px) and (max-width: 939.98px) {
+  html:has(.setup-todo[data-mode="pill"]) {
+    --page-lead: 0px;
+  }
+}
+@media (min-width: 768px) {
+  .page > .page-head:first-child,
+  .settings-content > .page-head:first-child,
+  .settings-content > .trail:first-child,
+  .dash-head:first-child {
+    padding-top: var(--page-lead);
+  }
+  .page > :is(.back-link, .perf__back):first-child {
+    margin-top: max(0px, var(--page-lead) - 10px);
+  }
+  /* A platform's setup and get-paid pages: 48 px above each part (the page's own gap is 24 px). */
+  .setup-page > :is(.setup-part, .cr-part):not(:first-child),
+  .gp-page .setup-part + .setup-part {
+    margin-top: 24px;
+  }
+}
+/* A page that opens on a card, not a title row, goes under the floating pill where it would reach it. */
+@media (min-width: 940px) {
+  html:has(.setup-todo[data-mode="pill"]) .page:not(.page--narrow) > :is(.empty, .getapp, .cr-card):first-child {
+    margin-top: 60px;
+  }
+}
+@media (min-width: 940px) and (max-width: 1439.98px) {
+  html:has(.setup-todo[data-mode="pill"]) .page--narrow > :is(.empty, .getapp, .cr-card):first-child {
+    margin-top: 60px;
+  }
+}
+
+/* On a computer no band lies across the top of a scrolled page: only the white pill floats, and taps pass beside it. */
+@media (min-width: 768px) {
+  .setup-todo-bar.is-scrolled {
+    pointer-events: none;
+  }
+  .setup-todo-bar.is-scrolled .setup-todo-bar__glass {
+    opacity: 0;
+  }
+}
+
+/* Words that sit straight on the page start on the cards' edge. Over a picture, colours or the desktop they keep their
+   plate, and with it the inset. */
+:root:not(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]) {
+  --loose-x: 0px;
+}
+
+/* One heading style for every page's title. */
+h1.getapp__title,
+.cr-head__name {
+  font-size: var(--fs-h1);
+  font-weight: 450;
+  letter-spacing: -0.02em;
+}
+
+/* The chosen row's icon is the accent (the icon sits in a tile that names its own colour). */
+.sidebar__item.is-active .icon-tile {
+  color: var(--accent);
+}
+/* The settings folders: the white pill and the blue icon say where you are, with no dot. */
+html .settings .folders .is-current::after {
+  content: none;
+}
+
+/* Counts and "working" are the accent. Red is left for failures. */
+.sidebar__count,
+.sidebar .badge,
+.tabbar__item .badge {
+  background: var(--accent);
+  color: #fff;
+}
+.pulse-dot,
+.pulse-dot::after {
+  background: var(--accent);
+}
+
+/* "Best this week": a white pill, blue once on. */
+.perf {
+  --line-best: var(--accent);
+}
+html .star-btn.glass {
+  --glass-tint: linear-gradient(#fff, #fff);
+  --glass-light: none;
+  border: 1px solid var(--lt-field-line);
+}
+html .star-btn.glass.is-on {
+  --glass-tint: linear-gradient(var(--accent), var(--accent));
+  border-color: var(--accent);
+}
+.pstack__card.is-best {
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.35), var(--card-shadow);
+}
+.pstack__crown {
+  box-shadow: 0 6px 14px -6px rgb(var(--accent-rgb) / 0.6);
+}
+
+/* Sounds: neutral tiles, the picked one pale blue, for both kinds. */
+.sound-group.is-tap,
+.sound-group.is-deny {
+  --kind: var(--accent);
+  --kind-on: #fff;
+  --kind-soft: rgb(21 22 27 / 0.06);
+  --kind-text: var(--ink);
+}
+.sound-group.is-tap :is(.apple__tag, .sound-card__num),
+.sound-group.is-deny :is(.apple__tag, .sound-card__num) {
+  --kind-text: var(--ink);
+}
+.try-it__pick.is-tap .try-it__dot {
+  background: var(--accent);
+}
+.try-it__pick.is-deny .try-it__dot {
+  background: var(--lt-grey);
+}
+
+/* "Ask Enable Banking first": the copy rows stay flat rows with their dividers, not square boxes. */
+html .settings .gp-page .gstep__copies .copy-chip:not(.is-copied) {
+  background: none;
+  box-shadow: none;
+}
+
+/* Sign-in's fields are white with the hairline, as every field is. */
+.signin .input,
+.signin .password__input {
+  background: #fff;
+}
+
+/* Nothing in small print goes under 13 px. */
+.counter,
+.similar__hook,
+.similar__views,
+.player__note,
+.perf__novideo,
+.live-dot__label,
+.sidebar__count,
+.sidebar .badge,
+.tabbar__item .badge {
+  font-size: 0.8125rem;
+}
+
+/* Money's stuck band is solid: the rows scroll under it, never through it. */
+.dash-band.glass {
+  --glass-tint: linear-gradient(#fff, #fff);
+  --glass-light: none;
+  background-color: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Phones: a job's small line takes a second row before it cuts anything off. */
+@media (max-width: 767.98px) {
+  html .job-row__meta {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  html .job-row__source {
+    white-space: normal;
+  }
+}
+
+/* Review's Upload: one ring, then one tick. The label draws both, so the button's own spinner and icon keep their room
+   unseen (the width and the words never jump). */
+.upload-btn > .spinner,
+.upload-btn:has(.press-label.is-done) > :is(.act, .icon) {
+  visibility: hidden;
+}
+.upload-going__marks {
+  display: inline-flex;
+  gap: 6px;
+  margin-inline-end: 8px;
+  vertical-align: -3px;
+}
+.upload-going__marks > span {
+  display: inline-flex;
+  color: var(--lt-grey);
+}
+.upload-going.is-lit .upload-going__marks > span {
+  color: var(--accent);
+  transition: color 120ms linear calc(var(--i) * 70ms);
+}
+.reduce-motion .upload-going.is-lit .upload-going__marks > span {
+  transition: none;
+}
+
+/* The menu's rows take the shared press (data-press), so their own dip on press would double it. */
+.sidebar__item[data-press]:active {
+  transform: none;
+}
+
+/* A touch tablet's Money dock still rests 24 px from the window's right end: the page's side room is --air here. */
+@media (min-width: 768px) {
+  .shell .money-dash.dock-with-cards .money-dock {
+    margin-right: calc(max(24px, env(safe-area-inset-right)) - max(var(--air, var(--gutter)), env(safe-area-inset-right)));
+  }
+}
+
+/* "Uploaded just now": the title's box is its words, so its flight from the card starts no wider than they are. */
+.review .kept-now__hook {
+  justify-self: start;
+  max-width: 100%;
 }

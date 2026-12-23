@@ -55,8 +55,8 @@ const skippedBefore = (page: Page, list: readonly Platform[]) =>
 
 /**
  * Every control the list sits on where it can be seen: under the open column or the pill, and, at the top of the page
- * (where the pill's bar is clear), under the strip. Once the page scrolls, the strip is a frosted bar the page slides
- * under, so what passes there is behind glass, not under the pill (barHolds checks that bar).
+ * (where the pill's bar is clear), under the strip. Once the page scrolls, only the pill floats over it (no band,
+ * CONTRACTS §121), and what passes under it can be scrolled clear.
  */
 async function coveredControls(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -205,12 +205,12 @@ test.describe("the floating setup list at 1440 px", () => {
     await page.locator(".setup-todo__pill").click();
     await expect(page.locator(".setup-todo-panel .todo-row")).toHaveCount(5);
     await page.keyboard.press("Escape");
-    // Scrolled, the page slides under the glass bar and the pill stays.
+    // Scrolled, only the pill stays: no band lies across the top of the page (CONTRACTS §121).
     await page.evaluate(() => window.scrollTo(0, 600));
     await still(page);
     const s = await pillState(page);
     expect(s.scrollY).toBeGreaterThan(0);
-    expect(s).toMatchObject({ shown: true, onScreen: true, barScrolled: true, barFrosted: true, pillOnBar: true });
+    expect(s).toMatchObject({ shown: true, onScreen: true, barScrolled: true, barFrosted: false, band: false });
     // Back to Library: the open column again.
     await page.getByRole("button", { name: "Back" }).click();
     await expect(page.locator(".setup-todo--rail")).toBeVisible();
@@ -948,8 +948,7 @@ for (const width of [320, 375, 768, 1024, 1280, 1440, 1920] as const) {
           if ((await page.locator(".setup-todo__pill").count()) > 0) {
             const s = await pillState(page);
             if (!s.shown || !s.onScreen) failures.push(`${path} at scroll ${y}: the pill is not on screen`);
-            if (width >= 768 && s.scrollY > 0 && !(s.barScrolled && s.barFrosted && s.pillOnBar)) failures.push(`${path} at scroll ${y}: the pill is not on its frosted bar`);
-            if (width < 768 && s.band) failures.push(`${path} at scroll ${y}: a glass band across the top of a phone`);
+            if (s.band) failures.push(`${path} at scroll ${y}: a glass band across the top`);
           }
         }
         await page.evaluate(() => window.scrollTo(0, 0));
