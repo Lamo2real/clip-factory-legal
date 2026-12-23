@@ -143,7 +143,7 @@ export function MemorySection({ ws }: { ws: string }) {
           <textarea id="mem-new" className="st-stg-textarea" rows={2} maxLength={MEMORY_MAX} value={text} placeholder="Pip always waves at the end" onChange={(e) => setText(e.target.value)} />
           <div className="st-stg-mem__addfoot">
             <Counter n={text.length} />
-            <Btn main type="submit" off={busy ? "Saving…" : !text.trim() ? "Type something first" : undefined}>
+            <Btn main type="submit" busy={busy} off={busy ? "Saving…" : !text.trim() ? "Type something first" : undefined}>
               <SIcon name="plus" size={20} />
               Remember it
             </Btn>

@@ -154,7 +154,7 @@ function WriteForm({ ws, onSaved, onCancel }: { ws: string; onSaved: (s: Skill) 
         <textarea id="sk-what" className="st-stg-textarea" rows={8} value={instructions} placeholder="Hold the moment before the fall for half a second…" onChange={(e) => setInstructions(e.target.value)} />
       </span>
       <div className="st-stg-actions">
-        <Btn main type="submit" off={busy ? "Saving…" : undefined}>
+        <Btn main type="submit" busy={busy} off={busy ? "Saving…" : undefined}>
           Save the skill
         </Btn>
         <Btn quiet onClick={onCancel}>
@@ -261,7 +261,7 @@ function SkillDetail({ ws, skill, agents, onSaved, onAssign, onDelete }: { ws: s
             <textarea id={`i-${skill.skillId}`} className="st-stg-textarea" rows={10} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
           </span>
           <div className="st-stg-actions">
-            <Btn main type="submit" off={busy ? "Saving…" : undefined}>
+            <Btn main type="submit" busy={busy} off={busy ? "Saving…" : undefined}>
               Save as a new version
             </Btn>
             <Btn quiet onClick={() => setEditing(false)}>
