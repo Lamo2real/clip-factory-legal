@@ -171,6 +171,7 @@ function UploadChip({ platform, on, onToggle }: { platform: Platform; on: boolea
       className={`check-chip upload-chip${on ? " is-on" : ""}${flash ? " is-flash" : ""}`}
       aria-pressed={on}
       data-act="tick"
+      data-press=""
       onClick={() => {
         onToggle();
         if (!on) {

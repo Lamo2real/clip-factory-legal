@@ -59,6 +59,7 @@ import { TikTokLegal } from "./TikTokCommercial.tsx";
 import { TikTokSheet } from "./TikTokSheet.tsx";
 import { ClipFilm } from "./ClipFilm.tsx";
 import { calmNow, DRAW_TOKENS, EASE_MOVE } from "../../lib/drawIn.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 import "../../styles/review.css";
 import { useUnsaved } from "../../features/help/unsaved.ts";
 import { TIKTOK_PUBLIC_HINT, tiktokAudited } from "../../lib/tiktokYourself.ts";
@@ -538,6 +539,7 @@ export function Review({ jobId }: { jobId: string | null }) {
                       order for reading and on screen. */}
                   <span className="kept-now__text">
                     <span className="kept-now__hook clamp-2 user-text">{c.hook}</span>
+                    <KeptMarks posts={keptPosts[c.clipId] ?? []} />
                     {tiktok ? (
                       <span className="kept-now__tiktok">
                         <span className="kept-now__mac small" data-mac="kept">
@@ -673,6 +675,12 @@ const CHECKS_STAGGER_MS = 40;
 /** Use my settings: the place rows' new words lead (four of them, 40 ms apart), then Upload lifts into reach. */
 const SWAP_LEAD_MS = 120;
 
+/** How long Use my settings' row ticks stay on the card (review.css row-tick, plus the last row's turn). */
+const ROW_TICKS_MS = 1800;
+/** Upload's chosen marks, one after another. */
+const CHIP_LIGHT_MS = 360;
+const CHIP_LIGHT_STEP_MS = 70;
+
 /** A card that leaves (Upload, Throw away in calm motion) unmounts once its fade is over (`.review-card.is-leaving`
  *  transitions over --dur-lift). */
 const LEAVE_MS = DRAW_TOKENS["--dur-lift"];
@@ -703,20 +711,24 @@ function listTops(list: HTMLElement | null): Map<string, number> | null {
 /** How far below its new place a card that moved up starts rising: one step (two lift heights), never the whole height
  *  of the card that left (a tall card would make the next one fly up the screen). In px. */
 const RISE_PX = 24;
+const NEXT_FORWARD = " scale(0.98)";
 
 /** Each card that moved up since `from` rises one step into its new place (transform only, interruptible). */
 function riseIntoPlace(list: HTMLElement | null, from: Map<string, number>) {
   if (!list || calmNow()) return;
   const top = list.getBoundingClientRect().top;
+  // The first card to move up comes forward a touch as it does.
+  let forward = NEXT_FORWARD;
   for (const li of Array.from(list.children) as HTMLElement[]) {
     const was = from.get(li.id);
     if (was == null || typeof li.animate !== "function") continue;
     const dy = was - (li.getBoundingClientRect().top - top);
     if (dy < 1) continue;
-    li.animate([{ transform: `translateY(${Math.min(dy, RISE_PX)}px)` }, { transform: "none" }], {
+    li.animate([{ transform: `translateY(${Math.min(dy, RISE_PX)}px)${forward}` }, { transform: "none" }], {
       duration: DRAW_TOKENS["--dur-lift"],
       easing: `cubic-bezier(${EASE_MOVE.join(", ")})`,
     });
+    forward = "";
   }
 }
 
@@ -731,6 +743,21 @@ export const VIDEO_FAILED = "This clip's video could not load. Tap Try again.";
 const VIDEO_FAILED_LINE = "The video could not load.";
 /** After an Upload to TikTok (§94 C2). */
 export const TIKTOK_PROCESSING = "TikTok can take a few minutes to show your clip.";
+
+/** The places an uploaded clip went to, their marks arriving in order (decoration: the toast already named them). */
+function KeptMarks({ posts }: { posts: readonly Post[] }) {
+  const places = recapPlaces([posts]);
+  if (!places.length) return null;
+  return (
+    <span className="kept-now__marks" aria-hidden="true">
+      {places.map((p, i) => (
+        <span key={p} style={{ "--mark-at": `${240 + i * 80}ms` } as CSSProperties}>
+          <PlatformMark platform={p} size={16} />
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /** Why Clip Factory picked this moment, in a few plain words; nothing at all when nothing stood out (§5 pickedFor). */
 export function WhyPicked({ text }: { text: string | undefined }) {
@@ -925,6 +952,7 @@ function ReviewCard({
   const [fixing, setFixing] = useState(false);
   const [save, setSave] = useState<SaveState>("idle");
   const [busy, setBusy] = useState<"confirm" | null>(null);
+  const [wentUp, setWentUp] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // The last Upload did not finish: the button becomes "Try again", which asks the server to finish it.
   const [keepFailed, setKeepFailed] = useState(!!back?.failed);
@@ -1069,8 +1097,17 @@ function ReviewCard({
     // Nothing TikTok offers fits (or the clip is too long for TikTok): the row opens to say why.
     if (!choicesReady(mine) || tooLongForTikTok(clip.durationSec, c.maxDurationSec)) rows.current?.open("tiktok");
   }
+  // Use my settings' answer on the rows: each draws one tick, one after another, then they are gone.
+  const [rowTicks, setRowTicks] = useState(0);
+  useEffect(() => {
+    if (!rowTicks) return;
+    const t = setTimeout(() => setRowTicks(0), ROW_TICKS_MS);
+    return () => clearTimeout(t);
+  }, [rowTicks]);
   /** "Use my settings": every ticked place gets the owner's saved settings; TikTok's go on with this one tap. */
   function useMySettings() {
+    // Already on (no TikTok to wait for): the rows answer the tap at once.
+    if (!changed && (!tiktokOn || applied || macTikTok)) setRowTicks((n) => n + 1);
     mineTapped.current = true;
     setOwn(null);
     setChanged(false);
@@ -1097,6 +1134,7 @@ function ReviewCard({
     if (!settingsOn || !mineTapped.current) return;
     mineTapped.current = false;
     setMineSwap((n) => n + 1);
+    setRowTicks((n) => n + 1);
     const up = confirmRef.current?.querySelector<HTMLElement>('[data-help~="upload"]');
     if (!up || pixelCalm() || typeof up.animate !== "function") return;
     up.animate(
@@ -1329,8 +1367,18 @@ function ReviewCard({
     });
   }
 
+  /** The chosen places' marks light up in order, at the Upload that starts (decoration: nothing waits for it). */
+  function lightChips() {
+    if (pixelCalm()) return;
+    cardRef.current?.querySelectorAll<HTMLElement>(".upload-chip.is-on").forEach((chip, i) => {
+      if (typeof chip.animate !== "function") return;
+      chip.animate([{ scale: "1" }, { scale: "1.07", offset: 0.4 }, { scale: "1" }], { duration: CHIP_LIGHT_MS, delay: i * CHIP_LIGHT_STEP_MS, easing: EASE_SETTLE });
+    });
+  }
+
   async function upload(tiktok?: TikTokPostOptions, mac = false) {
     lastTikTok.current = tiktok;
+    lightChips();
     setBusy("confirm");
     setKeepNote("");
     clearTimeout(timer.current);
@@ -1392,6 +1440,8 @@ function ReviewCard({
       }
       if (out.kind === "uploading") {
         setSheet(false);
+        // The server said yes: the button draws its tick while the card leaves.
+        setWentUp(true);
         // The win (§79 R1): played at the tap after a real wait; right now otherwise (Try again, or no wait at all).
         if (!realWait) celebrate();
         toast.success(uploadedMessage(out.posts));
@@ -1541,6 +1591,8 @@ function ReviewCard({
       setTimeout(() => onThrowAway(clip), LEAVE_MS);
       return;
     }
+    // It tips a little as it goes (rotate alone, beside the dissolve's own transform).
+    card.animate([{ rotate: "0deg" }, { rotate: "-3deg" }], { duration: LEAVE_MS, easing: EASE_SETTLE });
     void pixelDissolve(card, { dir: "left" }).then(() => onThrowAway(clip));
   }
 
@@ -1830,6 +1882,7 @@ function ReviewCard({
 
         <PlaceRows
           places={placesShown}
+          ticked={rowTicks}
           captions={captions}
           onChange={edit}
           handle={rows}
@@ -1932,7 +1985,7 @@ function ReviewCard({
         <div className={`review-card__actions${lead ? " lift-stagger" : ""}`} style={lead ? partStyle(CARD_ENTRY.actions) : undefined} ref={confirmRef} data-help-dodge="">
           {/* Upload may have reached the server: it can't be thrown away now, Try again is the one way on. */}
           {sent ? null : (
-            <Button variant="ghost" icon="trash" act="throw" data-help="throw-away" disabled={busy !== null || leaving} onClick={throwAway}>
+            <Button variant="glass" icon="trash" act="throw" data-help="throw-away" disabled={busy !== null || leaving} onClick={throwAway}>
               Throw away
             </Button>
           )}
@@ -1953,7 +2006,9 @@ function ReviewCard({
             title={ttNoWhose && !ttTooLong ? PICK_WHOSE : undefined}
             onClick={confirm}
           >
-            {keepFailed ? "Try again" : uploadLabel(chosen)}
+            <PressLabel state={wentUp ? "done" : "idle"} done="On its way">
+              {keepFailed ? "Try again" : uploadLabel(chosen)}
+            </PressLabel>
           </Button>
         </div>
         {sheet ? (

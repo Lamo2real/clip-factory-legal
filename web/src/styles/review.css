@@ -549,11 +549,116 @@
   display: none;
 }
 
+/* ---------- Calm motion on Review (the owner's recording, 21 Dec 2026) ----------
+   Use my settings: each place's row draws one tick, 40 ms apart. Upload: the chosen marks light up in order, at the
+   tap (Review.tsx) and again in Uploaded just now once the server said yes. A saved take gets one soft highlight.
+   Once per action, never looping; opacity, transform, scale and the tick's own stroke only. */
+.place-row__summary {
+  position: relative;
+}
+/* Drawn where the chevron is, which steps aside for it: it never lies over the row's words. */
+.place-row__tick {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  pointer-events: none;
+  opacity: 0;
+  animation: row-tick 1500ms var(--press-ease-out) var(--tick-at, 0ms) both;
+}
+.place-row__tick + .place-row__chev {
+  animation: chev-aside 1500ms var(--press-ease-out) backwards;
+}
+@keyframes chev-aside {
+  8%,
+  80% {
+    opacity: 0;
+  }
+}
+.place-row__tick path {
+  animation-delay: var(--tick-at, 0ms);
+}
+@keyframes row-tick {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  14%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: none;
+  }
+}
+.kept-now__marks > span {
+  display: inline-flex;
+  animation: mark-in 360ms var(--press-ease-spring) var(--mark-at, 0ms) backwards;
+}
+@keyframes mark-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.6);
+  }
+}
+.take-edit.is-shut {
+  position: relative;
+}
+.take-edit.is-saved::after {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+  border-radius: 12px;
+  background: var(--accent-tint);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  opacity: 0;
+  animation: take-saved 1200ms var(--press-ease-out) both;
+}
+@keyframes take-saved {
+  20% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .place-row__tick,
+  .take-edit.is-saved::after {
+    display: none;
+  }
+  .place-row__tick + .place-row__chev,
+  .kept-now__marks > span {
+    animation: none;
+  }
+}
+.reduce-motion .place-row__tick,
+.reduce-motion .take-edit.is-saved::after {
+  display: none;
+}
+.reduce-motion .place-row__tick + .place-row__chev,
+.reduce-motion .kept-now__marks > span {
+  animation: none;
+}
+
 /*@light-look*/
 /* ---------- The light look on Review (CONTRACTS §115): the clip card as the owner's recording draws a card ----------
-   A white card, a 28 px plain title, grey helper lines at 16/23.5, the checks and the places as ONE white list with
-   hairline dividers, the main button a black pill. Colours come from the light tokens (light.css); nothing here draws
-   a rim, a lens or a blur. Review's video stage stays dark (§115 conflict 7). */
+   One level of box: the white card. Inside it nothing is boxed again: the checks, the places, the similar clips and
+   the notes are told apart by space and one thin divider. A 28 px plain title, grey helper lines, the main button a
+   black pill. Colours come from the light tokens (light.css); nothing here draws a rim, a lens or a blur. Review's
+   video stage stays dark (§115 conflict 7). */
+/* The marks' inner cut (YouTube's triangle, Facebook's f) is white on the light page. */
+.review {
+  --mark-cut: #fff;
+}
+.review .place-row__tick {
+  color: var(--accent);
+}
 .review-count {
   margin: 0;
   color: var(--lt-grey);
@@ -562,12 +667,12 @@
 }
 .review-card {
   gap: 16px;
-  padding: 16px var(--inset);
+  padding: 20px var(--inset) 24px;
 }
 @container review-card (min-width: 820px) {
   .review-card {
-    padding-block: 24px;
-    column-gap: 32px;
+    padding-block: 32px;
+    column-gap: 40px;
   }
 }
 .review-card__head {
@@ -608,15 +713,18 @@
   font-weight: 500;
   letter-spacing: 0;
 }
+/* Why it was picked: one quiet grey line, not a box. */
 .review-card__why {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgb(21 22 27 / 0.06);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
+  color: var(--lt-grey);
   font-size: var(--fs-small);
-  font-weight: 500;
+  font-weight: 400;
 }
 .review-card__why-label {
+  color: var(--ink);
   font-weight: 500;
 }
 .review-card__source {
@@ -638,14 +746,16 @@
   border-radius: 20px;
   box-shadow: 0 10px 28px rgb(40 50 90 / 0.18);
 }
-/* The checks and the places: one white card of rows with hairline dividers (the recording's radio list). */
+
+/* The checks and the places: rows between thin lines, straight on the card. */
 .checklist,
 .place-rows {
-  border-radius: 20px;
-  background: rgb(255 255 255 / 0.9);
-  border: 1px solid var(--lt-line);
+  border: 0;
+  border-top: 1px solid var(--lt-line);
+  border-bottom: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
-  overflow: clip;
 }
 .place-rows {
   gap: 0;
@@ -661,11 +771,20 @@
 .checklist__summary,
 .place-row__summary {
   min-height: 56px;
-  padding: 12px 16px;
-  font-weight: 600;
+  margin-inline: -8px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.3;
+  transition: background-color var(--t-tap) var(--ease-settle);
+}
+.checklist__summary:hover,
+.place-row__summary:hover {
+  background: rgb(var(--lt-ink-rgb) / 0.035);
 }
 .place-row__title {
-  font-weight: 600;
+  font-weight: 500;
 }
 .place-row__what,
 .place-row__now {
@@ -675,12 +794,9 @@
 .checklist__score {
   font-weight: 500;
 }
-.checklist[open] > summary {
-  border-bottom: 1px solid var(--lt-line);
-}
 .checklist__items {
   gap: 12px;
-  padding: 16px;
+  padding: 4px 0 16px;
 }
 .checklist__items li {
   font-size: var(--fs-body);
@@ -691,17 +807,65 @@
   font-size: var(--fs-small);
 }
 .checklist__fixes {
-  margin: 0 16px 16px;
-  border-radius: 16px;
-  background: rgb(179 38 30 / 0.07);
-}
-.place-row[open] > .place-row__summary {
-  background: rgb(21 22 27 / 0.03);
+  margin: 0;
+  padding: 12px 0 16px;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: transparent;
 }
 .place-row__body {
-  padding: 8px 16px 16px;
-  border-top: 1px solid var(--lt-line);
+  padding: 4px 0 20px;
+  border-top: 0;
 }
+/* Each row's mark stands alone, no tile behind it. */
+.review .place-row__summary > .mark-tile {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  box-shadow: none;
+}
+.review .place-row__summary > .mark-tile > svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* The "How a clip works" drawing in the light look: hairlines, the video stays dark, Upload's plate is black. */
+.review .clip-film {
+  margin: 0 0 12px;
+}
+.review .clip-film__card {
+  fill: #fff;
+  stroke: var(--lt-field-line);
+}
+.review .clip-film__video {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.review .clip-film__play {
+  fill: #fff;
+}
+.review .clip-film__name {
+  stroke: var(--lt-field-line);
+}
+.review .clip-film__post {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.review .clip-film__lead {
+  stroke: var(--lt-grey);
+}
+.review .clip-film__title {
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+/* CR inactive / CR active: a small pick-one, as wide as its two words. */
+.review .cr-switch .segmented {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+}
+
 /* Who it goes to: white pills with a hairline; the chosen one carries the recording's soft blue. */
 .upload-chip {
   background: #fff;
@@ -715,13 +879,14 @@
   background: var(--accent-tint);
 }
 .review .upload-chip__check {
-  background: rgb(21 22 27 / 0.08);
+  background: rgb(var(--lt-ink-rgb) / 0.08);
 }
 .review .upload-chip__check.is-on {
   background: var(--accent);
   color: #fff;
 }
 .review .upload-chip.is-on {
+  border-color: transparent;
   background: var(--accent-tint);
   color: var(--ink);
 }
@@ -729,6 +894,9 @@
   color: var(--lt-grey);
   font-size: var(--fs-small);
   line-height: 1.45;
+}
+.review .upload-to__accounts {
+  font-size: var(--fs-small);
 }
 .upload-going {
   color: var(--lt-grey);
@@ -745,9 +913,6 @@
   background: var(--accent-tint);
   color: var(--accent-chip-ink);
 }
-.review-card__actions {
-  padding-top: 8px;
-}
 .save-state {
   color: var(--lt-grey);
 }
@@ -759,50 +924,120 @@
   color: var(--accent);
   font-weight: 500;
 }
+.review .review-card__body .tt-legal {
+  text-align: center;
+}
+.review .review-card__body .tt-yourself-hint-row {
+  justify-content: flex-start;
+}
 
-/* Notes inside the card: a calm grey box, 14 px, regular weight; a real error stays red. */
+/* The decision: Throw away stays small and quiet, Upload takes the rest of the row. */
+.review-card__actions {
+  padding-top: 8px;
+}
+.review .review-card__actions > .btn {
+  max-width: none;
+}
+.review .review-card__actions > .btn[data-help~="throw-away"] {
+  flex: 0 0 auto;
+}
+.review .review-card__job {
+  justify-self: center;
+  align-self: center;
+  font-size: var(--fs-small);
+}
+
+/* Notes inside the card are a plain line with its icon, never a box; a real error stays red. */
 .review .callout {
-  padding: 12px 16px;
   border-radius: 16px;
   font-size: var(--fs-small);
   font-weight: 400;
   line-height: 1.45;
 }
-.review .callout--info,
-.review .upload-to .callout:not(.callout--bad) {
-  background: rgb(21 22 27 / 0.05);
-  color: var(--ink);
+.review .review-card .callout:not(.callout--bad) {
+  padding: 0;
+  background: transparent;
   box-shadow: none;
+  color: var(--lt-grey);
 }
 .review .callout--bad {
+  padding: 12px 16px;
   background: rgb(179 38 30 / 0.08);
   color: var(--bad);
 }
 
-.place-row__summary,
-.checklist__summary {
-  font-size: var(--fs-body);
-  line-height: 1.3;
+/* Like clips that did well: under one line, the tiles straight on the card. */
+.review .similar {
+  padding-top: 16px;
+  border-top: 1px solid var(--lt-line);
 }
-.place-row__what {
-  font-size: var(--fs-body);
+.review .similar__title {
+  color: var(--lt-grey);
+  font-weight: 500;
 }
-.place-row__now,
-.place-row__over {
-  font-size: var(--fs-small);
-  line-height: 1.35;
+.review .similar__item {
+  padding-left: 7px;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
 }
-.review .upload-to__accounts {
-  font-size: var(--fs-small);
+.review .similar__item:hover {
+  background: rgb(var(--lt-ink-rgb) / 0.04);
 }
 
+/* Campaign blocks sit on the card too: a line under them, no fill. A problem keeps its soft amber. */
+.review .cr-strip,
+.review .cr-fit,
+.review .cr-suggest.glass {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.review .cr-strip,
+.review .cr-suggest.glass {
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--lt-line);
+}
+.review .cr-fit {
+  padding: 0;
+}
+.review .cr-fit.is-doesnt_fit,
+.review .cr-fit.is-fixable,
+.review .cr-fit.is-wait {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--tint-amber);
+}
+.review .cr-fit__checks {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.review .cr-fit__checks + .cr-fit__more {
+  margin-top: 16px;
+}
+.review .cr-fit__fold {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.review .cr-fit__fold > summary {
+  padding-inline: 0;
+}
+.review .cr-fit__fold > .cr-fit__lines {
+  padding-inline: 0;
+}
+
+.review-count,
 html .review .review-count {
   color: var(--lt-grey);
   font-size: var(--fs-body);
   font-weight: 400;
 }
 .review .tag-num {
-  background: rgb(21 22 27 / 0.06);
+  background: rgb(var(--lt-ink-rgb) / 0.06);
   font-size: var(--fs-small);
   font-weight: 500;
 }
@@ -815,6 +1050,30 @@ html .review .review-card__hook {
   font-weight: 450;
   line-height: 1.15;
 }
+
+/* Uploaded just now: one card, its clips as rows between thin lines, each with the places it went to. */
 .kept-now__title {
   font-weight: 500;
+}
+.review .kept-now {
+  padding: 20px var(--inset);
+}
+.review .kept-now__item + .kept-now__item {
+  padding-top: 12px;
+  border-top: 1px solid var(--lt-line);
+}
+.kept-now__marks {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--lt-grey);
+}
+/* All done!: the places' marks stand on the recap card itself, no tile boxed inside it. */
+.review .review-recap__tiles .icon-tile--96 {
+  background: transparent;
+  box-shadow: none;
+}
+.review .review-recap__line {
+  color: var(--lt-grey);
 }
