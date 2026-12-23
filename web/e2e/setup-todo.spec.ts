@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Platform } from "../src/api/types.ts";
 import { GUIDES, SETUP_ORDER } from "../src/setup/index.ts";
-import { animationsDone, CLIPS, expectMixedList, findOverflow, launcherSettled, mixedSetup, openClip, openTodo, settle } from "./helpers.ts";
+import { animationsDone, CLIPS, expectMixedList, findOverflow, launcherSettled, mixedSetup, openClip, openColumn, openTodo, settle } from "./helpers.ts";
 
 // The floating "Set up posting" to-do list (docs/CONTRACTS.md §17.13): on every signed-in page, Set up and Skip
 // (with a confirm) on every row that is not ready; a confirmed skip takes the row off the list and out of its count
 // (rule S, 24 Nov: only Settings keeps a skipped platform, with Un-skip); gone with a celebration when everything is
 // ready or skipped, back when a platform needs the owner again, the same after a reload, Skip and Un-skip in Settings,
-// an open column from 1440 px, below that a pill on a glass bar (always on screen; on a phone in the top bar's row with
+// a pill that opens to a column from 1440 px (folded until the owner opens it), below that a pill on a glass bar (always on screen; on a phone in the top bar's row with
 // no band, §84) and a panel, and never on top of a control.
 
 type MockWindow = Window & {
@@ -155,6 +155,28 @@ async function pillState(page: Page) {
     };
   });
 }
+
+// The open column is what is measured here; on its own it starts folded (helpers.ts, openColumn).
+test.beforeEach(({ page }) => openColumn(page));
+
+test("starts folded to its pill, so it never squeezes the page; opening it is remembered", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // A device that has never opened or folded it (this runs after openColumn, once).
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("cf-fresh-device")) return;
+    localStorage.removeItem("cf-setup-todo-collapsed");
+    sessionStorage.setItem("cf-fresh-device", "1");
+  });
+  await page.goto("/library");
+  await settle(page);
+  await expect(page.locator(".setup-todo")).toHaveAttribute("data-mode", "pill");
+  await expect(page.locator(".setup-todo--rail")).toHaveCount(0);
+  await page.locator(".setup-todo__pill").click();
+  await expect(page.locator(".setup-todo--rail")).toBeVisible();
+  await page.reload();
+  await settle(page);
+  await expect(page.locator(".setup-todo--rail")).toBeVisible();
+});
 
 test.describe("the floating setup list at 1440 px", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
