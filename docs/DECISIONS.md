@@ -4135,3 +4135,10 @@ the dark system through `test/lightSplit.ts`; `test/lightLook.test.ts` holds the
 
 Use the [global inference profile](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html)
 from Stockholm through the existing clip model list. Keep Ask and Clips Funded independent.
+
+## ADR-185 Offer GPT 6.3 Astra for clips
+
+[AWS's card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-3-astra.html): from
+Stockholm only the global profile; no PDF blocks or cache points on Converse; tool use is not promised, so there is a
+plain JSON way round. The image has no PDF library, so words and JPEGs are read with the standard library. The agent
+gets no `aws-marketplace` permission: subscribing is the owner's step.

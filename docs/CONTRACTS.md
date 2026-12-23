@@ -5579,6 +5579,7 @@ for the picker) next to `modelId`. `agentModel` is the default and must be in th
 | `fable-5-2` | Claude Fable 5.2 | Smartest. Best at finding moments. | `global.anthropic.claude-fable-5-2` |
 | `fable-5-1` (default) | Claude Fable 5.1 | Very smart. The usual one. | `global.anthropic.claude-fable-5-1` |
 | `opus-5-6` | Claude Opus 5.6 | For detailed picks and captions. | `global.anthropic.claude-opus-5-6` |
+| `gpt-6-3-astra` | GPT 6.3 Astra | From OpenAI. A different kind of smart. | `global.openai.gpt-6.3-astra` (§120) |
 | `opus-5-5` | Claude Opus 5.5 | Smart and quicker. | `global.anthropic.claude-opus-5-5` |
 | `sonnet-5-5` | Claude Sonnet 5.5 | Good and fast. Costs less. | `global.anthropic.claude-sonnet-5-5` |
 | `haiku-5-5` | Claude Haiku 5.5 | Cheapest, fastest. Simpler picks. | `eu.anthropic.claude-haiku-5-5` (its own `profilePrefix`) |
@@ -5612,7 +5613,7 @@ existed keeps every other choice. The field is additive: nothing is renamed or d
   pick. A model that answered once is not asked again.
 * The Job item gains `model` (the key actually used, written in `resolve`) and `modelWanted` (the pick, only after a
   fallback; removed again when a retry uses the pick).
-* Requests stay valid on all five models: no `thinking` (each runs adaptive thinking when it is left out; a thinking
+* Requests stay valid on every Claude model (Astra: §120): no `thinking` (each runs adaptive thinking when it is left out; a thinking
   budget or `thinking: disabled` is refused), no `temperature`/`top_p`/`top_k`, `maxTokens` only. A refused forced
   `toolChoice` or cache point is switched off per client and the call sent again, as before. The Agent SDK keeps
   `effort: "high"` (every model takes it).
@@ -26223,3 +26224,16 @@ Factory's top bar and in the dock (still white or black at an alpha, §45.38).
 
 Settings offers Claude Opus 5.6 above Opus 5.5 (§23.1). Picking it affects the next job only.
 Existing picks and the Fable 5.1 default stay unchanged.
+
+## 120. GPT 6.3 Astra for clip jobs (2026-12-23)
+
+Settings offers it after Opus 5.6 (§23.1), on Converse. Its `requestShape` in `config/models.json` sets: no cache
+points or forced `toolChoice`; tools refused at any turn become a plain JSON request, and a JSON text answer then
+counts (Claude is held to its tool call); retries send no reasoning block or toolResult `status`; no Agent SDK; every
+call asks for at least 16,000 output tokens. Its first call carries a nested schema and a picture, and any failure of
+it (not only an unavailable model) gives way to the default model (`modelWanted`). The moment search asks for enough
+moments for the owner's clip target and names the video's language. Refused pictures or documents are dropped before
+any words, and the captions step says so. A refused captions request or a full answer gives the template captions. The
+API reads "GPT couldn't check the campaign's rules" as unchecked, like Claude's (§38.13). A PDF goes as its words and JPEG pictures, after
+the owner's images, and the job says when part is unread. A missing Marketplace subscription falls back like any
+unavailable model. A call above 272,000 input tokens is priced on its own `-long` line. Step words say GPT.

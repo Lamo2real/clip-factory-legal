@@ -1364,3 +1364,7 @@ People can sign up by themselves; the price is the owner's emails ([CONTRACTS §
 ## BR-110: Choose Opus 5.6 for clips (2026-12-22)
 
 The owner can choose Claude Opus 5.6 on Amazon Bedrock for moments and captions without losing any existing choice.
+
+## BR-113: Choose GPT 6.3 Astra for clips (2026-12-23)
+
+The owner can pick OpenAI's GPT 6.3 Astra for clip jobs; if it is not turned on, the usual model makes them and says so.

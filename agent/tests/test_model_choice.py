@@ -21,6 +21,7 @@ CLIP_MODELS = {
     "fable-5-2": "global.anthropic.claude-fable-5-2",
     "fable-5-1": "global.anthropic.claude-fable-5-1",
     "opus-5-6": "global.anthropic.claude-opus-5-6",
+    "gpt-6-3-astra": "global.openai.gpt-6.3-astra",
     "opus-5-5": "global.anthropic.claude-opus-5-5",
     "sonnet-5-5": "global.anthropic.claude-sonnet-5-5",
     "haiku-5-5": "eu.anthropic.claude-haiku-5-5",
