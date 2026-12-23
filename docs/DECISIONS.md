@@ -4130,3 +4130,8 @@ the compositor cost of the lens, the SVG filters and the canvas copies was the b
 blur on the bars is what the video shows. The page change is one Web Animation on the page root's children
 (`pageIn.ts`), so it never turns a fixed dock inside a page into a child of the page. The older style tests keep reading
 the dark system through `test/lightSplit.ts`; `test/lightLook.test.ts` holds the light look to its own rules.
+
+## ADR-183 Offer Opus 5.6 for clips
+
+Use the [global inference profile](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html)
+from Stockholm through the existing clip model list. Keep Ask and Clips Funded independent.

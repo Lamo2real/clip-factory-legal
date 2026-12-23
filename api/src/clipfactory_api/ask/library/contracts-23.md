@@ -13,6 +13,7 @@ for the picker) next to `modelId`. `agentModel` is the default and must be in th
 |---|---|---|---|
 | `fable-5-2` | Claude Fable 5.2 | Smartest. Best at finding moments. | `global.anthropic.claude-fable-5-2` |
 | `fable-5-1` (default) | Claude Fable 5.1 | Very smart. The usual one. | `global.anthropic.claude-fable-5-1` |
+| `opus-5-6` | Claude Opus 5.6 | For detailed picks and captions. | `global.anthropic.claude-opus-5-6` |
 | `opus-5-5` | Claude Opus 5.5 | Smart and quicker. | `global.anthropic.claude-opus-5-5` |
 | `sonnet-5-5` | Claude Sonnet 5.5 | Good and fast. Costs less. | `global.anthropic.claude-sonnet-5-5` |
 | `haiku-5-5` | Claude Haiku 5.5 | Cheapest, fastest. Simpler picks. | `eu.anthropic.claude-haiku-5-5` (its own `profilePrefix`) |

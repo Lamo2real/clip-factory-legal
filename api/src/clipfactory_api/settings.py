@@ -97,7 +97,7 @@ OLD_DEFAULT_COLOURS = ("#9caf88", "#f7f5ef", "#e8412c")
 # The retired §21 limit for `earningsRates` (still validated on write; config/earnings.json is gone, §25).
 MAX_USD_PER_1000 = 100
 # Mirrors config/models.json `clipModels` and `agentModel` (a test keeps them equal; the API Lambdas do not ship it).
-CLIP_MODELS: tuple[str, ...] = ("fable-5-2", "fable-5-1", "opus-5-5", "sonnet-5-5", "haiku-5-5")
+CLIP_MODELS: tuple[str, ...] = ("fable-5-2", "fable-5-1", "opus-5-6", "opus-5-5", "sonnet-5-5", "haiku-5-5")
 YOUTUBE_PRIVACY = ("public", "unlisted", "private")
 # §24: "Limit how many a day" offers 1 to 20 (0, stored, is "no limit"); the shortest video is 10 to 240 minutes.
 FOLLOW_DAILY_MAX = 20

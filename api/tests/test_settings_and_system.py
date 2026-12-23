@@ -505,7 +505,7 @@ def test_clip_models_match_config() -> None:
         assert 0 < len(entry["line"]) <= 60
 
 
-@pytest.mark.parametrize("value", ["fable-5-2", "fable-5-1", "opus-5-5", "sonnet-5-5", "haiku-5-5"])
+@pytest.mark.parametrize("value", ["fable-5-2", "fable-5-1", "opus-5-6", "opus-5-5", "sonnet-5-5", "haiku-5-5"])
 def test_put_clip_model_saved(call: Call, value: str) -> None:
     status, body = call("PUT", "/v1/settings", {"clipModel": value})
     assert status == 200
