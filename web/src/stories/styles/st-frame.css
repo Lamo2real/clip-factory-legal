@@ -781,3 +781,259 @@
 .stories-app:has(> .st-railsheet) > .st-rail > :not(.st-rail__foot) {
   visibility: hidden;
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the frame ---------- */
+
+.stories-app {
+  -webkit-font-smoothing: antialiased;
+}
+.stories-app h1,
+.stories-app h2,
+.stories-app h3 {
+  letter-spacing: -0.02em;
+}
+:where(.stories-app) h1,
+:where(.stories-app) h2,
+:where(.stories-app) h3 {
+  font-weight: var(--st-weight-display);
+}
+.stories-app ::selection {
+  background: var(--st-cream-hover);
+}
+.stories-app .st-skip {
+  border-radius: var(--st-r-round);
+  background: #fff;
+}
+
+/* The wordmark in ink: cream words cannot be read on a light page. Its faces and the mark keep their own look. */
+.stories-app .ws-wordmark.ws-wordmark {
+  color: var(--st-text-strong);
+}
+.stories-app .st-brand:hover {
+  text-shadow: none;
+}
+.stories-app .st-brand__mark {
+  filter: none;
+}
+.stories-app .st-brand__name {
+  font-weight: 400;
+}
+.stories-app .st-brand__name em {
+  font-style: italic;
+  color: inherit;
+}
+
+/* Cards do not rise in one by one on a page change: the whole page sharpens (lib/pageIn.ts). Sheets, toasts and
+   celebrations keep theirs. */
+.stories-app .st-main .lift-in,
+.stories-app .st-main .lift-stagger > *,
+.stories-app .st-main .page-lift {
+  animation: none;
+}
+
+/* ---------- Tablets and computers: the floating white column ---------- */
+.stories-app:where([data-st-nav="rail"], [data-st-nav="sidebar"]) .st-frame {
+  padding-left: calc(var(--w8) + var(--v1) + clamp(24px, 10vw - 40px, 112px));
+  padding-right: max(clamp(24px, 4vw, 56px), env(safe-area-inset-right));
+}
+.stories-app:where([data-st-fold]) .st-frame {
+  padding-left: calc(var(--w9) + var(--v1) + clamp(24px, 6vw - 24px, 72px));
+}
+.stories-app:is([data-st-nav="rail"], [data-st-nav="sidebar"]) .st-rail.st-glass,
+.stories-app .st-railsheet .st-rail.st-glass {
+  border-radius: calc(var(--st-r-surface) + 4px);
+  background: rgb(246 247 250 / 0.72);
+  box-shadow: var(--st-depth-1);
+  -webkit-backdrop-filter: var(--st-filter-bar);
+  backdrop-filter: var(--st-filter-bar);
+}
+.stories-app[data-look="window"] .st-rail.st-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.stories-app .st-rail__list {
+  gap: var(--s7);
+}
+.stories-app .st-rail__group {
+  color: var(--st-text-muted);
+}
+/* A row: an outline icon and its word, no box round the icon. The chosen one is a raised white pill, its icon blue. */
+.stories-app .st-rail__item {
+  gap: 12px;
+  padding: 0 var(--s9) 0 14px;
+  border-radius: var(--st-r-round);
+  color: var(--st-text);
+  font-size: var(--st-fs-body);
+  font-weight: 500;
+}
+.stories-app .st-rail__item::before {
+  background: rgb(255 255 255 / 0.65);
+}
+.stories-app .st-rail__item.is-active {
+  font-weight: 500;
+  color: var(--st-text-strong);
+}
+.stories-app .st-rail__item .st-reel-tile {
+  width: 20px;
+  height: 20px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.stories-app .st-rail__item .st-reel-tile > svg {
+  width: 19px;
+  height: 19px;
+}
+.stories-app .st-rail__item.is-active .st-reel-tile {
+  color: var(--st-accent);
+}
+.stories-app .st-rail__dot {
+  display: none;
+}
+.stories-app .glide--st-rail {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .has-glide .st-rail__item.is-active,
+.stories-app .st-rail__list.has-glide .st-rail__item.is-active {
+  background-color: transparent;
+}
+.stories-app .st-rail.is-folded .st-rail__item {
+  gap: 4px;
+  padding: 0;
+  border-radius: var(--st-r-inner);
+  font-size: var(--st-fs-tab);
+}
+.stories-app .st-rail.is-folded .glide--st-rail {
+  border-radius: var(--st-r-inner);
+}
+.stories-app .st-rail__fold {
+  border-radius: var(--st-r-round);
+}
+.stories-app .st-rail__fold:hover {
+  background-color: #fff;
+}
+
+/* Counts: a small blue pill. */
+.stories-app .st-count {
+  background: var(--st-accent);
+  font-weight: 600;
+}
+
+/* ---------- The phone: Clip Factory's floating white pill (§115.6). Six cells (the four tabs, More, Chat), each an
+   outline icon over its word; the chosen one a raised white pill that slides, its icon blue. ---------- */
+.stories-app[data-st-nav="tabbar"] .st-tabbar {
+  left: calc(env(safe-area-inset-left, 0px) + var(--st-nav-bar-side));
+  right: calc(env(safe-area-inset-right, 0px) + var(--st-nav-bar-side));
+  bottom: var(--st-nav-bar-bottom);
+  height: var(--st-nav-bar-h);
+  padding: 4px calc(var(--st-nav-cell) + 4px) 4px 4px;
+  border-radius: var(--st-r-round);
+  box-shadow: var(--st-depth-2);
+}
+.stories-app[data-st-nav="tabbar"] .st-tabbar.st-glass {
+  background-color: rgb(246 247 250 / 0.72);
+}
+.stories-app[data-st-nav="tabbar"] .st-tabbar__item,
+.stories-app[data-st-nav="tabbar"] .st-circle {
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  height: calc(var(--st-nav-bar-h) - 8px);
+  border-radius: var(--st-r-round);
+  color: var(--st-text);
+  font-weight: 500;
+}
+.stories-app .st-tabbar__item > svg,
+.stories-app .st-circle > svg {
+  width: 21px;
+  height: 21px;
+}
+.stories-app .st-tabbar__item.is-active > svg,
+.stories-app .st-tabbar__item.is-open > svg,
+.stories-app .st-circle.is-active > svg {
+  color: var(--st-accent);
+  stroke-width: 2.1;
+}
+.st-tabbar__word {
+  font-size: var(--st-fs-min);
+  line-height: 1;
+  white-space: nowrap;
+}
+.stories-app[data-st-nav="tabbar"] .st-circle {
+  right: calc(env(safe-area-inset-right, 0px) + var(--st-nav-bar-side) + 4px);
+  bottom: calc(var(--st-nav-bar-bottom) + 4px);
+  width: var(--st-nav-cell);
+}
+.stories-app .st-tabbar__item.is-active > .st-tabbar__lens::before,
+.stories-app .st-tabbar__item.is-open > .st-tabbar__lens::before,
+.stories-app .st-circle.is-active::before,
+.stories-app .glide--st-tab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-circle.is-active::before {
+  z-index: -1;
+}
+.stories-app[data-st-nav="tabbar"] .st-circle.is-active {
+  isolation: isolate;
+}
+.stories-app .has-glide .st-tabbar__item.is-active > .st-tabbar__lens::before {
+  display: none;
+}
+.stories-app .glide--st-tab {
+  height: calc(var(--st-nav-bar-h) - 8px);
+  border-radius: var(--st-r-round);
+}
+.stories-app .st-tabbar__item > .st-count {
+  top: 1px;
+  left: calc(50% + 6px);
+}
+@media (max-height: 500px) {
+  .stories-app[data-st-nav="tabbar"] {
+    --st-nav-bar-h: 56px;
+  }
+}
+
+/* More: a white menu, its tiles without boxes of their own. */
+.stories-app .st-more__sheet.st-glass {
+  background-color: rgb(255 255 255 / 0.9);
+}
+.stories-app .st-more__shade,
+.stories-app .st-railsheet__shade {
+  background: var(--st-scrim);
+}
+.stories-app .st-more__sheet {
+  bottom: calc(var(--st-nav-bar-bottom) + var(--st-nav-bar-h) + var(--s4));
+  left: calc(env(safe-area-inset-left, 0px) + var(--st-nav-bar-side));
+  right: calc(env(safe-area-inset-right, 0px) + var(--st-nav-bar-side));
+}
+.stories-app .st-more__item .st-reel-tile {
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-more__item.is-active {
+  background-color: var(--st-cream-hover);
+}
+.stories-app .st-more__item.is-active .st-reel-tile {
+  color: var(--st-accent);
+}
+.stories-app .st-more__label,
+.stories-app .st-more__item.is-active .st-more__label {
+  font-weight: 500;
+}
+
+/* The page's parts breathe. */
+.stories-app .st-main > .st-needs {
+  margin-bottom: var(--s12);
+}

@@ -91,33 +91,10 @@ describe("the light look's shapes", () => {
   });
 });
 
-describe("Clips Funded keeps its dark tokens", () => {
-  it("tokens-stories.css is tokens.css's first :root block, word for word, on Clips Funded's pane", () => {
-    const t = styles("tokens.css");
-    const open = t.indexOf(":root {");
-    let depth = 0;
-    let end = open;
-    for (let i = open; i < t.length; i++) {
-      if (t[i] === "{") depth++;
-      if (t[i] === "}" && --depth === 0) {
-        end = i;
-        break;
-      }
-    }
-    // The values the page writes or reads at run time on <html> are not copied (they inherit, so the pane sees them live).
-    const RUNTIME = ["panel-veil", "plate-veil", "glass-brightness", "backdrop-veil", "light-pay", "titlebar-h", "top-safe", "status-bar-h", "status-shade-h", "top-line"];
-    const body = RUNTIME.reduce((b, n) => b.replace(new RegExp(`^  --${n}:[^\\n]*\\n`, "m"), ""), t.slice(open + ":root {".length, end + 1));
-    const copy = styles("tokens-stories.css");
-    expect(copy).toContain('[data-app-pane="stories"] {');
-    const from = copy.indexOf('[data-app-pane="stories"] {') + '[data-app-pane="stories"] {'.length;
-    let d = 1;
-    let to = from;
-    for (; to < copy.length && d > 0; to++) {
-      if (copy[to] === "{") d++;
-      if (copy[to] === "}") d--;
-    }
-    // (only the first block is the copy; the conditional blocks after it repeat tokens.css's own media and data rules)
-    expect(copy.slice(from, to).trim()).toBe(body.trim());
+describe("Clips Funded takes the same shared tokens", () => {
+  it("its pane re-declares none of them (light ones reach it from light.css), only that native controls are light", () => {
+    const sheet = styles("tokens-stories.css").replace(/\/\*[\s\S]*?\*\//g, "").trim();
+    expect(sheet).toBe('[data-app-pane][data-app-pane="stories"] {\n  color-scheme: light;\n}');
   });
   it("light.css never names Clips Funded's own classes", () => {
     expect(light).not.toMatch(/\.st-|\.stories-app/);

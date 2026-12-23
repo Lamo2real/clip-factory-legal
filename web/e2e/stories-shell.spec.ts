@@ -212,9 +212,9 @@ test.describe("switching", () => {
     await storiesReady(page);
     await page.locator(".st-tabbar").getByRole("button", { name: "More pages" }).click();
     // §101 S13: the tabs are Home, Ideas, Make, Review and More, Chat is the round button beside them, and More holds the rest.
-    // Changed on purpose (§106): icons only on the bar, each read by its name; More's tiles say one line each (Social
-    // accounts shows "Social" and is read by its whole name).
-    await expect(page.locator(".st-tabbar .st-tabbar__item")).toHaveText(["", "", "", /^\d*$/, ""]);
+    // Changed on purpose (§115.6): each tab says its word under the icon (Review with its count), and is read by its
+    // name; More's tiles say one line each (Social accounts shows "Social" and is read by its whole name).
+    await expect(page.locator(".st-tabbar .st-tabbar__item")).toHaveText(["Home", "Ideas", "Make", /^Review\d*$/, "More"]);
     await expect(page.locator(".st-tabbar .st-tabbar__item").first()).toHaveAttribute("aria-label", "Home, Dashboard");
     await expect(page.locator(".st-circle")).toHaveAttribute("aria-label", "Chat");
     await expect(page.locator(".st-more .st-more__item")).toHaveText(["Characters", "Vehicles", "Series", "Library", "References", "Social", "Settings"]);
