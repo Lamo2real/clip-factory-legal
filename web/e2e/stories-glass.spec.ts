@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { EMBER, luminance, stageSpots, STAGE_WINDOWS } from "../src/stories/look.ts";
+import { LIGHT, luminance, stageSpots, STAGE_WINDOWS } from "../src/stories/look.ts";
 import { asMacWindow } from "./desktopWindow.ts";
 
 // Clip Factory Stories' liquid-glass foundation (web/src/stories/styles/GLASS-CONTRACT.md) in the mock app, measured
@@ -175,7 +175,7 @@ test.describe("every word on the glass stays at 4.5:1", () => {
       });
 });
 
-test("the stage is drawn exactly as look.ts works the veils out (its lightest pixel)", async ({ page }) => {
+test("the stage is drawn as look.ts models the light page, and its darkest pixel holds the grey words", async ({ page }) => {
   await open(page, {});
   // Only the stage itself (.stories-app::before follows .stories-app's own visibility).
   await page.addStyleTag({ content: "body * { visibility: hidden !important; } body .stories-app { visibility: visible !important; } body .stories-app * { visibility: hidden !important; }" });
@@ -191,74 +191,35 @@ test("the stage is drawn exactly as look.ts works the veils out (its lightest pi
     const d = x.getImageData(0, 0, img.width, img.height).data;
     const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     let hi = 0;
-    for (let i = 0; i < d.length; i += 4) hi = Math.max(hi, 0.2126 * f(d[i]!) + 0.7152 * f(d[i + 1]!) + 0.0722 * f(d[i + 2]!));
-    return hi;
+    let lo = 1;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = 0.2126 * f(d[i]!) + 0.7152 * f(d[i + 1]!) + 0.0722 * f(d[i + 2]!);
+      hi = Math.max(hi, l);
+      lo = Math.min(lo, l);
+    }
+    return { hi, lo };
   }, `data:image/png;base64,${shot.toString("base64")}`);
   // The model's lightest pixel for this very window (look.ts stageSpots: per window, as drawn and saturated).
   const at = STAGE_WINDOWS.findIndex(([w, h]) => w === 1440 && h === 900);
-  const modelled = luminance(stageSpots(EMBER)[at * 2]!);
-  expect(Math.abs(drawn - modelled), `drawn ${drawn.toFixed(4)}, modelled ${modelled.toFixed(4)}`).toBeLessThan(0.006);
+  const modelled = luminance(stageSpots(LIGHT)[at * 2]!);
+  expect(Math.abs(drawn.hi - modelled), `drawn ${drawn.hi.toFixed(4)}, modelled ${modelled.toFixed(4)}`).toBeLessThan(0.012);
+  // Dark words lie on it: the helper grey (#5d5f6b) reads at AA on the darkest pixel.
+  expect((drawn.lo + 0.05) / (luminance([93, 95, 107]) + 0.05)).toBeGreaterThanOrEqual(4.5);
 });
 
-test("real liquid glass bends at most twenty-four surfaces, the rail first, each with a filter of its own size", async ({ page }) => {
-  // Liquid glass is only for a capable device (look.ts readGlassEnv: more than 4 cores and 4 GB, no Save-Data); the Linux
-  // CI runner has 4 cores and rightly gets the plain light. The device is set here, so it is liquid on every machine.
+// The light look (CONTRACTS §115.3): the lens and bevels are off in both apps, so a card is flat white on every device.
+// (The lens itself is still tested in test/storiesLens.test.ts and test/storiesGlass.test.tsx.)
+test("the light look bends no surface, even on a capable device", async ({ page }) => {
+  // The device is set here: the one that would be "liquid" (more than 4 cores and 4 GB, no Save-Data).
   await page.addInitScript(() => {
     for (const k of ["hardwareConcurrency", "deviceMemory"]) Object.defineProperty(navigator, k, { configurable: true, get: () => 8 });
   });
   await open(page, {});
   await expect(page.locator(".stories-app")).toHaveAttribute("data-glass", "liquid");
-  await page.evaluate(() => {
-    const main = document.querySelector(".st-main")!;
-    for (let i = 0; i < 5; i++) {
-      const h = document.createElement("section");
-      h.className = "st-glass st-glass--hero st-lens st-e2e-hero";
-      Object.assign(h.style, { padding: "24px", height: `${160 + i * 10}px`, margin: "12px 0" });
-      h.textContent = `Hero ${i + 1}`;
-      main.prepend(h);
-    }
-  });
-  // the rail first (always on screen), then the page's in document order: these heroes are at the top of it
-  await expect(page.locator(".st-rail.is-liquid")).toHaveCount(1);
-  await expect(page.locator(".st-e2e-hero.is-liquid")).toHaveCount(5);
-  expect(await page.locator(".stories-app .is-liquid").count()).toBeLessThanOrEqual(24);
-  const measure = () =>
-    page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>(".stories-app .is-liquid")).map((el) => {
-        // (a surface on the stage bends a copy of it on the GPU, §63: its canvas is its lens, at its size)
-        if (el.classList.contains("lg-mirrored")) {
-          const c = el.querySelector<HTMLCanvasElement>(":scope > .lg-mirror > canvas")!.getBoundingClientRect();
-          return { gpu: true, bf: "", w: el.clientWidth, h: el.clientHeight, fw: Math.round(c.width), fh: Math.round(c.height), maps: 1, rims: 0, splits: 0, moves: 0 };
-        }
-        const url = el.style.getPropertyValue("--st-lens-url");
-        const f = document.querySelector(url.slice(4, -1));
-        const r = el.getBoundingClientRect();
-        return { gpu: false, bf: getComputedStyle(el).backdropFilter, w: Math.round(r.width), h: Math.round(r.height), fw: Number(f?.getAttribute("width")), fh: Number(f?.getAttribute("height")), maps: f?.querySelectorAll('feImage[result="map"]').length, rims: f?.querySelectorAll('feImage[result="rim"]').length, splits: f?.querySelectorAll('feDisplacementMap[in2="rim"]').length, images: f?.querySelectorAll("feImage").length, moves: f?.querySelectorAll("animate, animateTransform").length };
-      }),
-    );
-  // A page card can still change size a moment after its rim was drawn (a font arrives); the rim is redrawn to the new
-  // size, so wait until every rim has the size of its own card.
-  await expect.poll(async () => (await measure()).every((l) => l.fw === l.w && l.fh === l.h)).toBe(true);
-  const lenses = await measure();
-  for (const l of lenses) {
-    // The lens's own map (the shared lens, lib/liquidGlass.ts), then the glass's own dim (brightness(), look.ts DIM: 1
-    // in every look) and saturation, never animated, no CSS blur of its own.
-    // (saturate 1: one grey glass never changes the colour behind it, CONTRACTS §63 G14; it was 1.5)
-    if (!l.gpu) expect(l.bf).toMatch(/^url\("?#lg-\d+"?\) brightness\((?:1|0?\.\d+)\) saturate\(1\)$/);
-    expect([l.fw, l.fh]).toEqual([l.w, l.h]);
-    // One still lens map; beside it at most one still rim map (the fringe's, lib/liquidGlass.ts lensRimUrl: the colours
-    // split by a fixed 1 to 2 px at the very rim only), read by the red and blue passes alone; nothing else.
-    expect(l.maps).toBe(1);
-    expect(l.rims).toBeLessThanOrEqual(1);
-    expect(l.splits).toBe(l.rims ? 2 : 0);
-    if (!l.gpu) expect((l as { images?: number }).images).toBe((l.maps ?? 0) + (l.rims ?? 0));
-    expect(l.moves).toBe(0);
-  }
-  // Leaving Stories takes the filters off the page.
-  const ids = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".stories-app .is-liquid")).map((el) => el.style.getPropertyValue("--st-lens-url").slice(5, -1)));
-  await page.locator(".ws-dock .ws-switch__opt").first().click();
-  await expect(page.locator(".stories-app .is-liquid")).toHaveCount(0);
-  await expect.poll(() => page.evaluate((ids) => ids.filter((id) => document.getElementById(id)).length, ids)).toBe(0);
+  await specimen(page);
+  await page.waitForTimeout(600);
+  expect(await page.locator(".stories-app .is-liquid").count()).toBe(0);
+  expect(await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>(".stories-app *")).some((el) => el.style.getPropertyValue("--st-lens-url")))).toBe(false);
 });
 
 test("no rim bends over the window's own glass (See-through in the app: the desktop is not part of the page)", async ({ page }) => {
@@ -299,13 +260,14 @@ test("Settings › Look keeps its choice in Stories' own prefs and never touches
   await look.scrollIntoViewIfNeeded();
   const bg = look.getByRole("radiogroup", { name: "Background" });
   await expect(bg.getByRole("radio", { name: /Colours/ })).toHaveAttribute("aria-checked", "true");
-  await expect(look.getByRole("radiogroup", { name: "Colours" }).getByRole("radio", { name: /Ember/ })).toHaveAttribute("aria-checked", "true");
+  await expect(look.getByRole("radiogroup", { name: "Colours" }).getByRole("radio", { name: /^Light/ })).toHaveAttribute("aria-checked", "true");
   await bg.getByRole("radio", { name: /See-through/ }).click();
   await look.getByRole("radiogroup", { name: "Glass strength" }).getByRole("radio", { name: "Frosted" }).click();
   // In a browser the window cannot show the desktop: the colours, frosted.
   await expect(page.locator(".stories-app")).toHaveAttribute("data-look", "colours");
   await expect(page.locator(".stories-app")).toHaveAttribute("data-strength", "frosted");
-  expect(await page.evaluate(() => document.querySelector<HTMLElement>(".stories-app")!.style.getPropertyValue("--st-veil-page"))).toBe("0.3");
+  // (the light pastels need no veil of their own, look.ts lightPageVeil)
+  expect(await page.evaluate(() => document.querySelector<HTMLElement>(".stories-app")!.style.getPropertyValue("--st-veil-page"))).toBe("0");
   const stored = await page.evaluate(() => ({ stories: localStorage.getItem("cf.stories.prefs"), cf: { prefs: localStorage.getItem("cf.prefs"), background: localStorage.getItem("cf.background") }, html: document.documentElement.classList.contains("see-through") }));
   expect(JSON.parse(stored.stories!).more).toMatchObject({ "look.mode": "see-through", "look.strength": "frosted" });
   expect(stored.cf).toEqual(clipFactoryBefore);

@@ -19,7 +19,7 @@ import { settle } from "./helpers.ts";
 
 test.use({ reducedMotion: "reduce" });
 
-const VEIL = [28, 19, 14];
+const VEIL = [255, 255, 255];
 const MAGENTA = [255, 0, 255];
 const FROST = 0.3;
 

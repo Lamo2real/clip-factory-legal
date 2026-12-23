@@ -99,7 +99,7 @@ async function textColours(page: Page): Promise<string[]> {
 
 /** Composite the rendered white card and page veil over both extremes, plus any selected colours. */
 async function checkCardContrast(page: Page, pageVeil: number, colours: Rgb[] = []) {
-  const card = await surfaceAlpha(page, ".apple-panel");
+  const card = await surfaceAlpha(page, ".apple-panel.bg-options");
   expect(card).toBeCloseTo(CUSTOM_CARD, 2);
   const words = await textColours(page);
   expect(words.length).toBeGreaterThan(0);
@@ -130,21 +130,21 @@ test.describe("background modes", () => {
     expect(BRAND_PLATE_VEIL).toBe(0.33);
     expect(Number(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--glass-brightness")))).toBe(1); // §63 G14: the one smoke is the only dimming
     expect(await veil(page)).toBe(0);
-    expect(await surfaceAlpha(page, ".apple-panel")).toBeCloseTo(0.78, 2);
+    expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(0.78, 2);
     await expect(page.locator(".backdrop .blob--e")).toHaveCount(1);
     // A custom backdrop keeps its own calculated settings as well as the denser white card.
     await page.getByRole("radio", { name: "Colours" }).check();
     await expect.poll(() => backdrop(page)).toBe("colours");
     expect(await veil(page)).toBe(0);
     expect(await panelVeil(page)).toBeCloseTo(0.2, 5);
-    expect(await surfaceAlpha(page, ".apple-panel")).toBeCloseTo(CUSTOM_CARD, 2);
+    expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(CUSTOM_CARD, 2);
     await page.getByRole("radio", { name: "Picture" }).check();
     await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "bg.png", mimeType: "image/png", buffer: PNG });
     await expect.poll(() => backdrop(page)).toBe("picture");
     expect(await veil(page)).toBe(0);
     expect(await panelVeil(page)).toBeCloseTo(PICTURE_PANEL_VEIL, 5);
     expect(PICTURE_PANEL_VEIL).toBe(0.29);
-    expect(await surfaceAlpha(page, ".apple-panel")).toBeCloseTo(CUSTOM_CARD, 2);
+    expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(CUSTOM_CARD, 2);
   });
 
   test("switching modes changes what is behind the glass, and it stays after a reload", async ({ page }) => {
@@ -277,7 +277,7 @@ test.describe("see-through in the desktop app (simulated)", () => {
     // The native glass settings are unchanged. The surface over them is a white card.
     expect(await panelVeil(page)).toBeCloseTo(clear.panel, 5);
     expect(clear.panel).toBeLessThanOrEqual(0.75);
-    expect(await surfaceAlpha(page, ".apple-panel")).toBeCloseTo(CUSTOM_CARD, 2);
+    expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(CUSTOM_CARD, 2);
 
     // Ink and the quieter helper colours stay the same over every backdrop.
     expect(await textTokens(page)).toEqual(LIGHT_TEXT);
@@ -311,7 +311,7 @@ test.describe("see-through in the desktop app (simulated)", () => {
       await expect(page.locator("html")).toHaveAttribute("data-glass", glass);
       const clear = seeThroughVeils(glass, "light", "clear");
       expect(await panelVeil(page)).toBeCloseTo(clear.panel, 5);
-      expect(await surfaceAlpha(page, ".apple-panel")).toBeCloseTo(CUSTOM_CARD, 2);
+      expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(CUSTOM_CARD, 2);
       expect(await textTokens(page)).toEqual(LIGHT_TEXT);
       await checkCardContrast(page, clear.page);
     });

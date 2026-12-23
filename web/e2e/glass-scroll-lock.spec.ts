@@ -231,6 +231,7 @@ for (const { path, app } of PAGES)
       { data: PICTURE, app },
     );
     await page.setViewportSize({ width: 1440, height: 900 });
+    // Both apps draw flat cards since the light look (§115.3): nothing bends anywhere.
     const flat = app === "clip";
     // Flat cards probe no lens, so ask the app's own check (lib/lensGL.ts) on a page that has one: is there a GPU here?
     let realGpu = false;
@@ -253,13 +254,12 @@ for (const { path, app } of PAGES)
       await expect(page.locator(".backdrop.has-image:not(.backdrop--cover)")).toHaveCSS("position", "fixed");
     } else {
       await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+      await expect(page.locator(BENDS)).toHaveCount(0);
     }
     const max = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
     expect(max, "the page scrolls").toBeGreaterThan(300);
 
     const gpu = (await page.evaluate(() => document.documentElement.dataset.lens)) === "gpu";
-    // (where a lens runs, its panes bend before anything is timed or measured)
-    if (gpu) await expect.poll(async () => (await panes(page)).length, { timeout: 6000 }).toBeGreaterThan(0);
     await page.waitForTimeout(500);
 
     // Every frame of a smooth scroll down and back, timed by the page's own frames. What this machine does while
@@ -326,9 +326,20 @@ for (const { path, app } of PAGES)
     }
     await page.evaluate(() => scrollTo(0, 0));
 
-    // Flat cards can always be measured, including on software renderers.
-    test.skip(!flat && !gpu, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel, nothing bends");
-    const surfaces = flat ? CARDS : BENDS;
+    // Clips Funded has no pane to measure through: its picture is read directly, with the page's content hidden. It is
+    // the same picture at the top and scrolled down, so it stays fixed behind the cards.
+    if (!flat) {
+      await page.addStyleTag({ content: ".st-main { visibility: hidden !important; } * { caret-color: transparent !important; }" });
+      await page.mouse.move(1430, 450);
+      await page.waitForTimeout(600);
+      const top = await page.screenshot({ scale: "css" });
+      await page.evaluate(() => scrollTo(0, 400));
+      await frames(page);
+      expect(await page.evaluate(() => scrollY), "the page scrolled").toBeGreaterThan(300);
+      expect(Buffer.compare(await page.screenshot({ scale: "css" }), top), "the picture stays fixed behind the cards").toBe(0);
+      return;
+    }
+    const surfaces = CARDS;
 
     // The fixed backdrop alone, from a second page of the same app with every glass pane hidden (the backdrop does not
     // scroll, so one picture serves; hiding the panes on this page would make WebKit drop the pictures its canvases
