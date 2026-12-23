@@ -853,7 +853,7 @@
   backdrop-filter: none;
 }
 .stories-app .st-rail__list {
-  gap: var(--s7);
+  gap: var(--s8);
 }
 .stories-app .st-rail__group {
   color: var(--st-text-muted);
@@ -997,7 +997,7 @@
 }
 .stories-app .st-tabbar__item > .st-count {
   top: 1px;
-  left: calc(50% + 6px);
+  left: calc(50% + 4px); /* inside its tab at 320 px too */
 }
 @media (max-height: 500px) {
   .stories-app[data-st-nav="tabbar"] {

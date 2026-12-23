@@ -6,7 +6,7 @@
 //    from the exact tap point inside its shape. "strong" for main buttons. One listener on document (installPress).
 //  - usePressState + PressLabel: idle -> busy (a thin ring) -> done (a tick draws itself) or error (a short nudge).
 //  - sendOff(from, to): small cards lift out of a button and glide to where the work went; the target pulses once.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export const PRESS_IN_MS = 90;
 export const PRESS_OUT_MS = 240;
@@ -205,13 +205,24 @@ export function usePressState(): { state: PressState; run: <T>(work: () => T | P
 
 /**
  * A button's words through the four states. The busy and done words hold their room from the start (drawn unseen by
- * CSS, never DOM text), so the button does not change width under the finger.
+ * CSS, never DOM text), and the resting words' width is kept while they are away, so the button does not change width
+ * under the finger.
  */
 export function PressLabel({ state, busy, done, children }: { state: PressState; busy?: string; done?: string; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
   // Nothing rises on the first draw, only on a change.
   const [moved, setMoved] = useState(false);
   if (state !== "idle" && !moved) setMoved(true);
+
+  const rest = useRef(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (state === "idle") {
+      el.style.minWidth = "";
+      rest.current = el.offsetWidth;
+    } else if (rest.current) el.style.minWidth = `${rest.current}px`;
+  });
 
   useEffect(() => {
     if (state !== "error" || calm()) return;

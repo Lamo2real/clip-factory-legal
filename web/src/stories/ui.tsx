@@ -223,7 +223,8 @@ export function StPick<T extends string>({
           {...roving(i)}
           type="button"
           role="radio"
-          data-press=""
+          // A full-width row does not dip (Settings' own rows do not either); a segment does.
+          data-press={stack ? undefined : ""}
           aria-checked={o.value === value}
           aria-disabled={disabled || undefined}
           className={`st-pick__opt${o.value === value ? " is-on" : ""}`}
@@ -753,7 +754,7 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
       </div>
       <div className="st-needs__actions">
         {!onIt ? (
-          <StLinkButton href={first.href} className="st-needs__go st-btn--cream">
+          <StLinkButton href={first.href} className="st-needs__go st-btn--cream" data-press="strong">
             Fix it
             <StIcon name="chevron" size={18} />
           </StLinkButton>

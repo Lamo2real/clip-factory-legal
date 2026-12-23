@@ -451,6 +451,7 @@ function NavList({ full, on, ws, listRef, id, tabAfter }: { full: boolean; on: (
               <A
                 href={storiesHref(item.page)}
                 data-press=""
+                data-send-target={item.page.name === "production" ? "production" : undefined}
                 className={`st-rail__item${on(item) ? " is-active" : ""}`}
                 aria-current={on(item) ? "page" : undefined}
                 aria-label={shortName(word, item.label)}
@@ -949,6 +950,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
                   href={storiesHref(item.page)}
                   className={`st-tabbar__item${on(item) ? " is-active" : ""}`}
                   data-press=""
+                  data-send-target={item.page.name === "production" ? "production" : undefined}
                   aria-current={on(item) ? "page" : undefined}
                   aria-label={tabName(word, item.label)}
                 >

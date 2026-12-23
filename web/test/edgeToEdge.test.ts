@@ -139,7 +139,7 @@ describe("the installed phone app runs edge to edge", () => {
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { theme_color: string; background_color: string };
     expect(manifest.background_color).toBe("#eaecf0");
     // Clips Funded on a phone: the ground is its own stage colour, never Clip Factory's green.
-    expect(base).toMatch(/body:has\(> #root \[data-app-pane="stories"\]:not\(\[hidden\]\)\) \{\s*background: #1c130e;/);
+    expect(base).toMatch(/body:has\(> #root \[data-app-pane="stories"\]:not\(\[hidden\]\)\) \{\s*background: #eaecf0;/);
     // The light look (§115): the page's soft base is the one colour of the top row, the same in light.css's gradient.
     expect(read("src", "styles", "light.css")).toContain("--page-base: #eaecf0;");
   });

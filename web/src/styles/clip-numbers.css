@@ -221,6 +221,12 @@ html.reduce-motion .perf-weeks__bar {
 .perf .perf-weeks__bar {
   background: var(--accent);
 }
+.perf .perf-eng__area {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.perf .perf-eng__line-path {
+  stroke: var(--accent);
+}
 .perf .perf-cmp__choices {
   gap: 0;
 }

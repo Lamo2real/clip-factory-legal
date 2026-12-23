@@ -3,8 +3,7 @@
    What it does: (1) re-points the old token names at a light set (white cards, near-black ink, one soft pastel page),
    (2) draws the page as a static gradient (no drifting blobs), (3) flattens every card: no lens, no blur, no rims,
    (4) restyles the shared parts (buttons, fields, the page title row, the tab bar, the sidebar, skeletons).
-   Clips Funded keeps its own dark tokens: tokens.css re-declares the old set on [data-app-pane="stories"], and every
-   Clips Funded rule reads its own --st-* names. The names below keep their old meaning: --bone-rgb is "the colour of
+   Clips Funded takes the same shared names (tokens-stories.css) and reads its own --st-* names for the rest. The names below keep their old meaning: --bone-rgb is "the colour of
    words and of a lift on the surface", which is near-black here, so a 0.13 lift reads as a faint grey step. */
 
 :root {
@@ -60,6 +59,8 @@
   --green-text: #1b5e3a;
   --amber: #b7791f;
   --mark-cut-on-fill: #ffffff;
+  --mark-cut: #ffffff; /* the white inside YouTube's and Facebook's marks, on every light face */
+  --fs-xs: 0.8125rem; /* 13 px: the smallest words of the light look */
   --cover-empty: linear-gradient(180deg, #f8f7fa, #e3e6ed);
   --logo-tile: #15161b;
   --text-glow: none;
@@ -186,11 +187,6 @@
   :root {
     --tab-bar-h: 52px;
   }
-}
-
-/* Clips Funded keeps its dark native controls and scrollbars. */
-[data-app-pane="stories"] {
-  color-scheme: dark;
 }
 
 /* ---------- The page: one soft, static gradient ---------- */
@@ -470,6 +466,7 @@ section > h2,
   padding: 0 28px;
 }
 .btn:is(.btn--primary, .btn--action) {
+  --mark-cut: var(--btn-black); /* a mark on the black pill is white, its cut the pill's black */
   color: #fff;
   background: var(--btn-black);
   box-shadow: 0 6px 16px rgb(21 22 27 / 0.22);
