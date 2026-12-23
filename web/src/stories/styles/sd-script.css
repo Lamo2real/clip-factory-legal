@@ -381,7 +381,7 @@
   box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
 }
 .stories-app .st-sc-scene.is-asking {
-  box-shadow: 0 0 0 2px rgb(var(--st-accent-rgb) / 0.6), 0 8px 24px rgb(40 50 90 / 0.07);
+  box-shadow: var(--st-glow-pick), 0 8px 24px rgb(40 50 90 / 0.07);
 }
 .stories-app .st-sc-scene__num,
 .stories-app .st-sc-head__title {
@@ -416,7 +416,7 @@
   box-shadow: var(--st-focus-ring);
 }
 .stories-app .st-sc-tile.is-asking {
-  box-shadow: 0 0 0 2px rgb(var(--st-accent-rgb) / 0.6);
+  box-shadow: var(--st-glow-pick);
 }
 .stories-app .st-sc-tile__num {
   border-radius: 50%;

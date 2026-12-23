@@ -829,6 +829,24 @@
 .stories-app .st-s-track__bar .st-s-track__step.is-at > .st-track__label {
   overflow-wrap: anywhere;
 }
+/* Under 340 px there is no room for words in the strip: numbers only (the count, the step's name and what to do are
+   written large under it). The words stay for readers. */
+@container (max-width: 339px) {
+  .stories-app .st-s-track .st-s-track__bar .st-s-track__step.is-at {
+    flex: 1 0 auto;
+    grid-template-columns: auto;
+    justify-items: center;
+    padding: 6px 1px;
+  }
+  .stories-app .st-s-track__bar .st-s-track__step.is-at > :is(.st-track__label, .st-s-track__msg) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .stories-app .st-s-track__bar .st-s-track__msg {
   grid-column: 2;
 }
@@ -1125,6 +1143,11 @@
 }
 .stories-app .st-s-newvideo .st-s-ideapick .st-s-pick__line {
   -webkit-line-clamp: 3;
+}
+@media (max-width: 479.98px) {
+  .stories-app .st-s-newvideo .st-s-ideapick .st-s-pick__line {
+    -webkit-line-clamp: 5;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

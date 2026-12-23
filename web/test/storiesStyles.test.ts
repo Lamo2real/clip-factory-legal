@@ -231,7 +231,8 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
   it("give every number that ticks a box as wide as its widest value, end-aligned (neither face has tabular figures)", () => {
     const body = (f: string, selector: string) => new Map(rules(files.find(([n]) => n === f)![1]).filter((r) => r.selector === selector).flatMap((r) => decls(r.body)));
     for (const [f, selector, width] of [
-      ["glass-figures.css", ".st-media__time", "4ch"],
+      // (Inter since §115: its percent sign is wider than a digit, so "100%" needs five)
+      ["glass-figures.css", ".st-media__time", "5ch"],
       ["settings.css", ".st-stg-length__value strong", "2ch"],
       // §67: a design job's percent, big on its page and small on its card
       ["sd-vdrafts.css", ".st-vdp__pct", "4ch"],

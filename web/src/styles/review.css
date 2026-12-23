@@ -612,7 +612,7 @@
   content: "";
   position: absolute;
   inset: -6px -8px;
-  border-radius: 12px;
+  border-radius: var(--r8);
   background: var(--accent-tint);
   mix-blend-mode: multiply;
   pointer-events: none;
@@ -768,20 +768,23 @@
 .place-row + .place-row {
   border-top: 1px solid var(--lt-line);
 }
+/* The hover fill reaches 8 px past the words on each side, drawn as shadow so no box pokes out of its card. */
 .checklist__summary,
 .place-row__summary {
   min-height: 56px;
-  margin-inline: -8px;
-  padding: 12px 8px;
-  border-radius: 12px;
+  padding: 12px 0;
+  border-radius: var(--r8);
   font-size: var(--fs-body);
   font-weight: 500;
   line-height: 1.3;
   transition: background-color var(--t-tap) var(--ease-settle);
 }
-.checklist__summary:hover,
-.place-row__summary:hover {
+.checklist__summary:hover:not(:focus-visible),
+.place-row__summary:hover:not(:focus-visible) {
   background: rgb(var(--lt-ink-rgb) / 0.035);
+  box-shadow:
+    8px 0 0 rgb(var(--lt-ink-rgb) / 0.035),
+    -8px 0 0 rgb(var(--lt-ink-rgb) / 0.035);
 }
 .place-row__title {
   font-weight: 500;

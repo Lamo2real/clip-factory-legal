@@ -67,7 +67,7 @@
 
 /*@light-look*/
 /* ---------- The light look (docs/CONTRACTS.md §115): the cast picker. A hairline round each tile; the picked one is
-   pale blue with a blue ring and a white dot. ---------- */
+   pale blue with a soft blue glow and a white dot. ---------- */
 .stories-app .st-cast__row {
   color: var(--st-text-muted);
   font: 600 var(--st-fs-chip) / 1.3 var(--st-font);
@@ -84,7 +84,7 @@
 .stories-app .st-s-castpick .st-s-casttile[aria-checked="true"],
 .stories-app .st-s-castpick .st-s-casttile[aria-checked="true"]:hover {
   background: var(--st-cream-hover);
-  box-shadow: 0 0 0 2px var(--st-accent);
+  box-shadow: var(--st-glow-pick);
 }
 .stories-app .st-s-castpick .st-s-casttile:focus-visible {
   box-shadow: var(--st-focus-ring);
@@ -93,6 +93,6 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 5px var(--st-accent);
+  background: radial-gradient(circle closest-side, #fff 0 40%, var(--st-accent) 46%);
+  box-shadow: none;
 }

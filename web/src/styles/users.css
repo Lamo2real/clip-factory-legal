@@ -212,8 +212,7 @@ html .settings .people > li:not(.glide) + li:not(.glide) {
   border-top: 1px solid var(--lt-line);
 }
 html .settings .person {
-  width: calc(100% + 16px);
-  margin-inline: -8px;
+  width: 100%;
   padding: 10px 8px;
   border-radius: 16px;
   background: none;

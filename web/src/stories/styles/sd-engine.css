@@ -352,7 +352,7 @@
 .stories-app .st-eng-slot.is-over {
   border-radius: var(--st-r-inner);
   background: rgb(43 85 214 / 0.08);
-  box-shadow: 0 0 0 1.5px var(--st-accent);
+  box-shadow: var(--st-glow-pick);
 }
 .stories-app .st-eng-slot.is-replaced {
   box-shadow: none;

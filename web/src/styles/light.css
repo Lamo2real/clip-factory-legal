@@ -466,9 +466,9 @@ section > h2,
   padding: 0 28px;
 }
 .btn:is(.btn--primary, .btn--action) {
-  --mark-cut: var(--btn-black); /* a mark on the black pill is white, its cut the pill's black */
   color: #fff;
   background: var(--btn-black);
+  --mark-cut: var(--btn-black); /* a mark on the black pill is white, its cut the pill's black */
   box-shadow: 0 6px 16px rgb(21 22 27 / 0.22);
   text-shadow: none;
 }

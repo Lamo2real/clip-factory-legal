@@ -852,6 +852,10 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+/* Over the desktop or the owner's picture the column is nearly white, as Clip Factory's sidebar there. */
+.stories-app:not([data-look="colours"]) .st-rail.st-glass {
+  background: rgb(244 244 244 / 0.94);
+}
 .stories-app .st-rail__list {
   gap: var(--s8);
 }

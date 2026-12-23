@@ -710,6 +710,6 @@ html.see-through [data-app-pane="stories"] :is([data-look="window"], [data-look=
 }
 /* Over no panel (Clips Funded's first Setup on a computer) the track carries its own white plate, so black words hold
    over a dark picture or desktop too. Two layers, not a colour: the window's own background-color rule lies under. */
-html[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch {
-  --wsg-track: linear-gradient(rgb(0 0 0 / 0.065), rgb(0 0 0 / 0.065)), linear-gradient(rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.86));
+html:root[data-ws-bare] .ws-dock > .ws-switch-host > .ws-switch {
+  --wsg-track: linear-gradient(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.1)), linear-gradient(rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.86));
 }

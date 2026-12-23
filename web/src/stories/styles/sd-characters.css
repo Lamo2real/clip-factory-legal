@@ -425,6 +425,7 @@
 .st-s-design__pics:has(#st-design-file:focus-visible) label[for="st-design-file"] {
   outline: 2px solid transparent;
   box-shadow: var(--st-focus-ring);
+  transition: none; /* a focus ring shows at once */
 }
 
 /* ---------- The editor arriving (MOTION-SPEC §7: the editor's sections lift) ----------
@@ -638,7 +639,7 @@
   font-weight: 600;
 }
 
-/* The faces: a hairline round each, the used ones pale blue, the one being tried ringed. */
+/* The faces: a hairline round each, the used ones pale blue, the one being tried glowing. */
 .stories-app .st-s-face {
   background: #fff;
   box-shadow: var(--st-sheen-control);
@@ -649,10 +650,10 @@
   box-shadow: none;
 }
 .stories-app .st-s-face.is-trying {
-  box-shadow: 0 0 0 2px var(--st-accent);
+  box-shadow: var(--st-glow-pick);
 }
 
-/* How it moves: pick one, the chosen row pale blue with a blue ring round a white dot. */
+/* How it moves: pick one, the chosen row pale blue with a blue dot. */
 .stories-app :is(.st-s-editor, .st-s-caropts) .st-s-pick--big .st-s-pick__opt {
   position: relative;
   padding-right: var(--s13);
@@ -671,8 +672,8 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 5px var(--st-accent);
+  background: radial-gradient(circle closest-side, #fff 0 40%, var(--st-accent) 46%);
+  box-shadow: none;
   animation: st-dot-in 220ms var(--press-ease-spring) backwards;
 }
 @keyframes st-dot-in {

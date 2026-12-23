@@ -2545,7 +2545,7 @@
   box-shadow: 0 1px 2px rgb(40 50 90 / 0.08);
 }
 .stories-app .st-chat-input {
-  min-height: 46px;
+  min-height: 48px;
 }
 .stories-app .st-chat-input:focus-visible,
 .stories-app .st-chat-box:focus-visible {
@@ -2575,7 +2575,7 @@
 }
 .stories-app .st-chat-pick__opt.is-on {
   background: var(--st-cream-hover);
-  box-shadow: 0 0 0 1.5px var(--st-accent);
+  box-shadow: var(--st-glow-pick);
 }
 .stories-app .st-chat-pick.has-glide > .st-chat-pick__opt.is-on {
   background: transparent;
@@ -2584,7 +2584,7 @@
 .stories-app .st-chat-pick > .glide--st-chat {
   border-radius: var(--st-r-inner);
   background: var(--st-cream-hover);
-  box-shadow: 0 0 0 1.5px var(--st-accent);
+  box-shadow: var(--st-glow-pick);
 }
 .stories-app .st-chat-pick--stack > .st-chat-pick__opt.is-on::after {
   content: "";

@@ -634,7 +634,7 @@
 }
 .stories-app .st-s-kinds__grid .st-reel-pick__opt[aria-checked="true"] {
   background: var(--st-cream-hover);
-  box-shadow: 0 0 0 1.5px var(--st-accent);
+  box-shadow: var(--st-glow-pick);
 }
 .stories-app .st-s-kinds__grid .st-reel-pick__opt[aria-checked="true"]::after,
 .stories-app .st-s-kinds__grid .st-reel-pick__opt[aria-checked="true"] + .st-reel-pick__opt::after {

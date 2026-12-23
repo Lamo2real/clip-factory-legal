@@ -272,7 +272,7 @@
   color: var(--st-text-strong);
 }
 .stories-app .st-input {
-  min-height: 46px;
+  min-height: 48px;
   border-radius: var(--st-r-inner);
   background: #f0f2f7;
   box-shadow: none;

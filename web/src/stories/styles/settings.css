@@ -2542,7 +2542,7 @@
 .stories-app .st-stg-select,
 .stories-app .st-stg-input,
 .stories-app .st-stg-textarea {
-  min-height: 46px;
+  min-height: 48px;
   border-radius: var(--st-r-inner);
   background-color: #f0f2f7;
   box-shadow: none;
@@ -2558,6 +2558,7 @@
   box-shadow: 0 0 0 3px rgb(43 85 214 / 0.35);
 }
 .stories-app .st-stg-textarea {
+  min-height: 96px;
   border-radius: var(--st-r-control);
 }
 .stories-app .st-stg-select {
@@ -2607,6 +2608,13 @@
 .stories-app .st-stg-toggle:not(.is-on) {
   background: #f0f2f7;
   box-shadow: none;
+}
+.stories-app .st-stg-toggle:not(.is-on):hover {
+  background: #e4e7f0;
+}
+/* A switch row's hover: a soft fill (its words are already the darkest ink). */
+.stories-app .st-stg-switch:hover {
+  background: rgb(40 50 90 / 0.06);
 }
 .stories-app .st-stg-toggle.is-on {
   background: var(--st-cream-hover);

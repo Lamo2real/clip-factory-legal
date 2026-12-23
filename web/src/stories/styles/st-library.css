@@ -853,7 +853,7 @@ a.st-file__title:hover {
   box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
 }
 .stories-app .st-library__kinds > .st-tabs__tab {
-  min-height: 40px;
+  min-height: var(--t1);
   border-radius: var(--st-r-round);
   background: transparent;
   box-shadow: none;
@@ -867,6 +867,11 @@ a.st-file__title:hover {
 .stories-app .st-library__kinds > .st-tabs__tab:not(.is-on):hover {
   background: var(--st-hover-light);
   color: var(--st-text-strong);
+}
+@media (max-width: 767.98px) {
+  .stories-app .st-library__kinds > .st-tabs__tab {
+    min-height: 48px;
+  }
 }
 .stories-app .st-library__kinds.has-glide > .st-tabs__tab.is-on {
   background: transparent;

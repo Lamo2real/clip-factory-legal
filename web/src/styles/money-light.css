@@ -185,7 +185,11 @@
 .money-dash .gp-money__row:first-child {
   border-top: 0;
 }
-@media (min-width: 1200px) {
+/* Two columns by the card's own room, not the window's: the open setup column (§17.13) never squeezes them. */
+.money-dash .gp-money {
+  container: gp-money / inline-size;
+}
+@container gp-money (min-width: 760px) {
   .money-dash .gp-money__rows {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -319,7 +323,7 @@
 /* ---------- The small words on a tag ---------- */
 .money-tag {
   font-weight: 500;
-  color: var(--lt-grey);
+  color: #4a4c57; /* a step darker than the helper grey: the tag sits on the page's pastel too, at AA */
   background: rgb(var(--lt-ink-rgb) / 0.06);
 }
 
@@ -386,6 +390,13 @@
   gap: 16px;
 }
 /* (Its cards are the page's cards now, not rows inside one.) */
+/* The Finance question is its own card too (it is no .glass here, and words never lie bare on a window). */
+.cr-money .cr-money__steps > .gstep__picker {
+  padding: 16px 20px;
+  border-radius: var(--r-card);
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
 .cr-money :is(.cr-tile, .gstep, .gstep__picker).glass {
   --glass-tint: linear-gradient(rgb(255 255 255 / var(--card-w)), rgb(255 255 255 / var(--card-w)));
   border-color: var(--lt-hair);
@@ -422,7 +433,7 @@
 .cr-money .cr-money__list li + li {
   border-top: 1px solid var(--lt-line);
 }
-:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) .cr-money :is(.dash-section-head, .cr-money__lede, .cr-money__paid) {
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) .cr-money :is(.dash-section-head, .cr-money__lede, .cr-money__paid, .cr-money > .dash-grey, .cr-money__list + .dash-grey) {
   justify-self: start;
   padding: 8px 14px;
   border-radius: 16px;

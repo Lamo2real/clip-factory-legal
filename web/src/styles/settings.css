@@ -2962,11 +2962,10 @@ html .settings :is(.tree-cards, .branch-cards) {
 html .settings :is(.tree-cards, .branch-cards) > li + li {
   border-top: 1px solid var(--lt-line);
 }
+/* (The hover fill reaches past the words on each side, drawn as shadow so no row pokes out of its list.) */
 html .settings :is(.tree-card, .branch-card).glass {
-  width: calc(100% + 24px);
   gap: 16px;
-  margin-inline: -12px;
-  padding: 18px 12px;
+  padding: 18px 0;
   border: 0;
   border-radius: 16px;
   background: none;
@@ -2975,8 +2974,11 @@ html .settings :is(.tree-card, .branch-card).glass {
   backdrop-filter: none;
 }
 @media (hover: hover) {
-  html .settings :is(.tree-card, .branch-card).glass:hover {
+  html .settings :is(.tree-card, .branch-card).glass:hover:not(:focus-visible) {
     background: rgb(21 22 27 / 0.035);
+    box-shadow:
+      12px 0 0 rgb(21 22 27 / 0.035),
+      -12px 0 0 rgb(21 22 27 / 0.035);
   }
 }
 html .settings :is(.tree-card, .branch-card).glass:focus-visible {
@@ -3119,15 +3121,16 @@ html .settings .follow-keys > * + * {
   border-top: 1px solid var(--lt-line);
 }
 html .settings .skill-row {
-  width: calc(100% + 16px);
-  margin-inline: -8px;
-  padding: 14px 8px;
+  padding: 14px 0;
   border-radius: 16px;
   background: none;
   box-shadow: none;
 }
 html .settings .skill-row:hover {
   background: rgb(21 22 27 / 0.035);
+  box-shadow:
+    8px 0 0 rgb(21 22 27 / 0.035),
+    -8px 0 0 rgb(21 22 27 / 0.035);
 }
 html .settings .skill-row:focus-visible {
   box-shadow: var(--focus);
@@ -3269,4 +3272,9 @@ html .getapp__hint:not(.is-now) {
   html .settings .crumbs__list {
     column-gap: 0;
   }
+}
+
+/* The sound tags sit on the page's pastel: a white chip keeps their words at AA. */
+html .settings .sound-group .apple__tag {
+  background: rgb(255 255 255 / var(--card-w));
 }

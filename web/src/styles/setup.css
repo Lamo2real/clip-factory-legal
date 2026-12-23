@@ -1205,17 +1205,26 @@ html .settings .setup-card-wrap {
 html .settings .setup-card-wrap + .setup-card-wrap {
   border-top: 1px solid var(--lt-line);
 }
+/* Your bank stands alone (no list card around it): it is its own white card. */
+html .settings .setup-card-wrap.gp-bank-wrap {
+  padding: 4px var(--s1);
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
 html .settings .setup-card {
-  width: calc(100% + 24px);
   min-height: 80px;
   gap: 16px;
-  margin-inline: -12px;
-  padding: 14px 12px;
+  padding: 14px 0;
   border-radius: 16px;
 }
 @media (hover: hover) {
-  html .settings a.setup-card:hover {
+  html .settings a.setup-card:hover:not(:focus-visible) {
     background: rgb(21 22 27 / 0.035);
+    box-shadow:
+      12px 0 0 rgb(21 22 27 / 0.035),
+      -12px 0 0 rgb(21 22 27 / 0.035);
   }
 }
 html .settings .setup-card__mark {
