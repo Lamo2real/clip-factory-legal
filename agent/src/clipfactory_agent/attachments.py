@@ -11,6 +11,7 @@ pictures (pdftext.py); the owner's own images come first, and ``note`` says when
 
 from __future__ import annotations
 
+import asyncio
 import re
 import zlib
 from dataclasses import dataclass, field
@@ -54,12 +55,26 @@ class Reader(Protocol):
     async def get_bytes(self, key: str) -> bytes: ...
 
 
+class OwnerFiles(list[dict[str, Any]]):
+    """The file blocks of one run. ``Bedrock.structured`` sets ``refused`` when the model would not take them:
+    "pictures" (the words still went) or "files" (nothing did)."""
+
+    refused: str = ""
+
+
 @dataclass
 class Attachments:
     text: str = ""  # the <owner_files> block, or "" when no text file was read
-    blocks: list[dict[str, Any]] = field(default_factory=list)  # Converse content blocks, lead-in text first
+    blocks: OwnerFiles = field(default_factory=OwnerFiles)  # Converse content blocks, lead-in text first
     keys: list[str] = field(default_factory=list)  # every key the job lists (for the saved-picks hash)
     note: str = ""  # what the job tells the owner about a PDF the model could not get in full (starts with a space)
+
+    def refused_note(self, model: str) -> str:
+        """What the job tells the owner when the model refused the files (starts with a space), else ""."""
+        if not self.blocks.refused:
+            return ""
+        what = "the pictures you added" if self.blocks.refused == "pictures" else "the pictures or PDFs you added"
+        return f" {model} did not take {what}, so it worked without them."
 
     def notes(self, notes: str) -> str:
         """The owner's notes with the text files after them."""
@@ -144,11 +159,11 @@ def _text(data: bytes) -> str:
     return text.replace("<", "\u2039").replace(">", "\u203a")
 
 
-def _without_documents(pdfs: list[tuple[str, bytes]], blocks: list[dict[str, Any]], model: str) -> str:
+async def _without_documents(pdfs: list[tuple[str, bytes]], blocks: list[dict[str, Any]], model: str) -> str:
     """Adds each PDF to ``blocks`` as words and pictures, in the room the owner's images left; returns the note."""
     note = ""
     for name, data in pdfs:
-        got = pdftext.read(data)
+        got = await asyncio.to_thread(pdftext.read, data)  # off the event loop: the heartbeat keeps going
         added = False
         if got.text:
             text = _text(got.text.encode())[:MAX_TEXT_CHARS_EACH]
@@ -240,10 +255,10 @@ async def load(
                 pdfs.append((name, data))  # after every image of the owner's, so theirs keep their places
                 continue
             blocks.append({"document": {"format": "pdf", "name": _doc_name(name, i), "source": {"bytes": data}}})
-    out.note = _without_documents(pdfs, blocks, model or "This model")
+    out.note = await _without_documents(pdfs, blocks, model or "This model")
     if parts:
         out.text = "<owner_files>\n" + FILES_NOTE + "\n" + "\n".join(parts) + "\n</owner_files>"
     if blocks:
-        out.blocks = [{"text": BLOCKS_NOTE}, *blocks]
+        out.blocks = OwnerFiles([{"text": BLOCKS_NOTE}, *blocks])
     log("info", "attachments.read", job=job.get("jobId"), listed=len(rows), text=len(parts), blocks=len(blocks))
     return out

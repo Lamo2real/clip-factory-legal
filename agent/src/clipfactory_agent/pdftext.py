@@ -11,7 +11,9 @@ import zlib
 from dataclasses import dataclass, field
 
 MAX_INFLATE = 32 * 1024 * 1024  # all compressed streams of one file together
-_OBJ = re.compile(rb"(?<![0-9])(\d+)\s+\d+\s+obj\b(.*?)\bendobj\b", re.DOTALL)
+MAX_CODES = 100_000  # all fonts' letter maps of one file together
+MAX_CMAP_BYTES = 1024 * 1024
+_OBJ = re.compile(rb"(?<![0-9])(\d+)\s+\d+\s+obj\b")
 _STREAM = re.compile(rb"(?<!end)stream\r?\n")
 _REF = rb"\s*(\d+)\s+\d+\s+R"
 _PAGE = re.compile(rb"/Type\s*/Page(?![a-zA-Z])")
@@ -19,6 +21,9 @@ _TOKEN = re.compile(
     rb"\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)|<<|>>|<[0-9A-Fa-f\s]*>|\[|\]|/[^\s()<>\[\]/%]*|[^\s()<>\[\]/%]+",
     re.DOTALL,
 )
+_INLINE_END = re.compile(rb"\sEI(?![A-Za-z])")
+_PAINT = frozenset({b"f", b"F", b"f*", b"S", b"s", b"B", b"B*", b"b", b"b*"})
+_GAP = "\x01"  # a sideways move: a space only on a page whose strings hold none (else it is kerning inside a word)
 _ESCAPES = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f"}
 
 
@@ -39,8 +44,16 @@ class _File:
     def __init__(self, data: bytes) -> None:
         self.budget = MAX_INFLATE
         self.objects: dict[int, _Object] = {}
-        for m in _OBJ.finditer(data):
-            body = m.group(2)
+        self.codes = MAX_CODES
+        self.cmaps: dict[int, tuple[int, dict[int, str]]] = {}
+        at = 0
+        # Each search starts where the last object ended: one pass, however many "obj" words have no end.
+        while m := _OBJ.search(data, at):
+            stop = data.find(b"endobj", m.end())
+            if stop < 0:
+                break
+            at = stop + len(b"endobj")
+            body = data[m.end() : stop]
             s = _STREAM.search(body)
             if s is None:
                 self.objects[int(m.group(1))] = _Object(body)
@@ -117,9 +130,12 @@ class _File:
         return [o for o in found if o is not None]
 
 
-def _cmap(data: bytes) -> tuple[int, dict[int, str]]:
-    """A ToUnicode map: (bytes per code, code -> text)."""
-    width, out = 1, {}
+def _cmap(data: bytes, room: int) -> tuple[int, dict[int, str], bool]:
+    """A ToUnicode map: (bytes per code, code -> text, whether it was cut at ``room`` codes)."""
+    width = 1
+    out: dict[int, str] = {}
+    cut = len(data) > MAX_CMAP_BYTES
+    data = data[:MAX_CMAP_BYTES]
 
     def text(h: bytes) -> str:
         return bytes.fromhex(h.decode()).decode("utf-16-be", errors="ignore")
@@ -127,6 +143,8 @@ def _cmap(data: bytes) -> tuple[int, dict[int, str]]:
     for block in re.findall(rb"beginbfchar(.*?)endbfchar", data, re.DOTALL):
         for src, dst in re.findall(rb"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]*)>", block):
             width = max(width, len(src) // 2)
+            if len(out) >= room:
+                return width, out, True
             out[int(src, 16)] = text(dst)
     for block in re.findall(rb"beginbfrange(.*?)endbfrange", data, re.DOTALL):
         for lo, hi, dst in re.findall(rb"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f]*>|\[[^\]]*\])", block):
@@ -134,13 +152,20 @@ def _cmap(data: bytes) -> tuple[int, dict[int, str]]:
             first, last = int(lo, 16), min(int(hi, 16), int(lo, 16) + 0xFFFF)
             if dst.startswith(b"["):
                 for code, d in enumerate(re.findall(rb"<([0-9A-Fa-f]*)>", dst), first):
+                    if len(out) >= room:
+                        return width, out, True
                     out[code] = text(d)
                 continue
             base = text(dst[1:-1])
+            if not base:
+                continue
             for code in range(first, last + 1):
-                if base:
-                    out[code] = base[:-1] + chr(min(0x10FFFF, ord(base[-1]) + code - first))
-    return width, out
+                if len(out) >= room:
+                    return width, out, True
+                point = min(0x10FFFF, ord(base[-1]) + code - first)
+                if not 0xD800 <= point <= 0xDFFF:  # a lone surrogate is no letter and can't be encoded
+                    out[code] = base[:-1] + chr(point)
+    return width, out, cut
 
 
 def _string(token: bytes) -> bytes:
@@ -150,7 +175,7 @@ def _string(token: bytes) -> bytes:
 
     def one(m: re.Match[bytes]) -> bytes:
         e = m.group(1)
-        if e[:1].isdigit():
+        if re.match(rb"[0-7]", e):
             return bytes([int(e, 8) & 0xFF])
         return b"" if e in (b"\n", b"\r", b"\r\n") else _ESCAPES.get(e, e)
 
@@ -172,11 +197,18 @@ def _page(f: _File, head: bytes, streams: list[_Object], out: Pdf, seen: set[int
         if font is None:
             continue
         maps = f.refs(font.head, b"ToUnicode")
-        data = f.stream(maps[0]) if maps else None
+        data = f.stream(maps[0]) if maps and int(num) not in f.cmaps else None
         if data is not None:
-            fonts[name] = _cmap(data)
-        elif re.search(rb"/Subtype\s*/Type0", font.head):
-            fonts[name] = None  # glyph numbers with no map back to letters
+            width, table, cut = _cmap(data, f.codes)
+            f.codes -= len(table)
+            out.lost = out.lost or cut
+            f.cmaps[int(num)] = (width, table)
+        if int(num) in f.cmaps:
+            fonts[name] = f.cmaps[int(num)]
+        elif re.search(rb"/Subtype\s*/Type0", font.head) or b"/Differences" in (
+            font.head + f.value(font.head, b"Encoding")
+        ):
+            fonts[name] = None  # glyph numbers, or renumbered letters, with no map back
     xobjects = dict(re.findall(rb"/([^\s/<>\[\]]+)" + _REF, f.value(resources, b"XObject")))
 
     words: list[str] = []
@@ -187,8 +219,9 @@ def _page(f: _File, head: bytes, streams: list[_Object], out: Pdf, seen: set[int
             continue
         font_now: tuple[int, dict[int, str]] | None = (1, {})
         args: list[bytes] = []
-        for m in _TOKEN.finditer(data):
-            t = m.group()
+        drawn, coloured, line_y, at = False, False, None, 0
+        while m := _TOKEN.search(data, at):
+            t, at = m.group(), m.end()
             if t[:1] in b"(<[]/" or re.fullmatch(rb"[-+.\d]+", t):
                 args.append(t)
                 continue
@@ -213,8 +246,27 @@ def _page(f: _File, head: bytes, streams: list[_Object], out: Pdf, seen: set[int
                         words.append(" ")  # a wide gap between two pieces is a space
             elif t in (b"T*", b"ET") or (t in (b"Td", b"TD") and len(args) >= 2 and float(args[-1] or 0) != 0):
                 words.append("\n")
-            elif t in (b"Td", b"TD", b"Tm"):
-                words.append(" ")
+            elif t in (b"Td", b"TD"):
+                words.append(_GAP)
+            elif t == b"Tm" and args:
+                words.append("\n" if line_y is not None and args[-1] != line_y else _GAP)
+                line_y = args[-1]
+            elif t in (b"c", b"v", b"y", b"l"):
+                drawn = True  # a line or a curve: once painted, it is a drawing the words do not carry
+            elif t in (b"rg", b"RG", b"k", b"K", b"sc", b"SC", b"scn", b"SCN"):
+                coloured = len(set(args[-3:])) > 1
+            elif t in (b"g", b"G"):
+                coloured = False
+            elif t in _PAINT or t == b"n":
+                # Plain grey rectangles are page backgrounds and rules; a coloured one may be a swatch.
+                if t != b"n" and (drawn or coloured):
+                    out.lost = True
+                drawn = False
+            elif t == b"BI":  # a picture inside the stream: skipped over, its bytes are not commands
+                out.lost = True
+                start = data.find(b"ID", at)
+                end = _INLINE_END.search(data, start + 2) if start >= 0 else None
+                at = end.end() if end else len(data)
             elif t == b"Do" and args:
                 num = int(xobjects.get(args[-1][1:], -1))
                 x = f.objects.get(num)
@@ -232,7 +284,9 @@ def _page(f: _File, head: bytes, streams: list[_Object], out: Pdf, seen: set[int
                     else:
                         out.lost = True  # a picture kept in a form no picture block takes
             args = []
-    return "".join(words)
+    text = "".join(words)
+    spaced = any(" " in w for w in words)
+    return text.replace(_GAP, "" if spaced else " ")
 
 
 def read(data: bytes) -> Pdf:

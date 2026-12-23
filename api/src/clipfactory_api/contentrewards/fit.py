@@ -94,7 +94,8 @@ AUTO_SEND = "After it posts, Clip Factory sends it to Content Rewards by itself.
 HAND_SEND = "After it posts, send its link to Content Rewards within 30 minutes. I'll remind you."
 # The agent's ``campaign_rules`` row when Claude's review never came back (``checklist.RULES_UNCHECKED``, §38.13): it
 # reads ``pass: false`` but nothing was judged, so it is a ``check``, never a ``no``.
-UNJUDGED = "Claude couldn't check the campaign's rules. Check it yourself."
+# The agent names the maker of the job's model (§120).
+UNJUDGED = frozenset(f"{ai} couldn't check the campaign's rules. Check it yourself." for ai in ("Claude", "GPT"))
 # The agent's ``logo`` row that passes only because the job's rules didn't ask for a logo.
 LOGO_NOT_ASKED = "This campaign does not ask for a logo."
 # A campaign clip's TikTok before TikTok approves the app with Your Mac posts TikTok off: only the owner's Mac posts it
@@ -166,7 +167,7 @@ def _judged(row: Mapping[str, Any] | None) -> bool:
     """A checklist row the agent really judged: it has a ``pass``, and it isn't the "couldn't check" row."""
     if row is None or not isinstance(row.get("pass"), bool):
         return False
-    return not (row.get("pass") is False and _plain(row.get("note")) == UNJUDGED)
+    return not (row.get("pass") is False and _plain(row.get("note")) in UNJUDGED)
 
 
 def _not_in(current: Iterable[Any], judged: Iterable[Any]) -> list[str]:

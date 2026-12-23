@@ -48,7 +48,8 @@
         "echoReasoning": false,
         "toolResultStatus": false,
         "agentSdk": false,
-        "plainJsonFallback": true
+        "plainJsonFallback": true,
+        "minOutputTokens": 16000
       }
     },
     "opus-5-5": {

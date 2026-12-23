@@ -3155,7 +3155,9 @@ class Pipeline:
             c.items.append(Item("title", "Title under 60 characters", len(title) < 60, f"{len(title)} characters."))
             if st.campaign is not None:
                 c.items.append(self._campaign_tags_item(st.campaign, st.captions[st.clip_ids[id(c)]]))
-        return f"Wrote captions for {count(len(st.candidates), 'clip')}."
+        files = st.attachments
+        refused = files.refused_note(self.claude(st).label()) if files and files.blocks.refused else ""
+        return f"Wrote captions for {count(len(st.candidates), 'clip')}.{refused}"
 
     @staticmethod
     def _campaign_tags_item(campaign: Campaign, captions: dict[str, str]) -> Item:

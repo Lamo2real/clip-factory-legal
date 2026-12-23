@@ -6,19 +6,25 @@ from __future__ import annotations
 
 import json
 import zlib
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from botocore.exceptions import ClientError
 
 from clipfactory_agent import attachments as att
+from clipfactory_agent import captions as captions_mod
 from clipfactory_agent import livestatus, pdftext
 from clipfactory_agent import pipeline as pipeline_mod
-from clipfactory_agent.bedrock import Bedrock, ModelAccessError, Traits, model_unavailable
+from clipfactory_agent.agent import find_with_converse
+from clipfactory_agent.bedrock import Bedrock, ModelAccessError, ModelError, Traits, model_unavailable
+from clipfactory_agent.moments import Moment
 from clipfactory_agent.skills import SkillsBlock
 from clipfactory_agent.usage import Meter, Prices
 
 from .deep_support import ToolClient, client_error
+from .test_agent import brief
 from .test_attachments import PNG, Reader, row
 from .test_model_choice import CLAUDE_TOOLS, Choice, run
 from .test_pipeline import World, assert_ready
@@ -79,6 +85,10 @@ class Scripted:
         return answer
 
 
+def moment() -> Moment:
+    return Moment(1.0, 30.0, "reaction", "He did what", "no way", 20.0, 21.0, "w", 8.0, "s")
+
+
 def said(*content: dict[str, Any], stop: str = "end_turn") -> dict[str, Any]:
     return {"stopReason": stop, "output": {"message": {"role": "assistant", "content": list(content)}}}
 
@@ -105,6 +115,7 @@ def test_the_traits_come_from_models_json() -> None:
         tool_result_status=False,
         agent_sdk=False,
         plain_json_fallback=True,
+        min_output_tokens=16000,
     )
     assert Bedrock("global.anthropic.claude-fable-5-1", "eu-north-1", client=client).traits == Traits()
 
@@ -149,11 +160,8 @@ async def test_refused_tools_become_a_plain_json_request(wording: str) -> None:
         assert "JSON schema" in request["messages"][0]["content"][-1]["text"]
 
 
-@pytest.mark.parametrize(
-    "wording", ["tool_choice: forced is not supported", "Forced tool use is not allowed with this model."]
-)
-async def test_a_refused_forced_choice_in_any_wording_switches_to_auto(wording: str) -> None:
-    client = Scripted(refuse(wording), said(called({"ok": True}), stop="tool_use"))
+async def test_claude_still_switches_only_a_refused_forced_choice_to_auto() -> None:
+    client = Scripted(refuse("tool_choice: forced is not supported"), said(called({"ok": True}), stop="tool_use"))
     client.check = lambda kw: None  # Claude takes a forced choice until it says otherwise
     b = Bedrock("global.anthropic.claude-fable-5-1", "eu-north-1", client=client)
     got = await b.structured(
@@ -165,6 +173,136 @@ async def test_a_refused_forced_choice_in_any_wording_switches_to_auto(wording: 
         schema=SCHEMA,
     )
     assert got == {"ok": True} and b.forced_tool_choice is False
+
+
+async def test_claude_is_held_to_its_tool_call_and_an_unrelated_tool_error_is_not_swallowed() -> None:
+    claude = "global.anthropic.claude-fable-5-1"
+    client = Scripted(refuse("Invalid tool schema."))
+    client.check = lambda kw: None
+    b = Bedrock(claude, "eu-north-1", client=client)
+    kwargs: dict[str, Any] = {"system": "s", "skills": SkillsBlock("", {}), "content": [{"text": "go"}]}
+    kwargs |= {"tool": "ready", "description": "d", "schema": SCHEMA}
+    with pytest.raises(ClientError):
+        await b.structured(**kwargs)
+    assert b.forced_tool_choice is True and len(client.requests) == 1
+    client.answers = [said({"text": '{"ok": true}'}), said(called({"ok": True}), stop="tool_use")]
+    assert await b.structured(**kwargs) == {"ok": True} and len(client.requests) == 3
+
+
+async def test_a_refused_tool_history_becomes_a_plain_json_request() -> None:
+    client = Scripted(
+        said(called({"ok": 1}), stop="tool_use"),
+        refuse("This model doesn't support toolResult content blocks."),
+        said({"text": '{"ok": true}'}),
+    )
+    b, got = await ask(client)
+    assert got == {"ok": True} and b.use_tools is False
+    last = client.requests[-1]
+    assert "toolConfig" not in last and len(last["messages"]) == 1
+    assert "Problems with your last answer" in last["messages"][0]["content"][-1]["text"]
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        refuse("Operation not allowed"),
+        refuse("Invalid JSON schema in request"),
+        refuse("This model doesn't support the system field."),
+        refuse("This model doesn't support images."),
+        TimeoutError(),
+    ],
+)
+async def test_any_failed_first_call_gives_up_on_astra_but_not_on_claude(failure: Exception) -> None:
+    async def fail(kwargs: dict[str, Any]) -> dict[str, Any]:
+        raise failure
+
+    astra = Bedrock(ASTRA, "eu-north-1", client=Scripted())
+    astra._call = fail  # type: ignore[method-assign]
+    assert await astra.probe(skills=LONG_SKILLS) is failure and not astra.reachable
+    claude = Bedrock("global.anthropic.claude-fable-5-1", "eu-north-1", client=Scripted())
+    claude._call = fail  # type: ignore[method-assign]
+    assert await claude.probe(skills=LONG_SKILLS) is None
+
+
+async def test_the_astra_probe_sends_a_picture_and_a_nested_schema_and_a_bad_answer_counts() -> None:
+    client = Scripted(said(called({"ok": True}), stop="tool_use"))
+    b = Bedrock(ASTRA, "eu-north-1", client=client)
+    assert await b.probe(skills=LONG_SKILLS) is None and b.reachable
+    sent = client.requests[0]
+    assert "image" in sent["messages"][0]["content"][0] and sent["inferenceConfig"]["maxTokens"] == 16000
+    assert "seen" in sent["toolConfig"]["tools"][0]["toolSpec"]["inputSchema"]["json"]["properties"]
+    never = Scripted(*[said({"text": "no"})] * 3)
+    assert isinstance(await Bedrock(ASTRA, "eu-north-1", client=never).probe(skills=LONG_SKILLS), ModelError)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [refuse("Operation not allowed"), said({"text": '{"clips": ['}, stop="max_tokens")],
+)
+async def test_captions_fall_back_to_the_template(answer: Any) -> None:
+    b = Bedrock(ASTRA, "eu-north-1", client=Scripted(answer))
+    b.use_tools = False
+    got = await captions_mod.write_captions(
+        b,
+        [captions_mod.ClipText("c1", moment(), "words")],
+        notes="",
+        skills=LONG_SKILLS,
+        skills_text="",
+        system="s",
+    )
+    assert got["c1"]["youtubeTitle"]
+
+
+async def test_captions_do_not_hide_a_missing_model() -> None:
+    b = Bedrock(ASTRA, "eu-north-1", client=Scripted(client_error("AccessDeniedException", "No access.")))
+    with pytest.raises(ModelAccessError):
+        await captions_mod.write_captions(
+            b,
+            [captions_mod.ClipText("c1", moment(), "words")],
+            notes="",
+            skills=LONG_SKILLS,
+            skills_text="",
+            system="s",
+        )
+
+
+async def test_astra_is_asked_for_as_many_moments_as_the_owner_wants() -> None:
+    b = replace(brief(duration=1200, clip_max=10), language="sv")
+    wanted = b.wanted
+    assert wanted > 6
+    client = Scripted(said(called({"candidates": []}, "submit_moments"), stop="tool_use"))
+    await find_with_converse(b, Bedrock(ASTRA, "eu-north-1", client=client), skills=LONG_SKILLS)
+    sent = client.requests[0]
+    text = sent["messages"][0]["content"][0]["text"]
+    assert f"0–{wanted} moments" in text and "language: sv" in text
+    schema = sent["toolConfig"]["tools"][0]["toolSpec"]["inputSchema"]["json"]
+    assert schema["properties"]["candidates"]["maxItems"] == wanted
+
+
+@pytest.mark.parametrize(("refusals", "left", "said_so"), [(1, "words", "pictures"), (2, "none", "files")])
+async def test_refused_files_keep_the_words_when_they_can(refusals: int, left: str, said_so: str) -> None:
+    files = att.OwnerFiles(
+        [
+            {"text": att.BLOCKS_NOTE},
+            {"text": "<file>PDF words</file>"},
+            {"image": {"format": "png", "source": {"bytes": b"x"}}},
+        ]
+    )
+    client = Scripted(*[refuse("Could not process image")] * refusals, said(called({"ok": True}), stop="tool_use"))
+    b = Bedrock(ASTRA, "eu-north-1", client=client)
+    await b.structured(
+        system="s",
+        skills=LONG_SKILLS,
+        content=[{"text": "go"}],
+        tool="ready",
+        description="d",
+        schema=SCHEMA,
+        files=files,
+    )
+    sent = json.dumps(client.requests[-1])
+    assert ("PDF words" in sent) is (left == "words") and '"image"' not in sent
+    assert files.refused == said_so
+    assert att.Attachments(blocks=files).refused_note("GPT").startswith(" GPT did not take")
 
 
 @pytest.mark.parametrize(
@@ -268,6 +406,49 @@ def test_pdf_words_and_pictures() -> None:
     for bad in (b"%PDF-1.7 nothing here", pdf("BT /F1 12 Tf <00010002> Tj ET", font="/Type0")):
         got = pdftext.read(bad)
         assert got.text == "" and got.jpegs == [] and got.lost
+
+
+def test_words_split_by_kerning_stay_whole() -> None:
+    got = pdftext.read(pdf("BT /F1 12 Tf 10 700 Td (A V) Tj 9 0 Td (ideo) Tj 0 -14 Td (next) Tj ET"))
+    assert got.text == "A Video\nnext"
+    assert pdftext.read(pdf("BT /F1 12 Tf (one) Tj 40 0 Td (two) Tj ET")).text == "one two"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "1 0 0 rg 10 10 50 50 re f",
+        "10 10 m 20 30 40 50 60 70 c S",
+        "BI /W 1 /H 1 ID (\x00( EI",
+    ],
+)
+def test_drawings_and_inline_pictures_are_said_to_be_left_out(content: str) -> None:
+    got = pdftext.read(pdf(f"BT /F1 12 Tf (kept) Tj ET {content}"))
+    assert got.text == "kept" and got.lost
+
+
+def test_a_plain_page_background_is_not_a_drawing() -> None:
+    assert not pdftext.read(pdf("1 g 0 0 612 792 re f BT /F1 12 Tf (kept) Tj ET")).lost
+
+
+def test_renumbered_letters_and_odd_escapes() -> None:
+    got = pdftext.read(pdf('BT /F1 12 Tf (!"#) Tj ET', font="/Type1 /Encoding << /Differences [33 /a /b /c] >>"))
+    assert got.text == "" and got.lost
+    assert pdftext.read(pdf("BT /F1 12 Tf (v\\8 \\9) Tj ET")).text == "v8 9"
+
+
+def mapped(cmap: str) -> bytes:
+    data = pdf("BT /F1 12 Tf <0041> Tj ET", font="/Type0 /ToUnicode 9 0 R")
+    packed = zlib.compress(cmap.encode())
+    return data + b"9 0 obj << /Filter /FlateDecode >>\nstream\n" + packed + b"\nendstream endobj\n"
+
+
+def test_a_hostile_pdf_is_bounded() -> None:
+    surrogates = pdftext.read(mapped("beginbfrange <0041> <0043> <D7FF> endbfrange"))
+    surrogates.text.encode()
+    huge = pdftext.read(mapped("beginbfrange " + "<0000> <FFFF> <0041> " * 60 + "endbfrange"))
+    assert huge.lost
+    assert pdftext.read(b"%PDF-1.7\n" + b"1 0 obj " * 40_000).lost
 
 
 async def test_a_pdf_reaches_astra_as_words_and_pictures_after_the_owners_images() -> None:

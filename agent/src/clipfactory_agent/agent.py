@@ -8,7 +8,9 @@ Converse over each transcript window with a strict tool schema."""
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
+import math
 import os
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
@@ -534,6 +536,21 @@ async def find_with_converse(
     # video's length (§52 F4); every window still gets the notes and their text files.
     files_left = bool(b.files)
 
+    # A model without the Agent SDK finds every moment here, so it is told how many the owner wants and in which
+    # language. Claude's fallback asks as before.
+    traits = getattr(bedrock, "traits", None)
+    only_way = traits is not None and not traits.agent_sdk
+    per_window = min(20, max(6, math.ceil(b.wanted / len(wins)))) if only_way else 6
+    schema = CANDIDATES_SCHEMA
+    if per_window > 6:
+        schema = copy.deepcopy(CANDIDATES_SCHEMA)
+        schema["properties"]["candidates"]["maxItems"] = max(8, per_window)
+    ask = f"Return the best 0–{per_window} moments in this part; quality beats quantity."
+    if only_way:
+        ask += f" Try for {per_window} good ones."
+        if b.language:
+            ask += f" The video's language: {b.language}."
+
     async def one(start: float, end: float) -> None:
         nonlocal done, answered, files_left
         text = signals_mod.timeline(b, start, end)
@@ -543,7 +560,7 @@ async def find_with_converse(
                 prompt = (
                     f"Video: {b.title!r} by {b.channel or 'unknown'} ({b.platform}). This part covers "
                     f"{hms(start)}–{hms(end)} of {hms(b.duration)}.\nOwner's notes: {b.owner_notes or '(none)'}\n"
-                    f"{hints(b, start, end)}\n\nReturn the best 0–6 moments in this part; quality beats quantity."
+                    f"{hints(b, start, end)}\n\n{ask}"
                     f"{CONVERSE_TAKE if b.wants_take else ''}"
                     f"\n\n<transcript>\n{text}\n</transcript>"
                 )
@@ -555,7 +572,7 @@ async def find_with_converse(
                         content=[{"text": prompt}],
                         tool="submit_moments",
                         description="Submit the best clip moments in this part of the video.",
-                        schema=CANDIDATES_SCHEMA,
+                        schema=schema,
                         files=files,
                     )
                 except JobCanceled:

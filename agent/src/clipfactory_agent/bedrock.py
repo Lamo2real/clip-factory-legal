@@ -25,16 +25,18 @@ first, so a model the account cannot call is found before a job depends on it.""
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from . import livestatus
 from . import usage as usage_mod
+from .attachments import OwnerFiles
 from .retry import retry
 from .schema import check
 from .skills import SkillsBlock, compose_system
@@ -51,6 +53,10 @@ _POOL = ThreadPoolExecutor(MODEL_THREADS, thread_name_prefix="cf-model")
 
 class ModelError(Exception):
     """The model did not produce a usable answer."""
+
+
+class OutOfRoom(TransientError):
+    """The model reached ``maxTokens`` before its answer was complete."""
 
 
 # Bedrock's answers when a model or inference profile cannot be called from this account: no model access, a model
@@ -130,6 +136,7 @@ class Traits:
     tool_result_status: bool = True
     agent_sdk: bool = True
     plain_json_fallback: bool = False
+    min_output_tokens: int = 0  # the least ``maxTokens`` a call asks for (0: each call's own)
 
 
 def _prices() -> usage_mod.Prices:
@@ -143,7 +150,8 @@ def traits_of(model_id: str) -> Traits:
     entry = prices.models.get(prices.resolve(model_id)[0]) or {}
     raw = entry.get("requestShape") or {}
     camel = {name: re.sub(r"_(\w)", lambda m: m.group(1).upper(), name) for name in Traits.__dataclass_fields__}
-    return Traits(**{name: bool(raw[key]) for name, key in camel.items() if key in raw})
+    defaults = asdict(Traits())
+    return Traits(**{name: type(defaults[name])(raw[key]) for name, key in camel.items() if key in raw})
 
 
 def model_unavailable(e: BaseException) -> bool:
@@ -225,6 +233,33 @@ PROBE_SCHEMA: dict[str, Any] = {
     "required": ["ok"],
     "properties": {"ok": {"type": "boolean"}},
 }
+
+
+# A model that is not Claude is probed with what a job really sends, a nested schema and a picture, so a refusal of
+# either shows before the job depends on it.
+SHAPE_PROBE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["ok"],
+    "properties": {
+        "ok": {"type": "boolean"},
+        "seen": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["what"],
+                "properties": {"what": {"type": "string"}},
+            },
+        },
+    },
+}
+PROBE_JPEG = base64.b64decode(  # a 16x16 grey square
+    "/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAg+Pkk+SVVVVVVVVWRdZGhoaGRkZGRoaGhwcHCDg4NwcHBoaHBwfHyDg4+Tj4eHg4eTk5ubm7q6"
+    "srLZ2eD/////xABKAAEAAAAAAAAAAAAAAAAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAEAEAAAAAAAAAAAAAAAAAAAAAEQEAAAAAAAAAAAAAAAAA"
+    "AAAA/8AAEQgAEAAQAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8AAA//2Q=="
+)
 
 
 def face_rows(r: dict[str, Any], height: int) -> tuple[float | None, float | None]:
@@ -336,24 +371,29 @@ class Bedrock:
 
     async def probe(self, *, skills: SkillsBlock) -> BaseException | None:
         """One small structured call to see whether this model can be called at all, with the owner's skills first
-        like every call (it also writes them to the prompt cache for the calls that follow). Returns Bedrock's
-        refusal when the model is unavailable (``model_unavailable``), else None: an answer, or any other failure
-        (busy, a timeout, a bad answer), which is not a reason to give up on the model. A model that answered once
-        is not asked again."""
+        like every call (it also writes them to the prompt cache for the calls that follow). Returns why the job
+        should not use the model, else None. For Claude only an unavailable model is a reason
+        (``model_unavailable``): busy, a timeout or a bad answer is not. A model that is not Claude
+        (``plain_json_fallback``) is new to the account and its request shape unproven, so any failure is, and it is
+        asked with a nested schema and a picture. A model that answered once is not asked again."""
         if self.reachable:
             return None
+        unproven = self.traits.plain_json_fallback
+        content: list[dict[str, Any]] = [{"text": "Set ok to true."}]
+        if unproven:
+            content.insert(0, {"image": {"format": "jpeg", "source": {"bytes": PROBE_JPEG}}})
         try:
             await self.structured(
                 system="You confirm that you can answer.",
                 skills=skills,
-                content=[{"text": "Set ok to true."}],
+                content=content,
                 tool="ready",
                 description="Say that you are ready.",
-                schema=PROBE_SCHEMA,
+                schema=SHAPE_PROBE_SCHEMA if unproven else PROBE_SCHEMA,
                 max_tokens=2000,
             )
         except Exception as e:
-            if model_unavailable(e):
+            if unproven or model_unavailable(e):
                 return e
             log("warn", "model.probe_failed", model=self.model_id, error=type(e).__name__, detail=str(e)[:300])
             return None
@@ -375,7 +415,8 @@ class Bedrock:
         """The model's answer as a dict that fits ``schema``, delivered through the tool ``tool``. ``skills`` goes
         first in the system prompt, then ``system``. ``files`` are the owner's attached images and PDFs
         (attachments.py, §52): they follow ``content``, and when Bedrock refuses them the same request is sent once
-        more without them, so a file never fails the call."""
+        more without its pictures and documents (the words stay), then without any of them, so a file never fails the
+        call; an ``OwnerFiles`` list records what was dropped."""
         from botocore.exceptions import ClientError
 
         use_tools = self.use_tools
@@ -390,6 +431,8 @@ class Bedrock:
 
         extra = list(files or [])
         messages = first()
+        max_tokens = max(max_tokens, self.traits.min_output_tokens)
+        feedback_text = ""
         tool_config: dict[str, Any] = {
             "tools": [{"toolSpec": {"name": tool, "description": description, "inputSchema": {"json": schema}}}]
         }
@@ -421,20 +464,33 @@ class Bedrock:
                     self.cache_points = False
                     attempt -= 1
                     continue
-                if invalid and self.forced_tool_choice and ("tool" in msg or "forced" in msg):
+                if (
+                    invalid
+                    and self.forced_tool_choice
+                    and ("tool_choice" in msg or "toolchoice" in msg or "tool choice" in msg)
+                ):
                     log("info", "bedrock.forced_tool_choice_off", model=self.model_id)
                     self.forced_tool_choice = False
                     attempt -= 1
                     continue
-                if invalid and self.traits.plain_json_fallback and use_tools and len(messages) == 1 and "tool" in msg:
+                # At any turn: tools may be taken and only the retry's toolUse/toolResult history refused.
+                if invalid and self.traits.plain_json_fallback and use_tools and "tool" in msg:
                     log("info", "bedrock.tools_off", model=self.model_id, detail=msg[:300])
                     use_tools = False
                     messages = first()
+                    if feedback_text:
+                        messages[0]["content"].append({"text": feedback_text})
                     attempt -= 1
                     continue
                 if invalid and extra and attempt == 0:
                     log("warn", "bedrock.files_refused", model=self.model_id, files=len(extra), detail=msg[:300])
-                    extra = []
+                    # First only the pictures and documents go: a PDF's words are text blocks and stay. The first
+                    # text block is the files' lead-in, so one alone says nothing.
+                    words = [b for b in extra if "text" in b]
+                    kept = words if 1 < len(words) < len(extra) else []
+                    if isinstance(files, OwnerFiles):
+                        files.refused = "pictures" if kept else "files"
+                    extra = kept
                     messages = first()
                     attempt -= 1
                     continue
@@ -447,7 +503,8 @@ class Bedrock:
             blocks = ((r.get("output") or {}).get("message") or {}).get("content") or []
             use = next((b["toolUse"] for b in blocks if "toolUse" in b and b["toolUse"].get("name") == tool), None)
             if use is None:
-                value = json_answer(blocks)
+                # Claude is held to its tool call, as before; a model that may have no tools can answer in text.
+                value = json_answer(blocks) if self.traits.plain_json_fallback else None
                 if value is None:
                     problems = [f"You did not call {tool}." if use_tools else "The answer was not a JSON object."]
                 else:
@@ -470,6 +527,7 @@ class Bedrock:
             if not self.traits.echo_reasoning:
                 echo = [b for b in blocks if "reasoningContent" not in b and b.get("text") != ""]
             messages.append({"role": "assistant", "content": echo or [{"text": "(no answer)"}]})
+            feedback_text = "Problems with your last answer: " + "; ".join(problems[:20])
             feedback = "Problems: " + "; ".join(problems[:20]) + nudge()
             # Every tool call in the answer needs its result, or the next request is refused.
             status = {"status": "error"} if self.traits.tool_result_status else {}
@@ -482,7 +540,7 @@ class Bedrock:
                 results = [{"text": feedback}]
             messages.append({"role": "user", "content": results})
             if stop == "max_tokens":
-                raise TransientError("The model ran out of room for its answer.")
+                raise OutOfRoom("The model ran out of room for its answer.")
         raise ModelError(f"The model's answer did not fit the expected shape ({'; '.join(problems[:3])}).")
 
     async def detect_layout(self, jpeg: bytes, width: int, height: int, *, skills: SkillsBlock) -> FrameLayout:
