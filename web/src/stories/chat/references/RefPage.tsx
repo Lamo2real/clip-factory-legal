@@ -43,7 +43,6 @@ import { rememberProjectName } from "../project.ts";
 import { modelIdLine, modelName, modelOf, sendPick, unusableWords, usableUsual, type AiInfo, type Usual } from "../../studio/ai.tsx";
 import { referencesChanged } from "../../studio/hooks.ts";
 import { TechDetails } from "../../studio/kit.tsx";
-import { sendToProduction } from "../send.ts";
 import { scheduleDelete } from "../undo.ts";
 import { AnalysisView } from "./Analysis.tsx";
 import { RefPlayer } from "./Player.tsx";
@@ -660,9 +659,8 @@ export function RefPage({ ws, refId }: { ws: string; refId: string }) {
                   className={cx("st-chat-btn", ref.status === "analyzed" && "st-chat-btn--main")}
                   aria-disabled={ref.status !== "analyzed" || undefined}
                   data-press={ref.status === "analyzed" ? "strong" : ""}
-                  onClick={(e) => {
+                  onClick={() => {
                     if (ref.status !== "analyzed") return setWhyNot("Analyze it first, then use it in a video.");
-                    sendToProduction(e.currentTarget);
                     navigate(productionNewHref({ referenceIds: [ref.refId] }));
                   }}
                 >

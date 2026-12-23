@@ -295,11 +295,7 @@ export function ActionCard({
   async function tap(e: MouseEvent<HTMLButtonElement>) {
     if (plan.kind === "broken" || state.kind === "busy") return;
     const button = e.currentTarget;
-    if (plan.kind === "go") {
-      // "Make the video": small cards fly from the button to Production while the page opens.
-      if (action.kind === "make_video") sendToProduction(button);
-      return navigate(plan.href);
-    }
+    if (plan.kind === "go") return navigate(plan.href);
     const at = centerOf(button);
     setState({ kind: "busy" });
     try {

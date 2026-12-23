@@ -21,7 +21,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { A } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { navigate } from "../../lib/router.ts";
-import { storiesGoLater, useAppActive } from "../pane.tsx";
+import { storiesBehind, storiesGoLater, useAppActive } from "../pane.tsx";
 import { storiesReduceMotion } from "../prefs.ts";
 import { usePoll } from "../../lib/hooks.ts";
 import { useStoriesLoad } from "../load.ts";
@@ -90,6 +90,8 @@ export function ProductionScreen({ ws, page }: StoriesScreenProps) {
   return <ProductionList ws={ws} filter={filterOf(page.name === "production" ? page : {})} />;
 }
 
+/** After the server says yes to Make the video, the page holds this long so the tick shows, then opens the video. */
+const SENT_HOLD_MS = 520;
 /** A driving-safety idea no checked advice covers: it cannot become a video (§45.11.5). */
 const blockedIdea = (i: Idea) => i.category === "driving_safety" && (i.needsGuidance || !i.safetyTopicId);
 
@@ -846,7 +848,14 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
       // Little cards fly from the button to Production in the menu: the video went there.
       sendOff(made, sendTarget("production"));
       toast.success("Making your video now!");
-      storiesGoLater(storiesHref({ name: "production_story", storyId: story.storyId }));
+      // The tick shows ("On its way") and the cards leave, then the video opens (Clip Factory's own hold). Busy stays
+      // on, so a second tap starts nothing; a page the owner went to meanwhile is left alone.
+      const from = location.pathname;
+      const open = () => {
+        if (location.pathname === from || storiesBehind()) storiesGoLater(storiesHref({ name: "production_story", storyId: story.storyId }));
+      };
+      if (storiesReduceMotion()) open();
+      else setTimeout(open, SENT_HOLD_MS);
     } catch (e) {
       const msg = say(e);
       setNoAdvice(isConflict(e) && /checked advice/i.test(msg));
@@ -1084,14 +1093,14 @@ function NewVideo({ ws, ideaId, refIds: givenRefs, castIds, durationSec, seriesI
               </span>
             ) : (
               <button data-press="" type="button" className="st-btn st-vd-save" aria-disabled={busy || saving || undefined} onClick={() => !busy && !saving && void pressDraft.run(() => saveDraft(false))}>
-                <PressLabel state={pressDraft.state} busy={DRAFT_WORDS.saving}>
-                  {saving ? DRAFT_WORDS.saving : DRAFT_WORDS.save}
+                <PressLabel state={saving && pressDraft.state === "idle" ? "busy" : pressDraft.state} busy={DRAFT_WORDS.saving}>
+                  {DRAFT_WORDS.save}
                 </PressLabel>
               </button>
             )}
             <button data-press="strong" type="button" className="st-btn st-btn--main st-s-big st-make" aria-disabled={busy || undefined} onClick={() => !busy && void make()}>
-              <PressLabel state={pressMake.state} busy="Starting…" done="On its way">
-                {busy ? "Starting…" : "Make the video"}
+              <PressLabel state={busy && pressMake.state === "idle" ? "busy" : pressMake.state} busy="Starting…" done="On its way">
+                Make the video
               </PressLabel>
             </button>
           </div>
@@ -1378,8 +1387,8 @@ function StoryProduction({ ws, storyId }: { ws: string; storyId: string }) {
                 <>
                   <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} note="Just for this run. Your settings stay the same." />
                   <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy !== "none" || undefined} onClick={() => busy === "none" && void again()}>
-                    <PressLabel state={pressAgain.state} busy="Starting…">
-                      {busy === "again" ? "Starting…" : story.status === "draft" && story.stale.length === STEP_ORDER.length ? "Make the video" : firstStale ? `Try again from “${stepLabel(firstStale, story.ownScript)}”` : "Try again"}
+                    <PressLabel state={busy === "again" && pressAgain.state === "idle" ? "busy" : pressAgain.state} busy="Starting…">
+                      {story.status === "draft" && story.stale.length === STEP_ORDER.length ? "Make the video" : firstStale ? `Try again from “${stepLabel(firstStale, story.ownScript)}”` : "Try again"}
                     </PressLabel>
                   </button>
                   {job?.status === "failed" ? <SettingsFix sentence={job.error} /> : null}

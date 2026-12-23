@@ -742,10 +742,15 @@ function SentSheet({ sent, onClose, onRetry, mac }: { sent: PublishingJob[]; onC
       {/* Posted: the tick draws itself in (strokes, then the star burst's sparkle around the title). */}
       {done ? <DrawTick ring size={36} className="st-s-posted__tick" /> : null}
       {done && stamp ? <Stamp key={stamp} word="POSTED" className="st-s-posted__stamp" onDone={unstamp} /> : null}
-      {/* The places it went to light up one after another (decoration: each row below names its place). */}
+      {/* A place lights up once its video is up there, one after another; one still on its way stays dim, a failed one
+          plain (decoration: each row below names its place and says how it went). */}
       <div className="st-s-lit" aria-hidden="true">
         {sent.map((j, i) => (
-          <span key={j.publishingJobId} className="st-s-lit__mark" style={{ animationDelay: `${180 + i * 140}ms` }}>
+          <span
+            key={j.publishingJobId}
+            className={`st-s-lit__mark${j.publishingStatus === "posted" ? " is-lit" : j.publishingStatus === "failed" || j.publishingStatus === "needs_attention" ? " is-failed" : ""}`}
+            style={{ animationDelay: `${180 + i * 140}ms` }}
+          >
             <PlatformMark platform={j.platform} size={24} />
           </span>
         ))}

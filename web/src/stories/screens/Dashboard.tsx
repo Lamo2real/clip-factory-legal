@@ -34,7 +34,6 @@ import { CountStat, IconTile, StepDots, two } from "../glass/reel/index.ts";
 import { STEP_ORDER } from "../api/types.ts";
 import { StepsDone } from "../studio/StepTrack.tsx";
 import { ProgressBar } from "../studio/kit.tsx";
-import { sendOnTap } from "../chat/send.ts";
 import { SETUP_ICON } from "./Setup.tsx";
 import { useWorkspaceConfig } from "../settings/data.ts";
 import { isSkippedPlatform, isSocialHref, leftOf } from "../skips.ts";
@@ -127,9 +126,11 @@ function Stat({ id, value, label, caption, href, wide, i }: { id: string; value:
 
 export { stillStuck } from "../studio/retryPost.ts";
 
-/** A button that tries a post again: a ring while it asks, a tick once the server says yes, a nudge when it did not. */
-function RetryButton({ onRetry, main = false, quiet = false, busy, icon = false, children }: { onRetry: (el: HTMLElement) => Promise<boolean>; main?: boolean; quiet?: boolean; busy: boolean; icon?: boolean; children: string }) {
+/** A button that tries a post again: a ring while it asks, a tick once the server says yes, a nudge when it did not.
+ * "ask": the server wants the owner's yes first (another account): the button just rests, neither tick nor nudge. */
+function RetryButton({ onRetry, main = false, quiet = false, busy, icon = false, children }: { onRetry: (el: HTMLElement) => Promise<boolean | "ask">; main?: boolean; quiet?: boolean; busy: boolean; icon?: boolean; children: string }) {
   const press = usePressState();
+  const [asked, setAsked] = useState(false);
   return (
     <StButton
       main={main}
@@ -139,10 +140,16 @@ function RetryButton({ onRetry, main = false, quiet = false, busy, icon = false,
       onClick={(e) => {
         // Kid-proof: never disabled; a second tap while it is trying says no (the deny sound).
         const el = e.currentTarget;
-        if (!busy) void press.run(() => onRetry(el));
+        if (busy) return;
+        setAsked(false);
+        void press.run(async () => {
+          const out = await onRetry(el);
+          if (out === "ask") setAsked(true);
+          return out !== false;
+        });
       }}
     >
-      <PressLabel state={press.state} busy="Trying…" done="On its way">
+      <PressLabel state={asked ? "idle" : press.state} busy="Trying…" done="On its way">
         {icon ? <StIcon name="retry" size={18} /> : null}
         {children}
       </PressLabel>
@@ -160,13 +167,13 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
   const [busy, setBusy] = useState<string | null>(null);
   // The API asks before a post goes to another account than before (error.account, §45.34): yes or not now, here.
   const [ask, setAsk] = useState<{ id: string; account: ErrorAccount; message: string; mac: boolean } | null>(null);
-  const retry = async (id: string, platform: Platform | null | undefined, el: HTMLElement | null, mac: boolean, confirmAccount?: string): Promise<boolean> => {
+  const retry = async (id: string, platform: Platform | null | undefined, el: HTMLElement | null, mac: boolean, confirmAccount?: string): Promise<boolean | "ask"> => {
     setBusy(id);
     const r = await retryPost(ws, { publishingJobId: id, platform, mac }, { confirmAccount });
     setBusy(null);
     if (r.kind === "ask") {
       setAsk({ id, account: r.account, message: r.message, mac });
-      return false;
+      return "ask";
     }
     if (r.kind === "error") {
       toast.error(r.message);
@@ -670,7 +677,7 @@ function SetupCard({ data }: { data: Onboarding | null }) {
         </div>
       </div>
       {/* Carry on: the cards fly to Production, where the work goes (decoration; the tap goes on at once). */}
-      <StLinkButton href="/stories/setup" main className="st-setupcard__go" onClick={data.done > 0 && left.length ? sendOnTap : undefined}>
+      <StLinkButton href="/stories/setup" main className="st-setupcard__go">
         {data.done === 0 ? "Start the setup" : left.length ? "Carry on" : "Finish"}
       </StLinkButton>
     </section>
@@ -702,7 +709,7 @@ export function DashboardScreen({ ws }: StoriesScreenProps) {
               <StIcon name="bulb" size={20} />
               New idea
             </StLinkButton>
-            <StLinkButton href="/stories/production/new" main={!settingUp && !empty} data-press="strong" onClick={sendOnTap}>
+            <StLinkButton href="/stories/production/new" main={!settingUp && !empty} data-press="strong">
               <StIcon name="clapper" size={20} />
               Make a video
             </StLinkButton>
@@ -720,7 +727,7 @@ export function DashboardScreen({ ws }: StoriesScreenProps) {
           <StEmpty
             title="Your studio is ready"
             action={
-              <StLinkButton href="/stories/production/new" main={!settingUp} data-press="strong" onClick={sendOnTap}>
+              <StLinkButton href="/stories/production/new" main={!settingUp} data-press="strong">
                 Make your first video
               </StLinkButton>
             }

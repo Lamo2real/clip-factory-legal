@@ -450,7 +450,6 @@ function NavList({ full, on, ws, listRef, id, tabAfter }: { full: boolean; on: (
             <li>
               <A
                 href={storiesHref(item.page)}
-                data-press=""
                 data-send-target={item.page.name === "production" ? "production" : undefined}
                 className={`st-rail__item${on(item) ? " is-active" : ""}`}
                 aria-current={on(item) ? "page" : undefined}
@@ -833,12 +832,16 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       fade();
       const item = list.querySelector<HTMLElement>(".st-rail__item.is-active");
       if (!item || list.scrollHeight <= list.clientHeight) return;
+      // A row pinned at the foot (st-frame.css, a short window) is always in view; the others scroll to above the two.
+      const row = item.closest("li");
+      if (row && getComputedStyle(row).position === "sticky") return;
+      const pinned = parseFloat(getComputedStyle(list).scrollPaddingBottom) || 0;
       const box = list.getBoundingClientRect();
       const at = item.getBoundingClientRect();
       const top = at.top - box.top + list.scrollTop;
       const bottom = at.bottom - box.top + list.scrollTop;
-      if (top >= list.scrollTop && bottom <= list.scrollTop + list.clientHeight) return;
-      list.scrollTop = Math.max(0, bottom - list.clientHeight + 6);
+      if (top >= list.scrollTop && bottom <= list.scrollTop + list.clientHeight - pinned) return;
+      list.scrollTop = Math.max(0, bottom - list.clientHeight + Math.max(6, pinned));
       fade();
     };
     show();
@@ -949,7 +952,6 @@ function StoriesShell({ page }: { page: StoriesPage }) {
                 <A
                   href={storiesHref(item.page)}
                   className={`st-tabbar__item${on(item) ? " is-active" : ""}`}
-                  data-press=""
                   data-send-target={item.page.name === "production" ? "production" : undefined}
                   aria-current={on(item) ? "page" : undefined}
                   aria-label={tabName(word, item.label)}

@@ -738,8 +738,8 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
                     });
                   }}
                 >
-                  <PressLabel state={pressApprove.state} busy="Approving…" done="Approved">
-                    {busy === "approve" ? "Approving…" : "Approve"}
+                  <PressLabel state={busy === "approve" && pressApprove.state === "idle" ? "busy" : pressApprove.state} busy="Approving…" done="Approved">
+                    Approve
                   </PressLabel>
                 </button>
                 {block ? (

@@ -24,7 +24,6 @@ import { storiesReduceMotion } from "../prefs.ts";
 import { isStoriesPath, storiesHref } from "../routes.ts";
 import { StIcon, StTech, type StIconName } from "../ui.tsx";
 import { BuildIn, IconTile, PickOne, Tag as ReelTag } from "../glass/reel/index.ts";
-import { sendToProduction } from "../chat/send.ts";
 import { useAppActive } from "../pane.tsx";
 import { merged, ModelMenu, sendPick, TaskLine, useAiInfo, useAiTask, usualFor, type AiInfo } from "../studio/ai.tsx";
 import { makeCalm, useArrival } from "../studio/arrive.ts";
@@ -1027,9 +1026,8 @@ function IdeaCard({
             className={cx("st-btn", "st-s-idea__make", blocked && "is-blocked")}
             data-press="strong"
             aria-disabled={blocked || undefined}
-            onClick={(e) => {
+            onClick={() => {
               if (blocked) return setProblem(BLOCKED_NEXT);
-              sendToProduction(e.currentTarget);
               navigate(storiesHref({ name: "production_new", ideaId: idea.ideaId, ...(idea.seriesId ? { seriesId: idea.seriesId } : {}) }));
             }}
           >

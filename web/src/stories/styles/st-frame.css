@@ -256,8 +256,9 @@
   height: var(--st-nav-bar-h);
   border-radius: 0;
 }
-.st-tabbar__item > *,
-.st-circle > * {
+/* (never the tap's light, press.css: it lies over the whole tab) */
+.st-tabbar__item > :where(:not(.press-light)),
+.st-circle > :where(:not(.press-light)) {
   position: relative;
 }
 .st-tabbar__item svg,
@@ -1040,4 +1041,54 @@
 /* The page's parts breathe. */
 .stories-app .st-main > .st-needs {
   margin-bottom: var(--s12);
+}
+
+/* ---------- A short window (1024 x 768): every row stays 44 px ----------
+   First the sections give up their air (the twelve then fit in 528 px of room); below that the pages scroll and Social
+   accounts and Settings stay put at the foot, over them, just above the switch. */
+.stories-app .st-rail:not(.is-folded) .st-rail__list {
+  margin-block: -7px; /* a hair more box and a little less padding than the sides: the twelve rows then fit from 846 px high */
+  padding-block: 4px; /* (528 px of room; the focus ring is 4 px) */
+  scroll-padding-bottom: 92px; /* the two pinned rows and the padding: a page scrolled into view lands above them */
+}
+@container st-rail-list (height < 566px) {
+  .stories-app .st-rail .st-rail__item {
+    min-height: 44px;
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__group {
+    display: none;
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:not(.glide) ~ li {
+    margin-top: calc(-1 * var(--s8));
+  }
+}
+@container st-rail-list (height < 528px) {
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:nth-last-child(-n + 2) {
+    position: sticky;
+    z-index: 2;
+    background: var(--st-rail-pin, #f2f4f7); /* the column's own colour, so the pages pass under them unseen */
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:nth-last-child(2) {
+    bottom: 44px;
+    box-shadow: 0 -1px 0 #e3e6ee;
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:last-child {
+    bottom: 0;
+    box-shadow: 0 var(--s6) 0 var(--st-rail-pin, #f2f4f7);
+  }
+  /* A pinned row carries its own white pill: the sliding one stays with the scrolled pages. */
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:nth-last-child(-n + 2) > .st-rail__item.is-active {
+    background: #fff;
+    box-shadow: var(--st-sheen-cream);
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__list:has(> li:nth-last-child(-n + 2) > .is-active) > .glide {
+    visibility: hidden;
+  }
+}
+/* The fade that says "more below" ends above the pinned rows. */
+.stories-app .st-rail:not(.is-folded) .st-rail__list.has-more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 93px - var(--h3)), transparent calc(100% - 93px), #000 calc(100% - 93px));
+}
+.stories-app:not([data-look="colours"]) .st-rail {
+  --st-rail-pin: #ececec; /* the column is 94% #f4f4f4: halfway between what it shows over black and over white */
 }
