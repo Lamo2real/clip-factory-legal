@@ -560,7 +560,7 @@ function ModelForm({ start, editing, taken, onSaved, onCancel, ws }: { start: Mo
         </Note>
       ) : null}
       <div className="st-stg-actions">
-        <Btn main type="submit" off={busy ? "Saving…" : undefined}>
+        <Btn main type="submit" busy={busy} off={busy ? "Saving…" : undefined}>
           <SIcon name={editing ? "check" : "plus"} size={20} />
           {busy ? "Saving…" : editing ? "Save the changes" : "Add the model"}
         </Btn>
@@ -660,7 +660,7 @@ function OwnRow({
             <strong>Remove {m.label}?</strong> It goes from every list. Clip Factory is not touched.
           </p>
           <div className="st-stg-actions">
-            <Btn danger main off={busy ? "Removing…" : undefined} onClick={() => void remove()}>
+            <Btn danger main busy={busy} off={busy ? "Removing…" : undefined} onClick={() => void remove()}>
               Yes, remove it
             </Btn>
             <Btn quiet onClick={() => setSure(false)}>

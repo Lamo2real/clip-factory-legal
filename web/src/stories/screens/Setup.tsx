@@ -53,6 +53,7 @@ import { notReadyLine } from "../settings/VideoSection.tsx";
 import { isSkippedPlatform, leftOf, useSkip } from "../skips.ts";
 import { DisconnectedNote, isPlatform, PlatformCard, useSocial } from "./Connections.tsx";
 import { staggerStyle } from "../../lib/drawIn.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { DrawGlyph } from "./socialDraw.tsx";
 import type { StoriesScreenProps } from "./types.ts";
 
@@ -161,7 +162,8 @@ function useCheckModels(ws: string, start: ModelInfo[], onChecked?: (models: Mod
       live.current = false;
     };
   }, []);
-  const check = async () => {
+  /** True once every model has answered the check, false when it could not finish. */
+  const check = async (): Promise<boolean> => {
     setChecking(true);
     try {
       const startedAt = Date.now();
@@ -170,7 +172,7 @@ function useCheckModels(ws: string, start: ModelInfo[], onChecked?: (models: Mod
       while (task.status === "queued" || task.status === "running") {
         if (Date.now() - startedAt > CHECK_GIVE_UP_MS) throw new Error(CHECK_TOO_LONG);
         await new Promise((r) => setTimeout(r, CHECK_EVERY_MS));
-        if (!live.current) return;
+        if (!live.current) return false;
         try {
           task = await storiesApi().getTask(ws, task.taskId);
           misses = 0;
@@ -181,13 +183,15 @@ function useCheckModels(ws: string, start: ModelInfo[], onChecked?: (models: Mod
       }
       if (task.status === "failed") throw new Error(task.error ?? "Check models did not finish. Tap it again.");
       const fresh = await storiesApi().getAi(ws);
-      if (!live.current) return;
+      if (!live.current) return false;
       setModels(fresh.models);
       const ok = fresh.models.filter((m) => m.status === "ok").length;
       toast.success(`${ok} of ${fresh.models.length} models answered.`);
       onChecked?.(fresh.models);
+      return true;
     } catch (e) {
       if (live.current) toast.error(friendlyMessage(e));
+      return false;
     } finally {
       if (live.current) setChecking(false);
     }
@@ -195,12 +199,16 @@ function useCheckModels(ws: string, start: ModelInfo[], onChecked?: (models: Mod
   return { checking, models, check };
 }
 
-function CheckRow({ checking, busy, onCheck }: { checking: boolean; busy: boolean; onCheck: () => void }) {
+function CheckRow({ checking, busy, onCheck }: { checking: boolean; busy: boolean; onCheck: () => Promise<boolean> }) {
+  const press = usePressState();
   return (
     <div className="st-setup__row">
-      <StButton disabled={checking || busy} onClick={onCheck}>
-        <StIcon name="retry" size={18} />
-        {checking ? "Checking every model…" : "Check models"}
+      <StButton disabled={checking || busy} onClick={() => void press.run(onCheck)}>
+        {/* No held room for the long busy words: the button stays its own size until it is pressed. */}
+        <PressLabel state={checking ? "busy" : press.state} done="Checked">
+          <StIcon name="retry" size={18} />
+          {checking ? "Checking every model…" : "Check models"}
+        </PressLabel>
       </StButton>
       <span className="st-setup__hint">Sends each model one tiny real question.</span>
     </div>
@@ -250,7 +258,7 @@ function EnvironmentStep({ ws, ai, onSaved, onChecked, busy, setBusy, done = fal
           </li>
         ))}
       </ul>
-      <CheckRow checking={checking} busy={busy} onCheck={() => void check()} />
+      <CheckRow checking={checking} busy={busy} onCheck={check} />
       <SaveBar
         busy={busy}
         quiet={done}
@@ -344,7 +352,7 @@ function ModelStep({
           {chosen.label} does not offer {EFFORT_LABEL[ai.ai.defaultEffort]}.
         </p>
       ) : null}
-      <CheckRow checking={checking} busy={busy} onCheck={() => void check()} />
+      <CheckRow checking={checking} busy={busy} onCheck={check} />
       <SaveBar busy={busy} quiet={done && !changed} label={chosen ? (needsLevel ? `Use ${chosen.label}: pick its level next` : `Use ${chosen.label}`) : "Use this model"} onSave={save} />
     </>
   );
@@ -441,8 +449,10 @@ function SaveBar({ busy, label, onSave, off = false, quiet = false }: { busy: bo
           void onSave(el);
         }}
       >
-        <StIcon name="check" size={18} />
-        {busy ? "Saving…" : label}
+        <PressLabel state={busy ? "busy" : "idle"} busy="Saving…">
+          <StIcon name="check" size={18} />
+          {label}
+        </PressLabel>
       </StButton>
     </div>
   );

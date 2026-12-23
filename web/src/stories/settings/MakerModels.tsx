@@ -293,7 +293,7 @@ function MakerForm({ ws, start, kind, taken, onSaved, onCancel }: { ws: string; 
         </Note>
       ) : null}
       <div className="st-stg-actions">
-        <Btn main type="submit" off={busy ? "Saving…" : undefined}>
+        <Btn main type="submit" busy={busy} off={busy ? "Saving…" : undefined}>
           <SIcon name={editing ? "check" : "plus"} size={20} />
           {busy ? "Saving…" : editing ? "Save the changes" : "Add the model"}
         </Btn>
@@ -374,7 +374,7 @@ function MakerRow({ ws, m, keySaved, onChanged, onEdit }: { ws: string; m: Maker
             <strong>Remove {m.label}?</strong> It goes from every list. Clip Factory is not touched.
           </p>
           <div className="st-stg-actions">
-            <Btn danger main off={busy ? "Removing…" : undefined} onClick={() => void remove()}>
+            <Btn danger main busy={busy} off={busy ? "Removing…" : undefined} onClick={() => void remove()}>
               Yes, remove it
             </Btn>
             <Btn quiet onClick={() => setSure(false)}>

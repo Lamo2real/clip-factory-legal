@@ -527,3 +527,197 @@
 .st-steps__list > li.lift-in {
   --lift-delay: min(calc(var(--stagger) * 2 + var(--i, 0) * var(--stagger)), var(--stagger-max));
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the setup ----------
+   The title loose on the page, the steps in one card with the white one sliding, the step in one card: what it shows is
+   parted by thin lines, what it lets you pick is rows with a round mark. */
+
+.stories-app .st-page.st-setup {
+  max-width: 1040px;
+  gap: var(--s11);
+}
+.stories-app:not([data-look="window"], [data-look="picture"]) .st-setup__head.st-glass {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.stories-app:not([data-look="window"], [data-look="picture"]) .st-setup__head.st-glass::after,
+.stories-app:not([data-look="window"], [data-look="picture"]) .st-setup__head.st-glass::before {
+  display: none;
+}
+.stories-app .st-setup__num {
+  color: var(--st-text-muted);
+  font-size: var(--st-fs-h3);
+  font-weight: 500;
+}
+.stories-app .st-setup__of {
+  color: var(--st-text-muted);
+  font-size: var(--st-fs-small);
+  vertical-align: baseline;
+}
+.stories-app .st-setup .st-setup__heading {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.stories-app .st-setup .st-setup__intro {
+  color: var(--st-text-muted);
+}
+
+.stories-app .st-setup .st-steps__item {
+  border-radius: var(--st-r-control);
+}
+.stories-app .st-setup .st-steps__item:not(.is-on):hover {
+  background: rgb(255 255 255 / 0.7);
+}
+.stories-app .glide--st-steps {
+  border-radius: var(--st-r-control);
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-steps__mark {
+  border-radius: 50%;
+  background: #f0f2f7;
+}
+.stories-app .st-steps__item.is-done .st-steps__mark {
+  background: var(--st-mint);
+}
+.stories-app .st-steps__item.is-on .st-steps__mark {
+  background: var(--st-action);
+}
+.stories-app .st-steps__item.is-on.is-done .st-steps__mark {
+  background: var(--st-mint);
+}
+.stories-app .st-steps__skipped {
+  padding: 0;
+  background: none;
+  color: var(--st-chip-amber);
+}
+.stories-app .st-steps__item.is-on .st-steps__skipped {
+  background: none;
+  color: var(--st-chip-amber);
+}
+
+.stories-app .st-setup__panel {
+  gap: var(--s9);
+}
+.stories-app .st-setup__stepno {
+  color: var(--st-text-muted);
+  font-family: var(--st-font);
+}
+.stories-app .st-setup .st-setup__title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.stories-app .st-setup__title-icon {
+  border-radius: var(--st-r-inner);
+  background: #f0f2f7;
+}
+.stories-app .st-setup__lede {
+  color: var(--st-text-muted);
+}
+.stories-app .st-setup__body {
+  gap: var(--s9);
+}
+.stories-app .st-setup__facts,
+.stories-app .st-agents {
+  gap: 0;
+}
+.stories-app .st-setup__facts li,
+.stories-app .st-agent {
+  position: relative;
+  padding: var(--s5) 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-setup__facts li + li::before,
+.stories-app .st-agent + .st-agent::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--st-track);
+}
+.stories-app .st-setup__facts .st-icon {
+  color: var(--st-accent);
+}
+.stories-app .st-agent__text strong {
+  font-weight: 600;
+}
+
+/* A list to pick from (the models): rows edge to edge in the step's card, the chosen one pale blue. */
+.stories-app .st-setup__panel .st-pick.st-pick--stack {
+  gap: 0;
+  margin-inline: calc(-1 * var(--s1));
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.stories-app .st-setup__panel .st-pick--stack > .st-pick__opt {
+  position: relative;
+  padding: var(--s5) var(--s1) var(--s5) calc(var(--s1) + 34px);
+  border-radius: 0;
+}
+.stories-app .st-setup__panel .st-pick--stack > .st-pick__opt {
+  color: var(--st-text-strong);
+}
+.stories-app .st-setup__panel .st-pick--stack .st-pick__label {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.stories-app .st-setup__panel .st-pick--stack .st-pick__line {
+  color: var(--st-text-muted);
+}
+.stories-app .st-setup__panel .st-pick--stack > .st-pick__opt + .st-pick__opt::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--st-track);
+  pointer-events: none;
+}
+.stories-app .st-setup__panel .st-pick--stack > .st-pick__opt::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--s1);
+  width: 20px;
+  height: 20px;
+  margin-top: -10px; /* half of it: centred on the row */
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #fff 0 8px, #aab0c0 8.5px 9.6px, transparent 10px);
+}
+.stories-app .st-setup__panel .st-pick--stack > .st-pick__opt.is-on::before {
+  background: radial-gradient(circle closest-side, #fff 0 3px, var(--st-accent) 3.6px 9.6px, transparent 10px);
+}
+.stories-app .st-setup__panel .st-pick--stack > .glide--st {
+  border-radius: 0;
+}
+.stories-app .st-setup__panel .st-pick--stack > .st-pick__opt:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--st-accent);
+}
+
+.stories-app .st-left {
+  gap: var(--s9);
+}
+.stories-app .st-left__why .st-note {
+  padding: 0;
+  background: none;
+}
+.stories-app .st-setup .st-left__title {
+  font-weight: 600;
+}
+.stories-app .st-left__tag {
+  color: var(--st-chip-amber);
+}
+.stories-app .st-ring__track {
+  stroke: var(--st-track);
+}
