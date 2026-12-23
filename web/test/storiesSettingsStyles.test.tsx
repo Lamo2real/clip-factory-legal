@@ -9,6 +9,7 @@
 // Picture) and Frosted, all under the one grey glass (CONTRACTS §63 G14: every pane the same smoke, Clip Factory's
 // --glass-smoke), on a card, on the lighter step of a row inside a card, on the hero, and loose on the page.
 import { readFileSync } from "node:fs";
+import { legacy } from "./lightSplit.ts";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DIMENSIONS_CSS, dim, px } from "./fixtures/dimensions.ts";
@@ -18,7 +19,8 @@ import { CREAM, ELEVATION, ELEVATION_TOP, PRESETS, WHITE, contrast, hexToRgb, lu
 const STYLES = join(import.meta.dirname, "..", "src", "stories", "styles");
 const SCREEN = readFileSync(join(import.meta.dirname, "..", "src", "stories", "screens", "Settings.tsx"), "utf8");
 const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "");
-const read = (f: string) => strip(readFileSync(join(STYLES, f), "utf8"));
+// The dark system's sheets (the light look's block is cut: test/storiesLightLook.test.ts holds it).
+const read = (f: string) => strip(legacy(f, readFileSync(join(STYLES, f), "utf8")));
 /** Settings' own files (the ownership map in GLASS-CONTRACT.md). */
 const FILES = ["settings.css", "st-settings.css", "st-settings-video.css"] as const;
 const CSS = read("settings.css");
@@ -145,7 +147,7 @@ interface Place {
   tokens: Tokens;
 }
 const PLACES: Place[] = [
-  ...PRESETS.map((p): Place => {
+  ...PRESETS.filter((x) => x.id !== "light").map((p): Place => {
     const v = veilsFor({ mode: "colours", strength: "clear", colours: [...p.colours], picture: null }, "none");
     const stage = mix(SMOKE, lightest(meshSpots(p.colours)), v.page);
     const under = lightest(stageSpots(p.colours).map((s) => mix(SMOKE, s, v.page)));
