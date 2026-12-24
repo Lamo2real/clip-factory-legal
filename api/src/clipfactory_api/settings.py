@@ -84,7 +84,19 @@ DEFAULTS: dict[str, Any] = {
     "takeOn": True,
     "takeVoice": True,
     "takeStyle": "",
+    # The Stats page: what 1,000 views cost in paid ads (US dollars, the owner's own number; null shows "Set a
+    # benchmark") and the editing minutes one clip saves (an estimate). Additive: a new key, merged like autoPost.
+    "statsBenchmarks": {"paidPer1000Usd": None, "editMinutesPerClip": 20, "paidByCountry": {}},
+    # Stats: who watches each creator, in the owner's words ({creatorKey: label}). Merged key by key.
+    "statsAudiences": {},
 }
+STATS_PAID_MAX = 100
+STATS_EDIT_MINUTES = (1, 240)
+STATS_UNKNOWN = "statsBenchmarks has a setting Clip Factory does not know."
+STATS_COUNTRIES_MAX = 30
+STATS_AUDIENCES_MAX = 200
+STATS_AUDIENCE_LENGTH = 40
+STATS_CREATOR_KEY_MAX = 200
 TAKE_STYLE_MAX = 120
 TIKTOK_MAC_UNKNOWN = "tiktokMac has a setting Clip Factory does not know."
 VIRAL_UNKNOWN = "viralFollowUp has a setting Clip Factory does not know."
@@ -158,6 +170,10 @@ def _check_field(field: str, value: Any) -> Any:
             return autopost.stored(value)
         case "tiktokMac":
             return _tiktok_mac(None, value)
+        case "statsBenchmarks":
+            return _stats_benchmarks(None, value)
+        case "statsAudiences":
+            return _stats_audiences(None, value)
         case "viralFollowUp":
             return _viral_follow_up(None, value)
         case "clickSound" | "errorSound":
@@ -238,6 +254,75 @@ def _viral_follow_up(current: Any, value: Any) -> dict[str, bool]:
         if not isinstance(value["on"], bool):
             raise bad_request(VIRAL_UNKNOWN)
         out["on"] = value["on"]
+    return out
+
+
+def _stats_price(value: Any, what: str) -> int | float:
+    """US dollars for 1,000 views: above 0, at most ``STATS_PAID_MAX``, 2 decimals at most."""
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise bad_request(f"Type {what} as a number, like 5.50.")
+    if not 0 < value <= STATS_PAID_MAX:
+        raise bad_request(f"The price must be above 0 and at most {STATS_PAID_MAX} dollars.")
+    cents = round(value * 100)
+    if abs(value * 100 - cents) > 1e-6:
+        raise bad_request("Use at most 2 numbers after the dot, like 5.50.")
+    return cents // 100 if cents % 100 == 0 else cents / 100
+
+
+def _stats_benchmarks(current: Any, value: Any) -> dict[str, Any]:
+    """``statsBenchmarks``: ``{paidPer1000Usd, editMinutesPerClip, paidByCountry}`` merged over the stored value; any
+    other key → 400. ``paidPer1000Usd`` is null or a price (``_stats_price``); ``editMinutesPerClip`` a whole number of
+    minutes in ``STATS_EDIT_MINUTES``; ``paidByCountry`` is merged country by country (null removes one)."""
+    if not isinstance(value, dict) or set(value) - set(DEFAULTS["statsBenchmarks"]):
+        raise bad_request(STATS_UNKNOWN)
+    out: dict[str, Any] = copy.deepcopy(DEFAULTS["statsBenchmarks"])
+    if isinstance(current, Mapping):
+        out.update({k: copy.deepcopy(current[k]) for k in out if k in current})
+    if "paidPer1000Usd" in value:
+        paid = value["paidPer1000Usd"]
+        out["paidPer1000Usd"] = None if paid is None else _stats_price(paid, "what 1,000 views cost in ads")
+    if "editMinutesPerClip" in value:
+        lo, hi = STATS_EDIT_MINUTES
+        out["editMinutesPerClip"] = _follow_number(
+            value["editMinutesPerClip"], lo=lo, hi=hi, what="Editing minutes per clip", unit=" minutes"
+        )
+    if "paidByCountry" in value:
+        patch = value["paidByCountry"]
+        if not isinstance(patch, dict):
+            raise bad_request("Send the prices as a list of countries and numbers.")
+        countries = dict(out["paidByCountry"])
+        for code, price in patch.items():
+            if not (isinstance(code, str) and re.fullmatch("[A-Z]{2}", code)):
+                raise bad_request("A country is two capital letters, like SE.")
+            if price is None:
+                countries.pop(code, None)
+            else:
+                countries[code] = _stats_price(price, f"the price for {code}")
+        if len(countries) > STATS_COUNTRIES_MAX:
+            raise bad_request(f"You can set a price for at most {STATS_COUNTRIES_MAX} countries.")
+        out["paidByCountry"] = countries
+    return out
+
+
+def _stats_audiences(current: Any, value: Any) -> dict[str, str]:
+    """``statsAudiences``: ``{creatorKey: audience}`` merged over the stored value; null or an empty label removes."""
+    if not isinstance(value, dict):
+        raise bad_request("Send the audiences as a list of creators and words.")
+    out: dict[str, str] = dict(current) if isinstance(current, Mapping) else {}
+    for creator, label in value.items():
+        if not (isinstance(creator, str) and 0 < len(creator) <= STATS_CREATOR_KEY_MAX):
+            raise bad_request("Clip Factory does not know that creator.")
+        if label is not None and not isinstance(label, str):
+            raise bad_request("Type the audience as words, like Gamers.")
+        word = (label or "").strip()
+        if not word:
+            out.pop(creator, None)
+            continue
+        if len(word) > STATS_AUDIENCE_LENGTH:
+            raise bad_request(f"An audience can be at most {STATS_AUDIENCE_LENGTH} letters.")
+        out[creator] = word
+    if len(out) > STATS_AUDIENCES_MAX:
+        raise bad_request(f"You can set an audience for at most {STATS_AUDIENCES_MAX} creators.")
     return out
 
 
@@ -326,6 +411,12 @@ def merge_update(current: Mapping[str, Any], patch: Mapping[str, Any], *, now: s
             continue
         if field == "viralFollowUp":
             out[field] = _viral_follow_up(current.get("viralFollowUp"), value)  # merged like tiktokMac (§77)
+            continue
+        if field == "statsBenchmarks":
+            out[field] = _stats_benchmarks(current.get("statsBenchmarks"), value)  # merged like tiktokMac
+            continue
+        if field == "statsAudiences":
+            out[field] = _stats_audiences(current.get("statsAudiences"), value)  # merged key by key
             continue
         out[field] = _check_field(field, value)
     if out["clipMax"] < out["clipMin"]:

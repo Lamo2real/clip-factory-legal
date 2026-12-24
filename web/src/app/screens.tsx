@@ -38,6 +38,7 @@ export const screens = {
   library: chunk(() => import("../screens/library/Library.tsx")),
   clip: chunk(() => import("../screens/clip/ClipPerformance.tsx")),
   money: chunk(() => import("../screens/money/MoneyDashboard.tsx")),
+  stats: chunk(() => import("../screens/stats/StatsPage.tsx")),
   settings: chunk(() => import("../screens/settings/Settings.tsx")),
   campaigns: chunk(() => import("../screens/campaigns/CampaignsPage.tsx")),
   find: chunk(() => import("../screens/campaigns/FindPage.tsx")),
@@ -59,6 +60,8 @@ export function chunkOf(route: Route): Chunk<unknown> | null {
       return screens.clip;
     case "money":
       return screens.money;
+    case "stats":
+      return screens.stats;
     case "settings":
     case "cr_setup":
     case "getpaid":
@@ -93,7 +96,7 @@ let idleDone = false;
 export function preloadTabs(): void {
   if (idleDone || typeof window === "undefined") return;
   idleDone = true;
-  const order = [screens.review, screens.library, screens.jobs, screens.money, screens.settings, screens.job, screens.campaigns];
+  const order = [screens.review, screens.library, screens.jobs, screens.money, screens.stats, screens.settings, screens.job, screens.campaigns];
   const idle = (
     window as Window & {
       requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number;

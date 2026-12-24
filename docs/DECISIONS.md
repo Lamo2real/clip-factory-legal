@@ -4131,6 +4131,16 @@ blur on the bars is what the video shows. The page change is one Web Animation o
 (`pageIn.ts`), so it never turns a fixed dock inside a page into a child of the page. The older style tests keep reading
 the dark system through `test/lightSplit.ts`; `test/lightLook.test.ts` holds the light look to its own rules.
 
+## ADR-182 Stats are computed on read from stored posts and snapshots; the forecast is a damped linear or exponential fit
+
+- **Context.** Reach proof and a forecast (§117); the data is stored.
+- **Decision.** (1) `GET /v1/stats` reads posts, snapshots, follower days, jobs and clips each time; no new table or
+  job. (2) Fit linear and exponential, keep the one that predicts the last 7 days best, damp the growth, band from the
+  residuals; under 14 days says "not enough". (3) Country numbers are YouTube's only, saved once a day by the money
+  run on its `ACCTSTAT` item. (4) Audiences are a label the owner gives each creator.
+- **Why not a model service.** One person's few points; a small fit is honest and free.
+- **Known limit.** Snapshots last 90 days; TikTok has no watch data; no platform names audiences.
+
 ## ADR-183 Offer Opus 5.6 for clips
 
 Use the [global inference profile](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html)

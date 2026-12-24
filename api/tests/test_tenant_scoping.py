@@ -19,6 +19,7 @@ OWNER_PREFIXES = (
     "/v1/follows/keys",
     "/v1/help/search-key",
     "/v1/mail",
+    "/v1/stats",
 )
 OWNER_EXACT = {
     ("PUT", "/v1/setup/{platform}/keys"),

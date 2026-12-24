@@ -23,6 +23,8 @@ export type Route =
   | { name: "clip"; clipId: string }
   /** The money dashboard (§27.4). Its apps, period and sort live in the query, read by the page itself. */
   | { name: "money" }
+  /** The stats page (§117): reach, views per day, what works and the forecast. Its period is read by the page itself. */
+  | { name: "stats" }
   /**
    * Settings is a tree (docs/CONTRACTS.md §15.1): the field, a tree, or one of its branches. Posting › Set up
    * posting has one page per platform (`platform`, §17.1).
@@ -81,6 +83,7 @@ export function match(pathname: string, search = ""): Route {
       : { name: "library", view: "all", week: null };
   }
   if (path === "/money") return { name: "money" };
+  if (path === "/stats") return { name: "stats" };
   if (path === "/campaigns") return { name: "campaigns" };
   if (path === "/campaigns/find") return { name: "campaigns_find" };
   const campaign = /^\/campaigns\/([0-9A-Za-z-]{1,64})$/.exec(path);
@@ -322,7 +325,7 @@ export function decodeHash(raw: string): string {
 }
 
 /** The nav section a route belongs to (a job detail page highlights Jobs). */
-export function section(route: Route): "home" | "jobs" | "review" | "library" | "money" | "settings" | "get_app" | null {
+export function section(route: Route): "home" | "jobs" | "review" | "library" | "money" | "stats" | "settings" | "get_app" | null {
   switch (route.name) {
     case "mock_oauth":
     case "mock_cr_consent":

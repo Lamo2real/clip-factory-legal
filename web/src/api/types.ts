@@ -455,6 +455,20 @@ export interface Settings {
   tiktokMac?: TikTokMacSettings;
   /** Make more like a hit (§77): PUT /v1/settings merges `{ on }`. Absent on old servers (the switch is not shown). */
   viralFollowUp?: { on: boolean };
+  /** Stats page benchmarks (GET /v1/stats). PUT /v1/settings merges the keys sent. Absent on old servers: the defaults. */
+  statsBenchmarks?: StatsBenchmarks;
+  /** The audience the owner gave each creator, by creator key (Statistics page). Absent on old servers: none. */
+  statsAudiences?: Record<string, string>;
+}
+
+/** What the Stats page compares with: the owner's own numbers, both estimates. */
+export interface StatsBenchmarks {
+  /** What ads would cost per 1,000 views, in USD (0 < x <= 100). null (the default): not set, so "Set a benchmark". */
+  paidPer1000Usd: number | null;
+  /** Editing minutes one clip would take by hand (1 to 240). Default 20. */
+  editMinutesPerClip: number;
+  /** What ads would cost per 1,000 views in one country (ISO code, "SE"), USD. Absent: only the general price. */
+  paidByCountry?: Record<string, number>;
 }
 
 /** Your Mac posts TikTok (docs/CONTRACTS.md §47.1). PUT /v1/settings merges `{ on }`. */
@@ -481,7 +495,198 @@ export interface AutoPostSettings {
 export type AutoPostPatch = Partial<Omit<AutoPostSettings, "onAt">>;
 
 /** What PUT /v1/settings takes: any settings, and of auto-posting only the keys that change (merged by the server, §46.3). */
-export type SettingsPut = Omit<Partial<Settings>, "autoPost"> & { autoPost?: AutoPostPatch };
+export type SettingsPut = Omit<Partial<Settings>, "autoPost" | "statsBenchmarks" | "statsAudiences"> & {
+  autoPost?: AutoPostPatch;
+  /** Only the benchmark keys that change (merged by the server). In `paidByCountry`, null removes a country. */
+  statsBenchmarks?: Partial<Omit<StatsBenchmarks, "paidByCountry">> & { paidByCountry?: Record<string, number | null> };
+  /** Only the creators that change (merged by the server); null or "" removes one. */
+  statsAudiences?: Record<string, string | null>;
+};
+
+// ---- Statistics page: GET /v1/stats?days= (owner only) ----
+
+/** The windows the Stats page offers, in days. */
+export type StatsDays = 7 | 28 | 90;
+
+/** A rate (0..1) with where it came from: the platforms that fed it and the views it is weighted over. */
+export interface StatsRate {
+  value: number;
+  coverage: Platform[];
+  views: number;
+}
+
+/** The auto-posting rhythm the numbers come from. */
+export interface StatsCadence {
+  on: boolean;
+  practice: boolean;
+  everyHours: number;
+  perRun: number;
+  perDay: number;
+  places: Platform[];
+}
+
+export interface StatsReach {
+  totalViews: number;
+  clipsPosted: number;
+  viewsPerClip: number | null;
+  engagementRate: StatsRate | null;
+  shareRate: StatsRate | null;
+  followersGained: number | null;
+  linkClickRate: StatsRate | null;
+  hookRate: StatsRate | null;
+  completionRate: StatsRate | null;
+  /** Views in the equally long period just before; null when there is nothing fair to compare with. */
+  previousViews: number | null;
+  /** The largest round number the running total reached, and how many days of the window it took. */
+  milestone: { views: number; days: number } | null;
+}
+
+/** One day of views: every day in the window, zeros included, oldest first. */
+export interface StatsDay {
+  /** YYYY-MM-DD */
+  day: string;
+  byPlatform: Partial<Record<Platform, number>>;
+  total: number;
+  cumulative: number;
+}
+
+/** AI cost is USD and never converted. */
+export interface StatsEfficiency {
+  aiDollars: number | null;
+  /** The views the cost and "what ads would cost" are worked out on: the clips whose AI cost is known. */
+  costViews: number;
+  costPer1000Usd: number | null;
+  paidPer1000Usd: number | null;
+  paidEquivalentUsd: number | null;
+  sourceHours: number | null;
+  viewsPerSourceHour: number | null;
+  clipsMade: number;
+  clipsPublished: number;
+  publishedShare: number | null;
+  minutesPerClip: number;
+  editingMinutesSaved: number;
+}
+
+export type StatsLengthKey = "under-20" | "20-30" | "30-45" | "over-45";
+
+/** One group in "What the system learns". `lift` is viewsPerClip / overall - 1. */
+export interface StatsGroup {
+  key: string;
+  label: string;
+  clips: number;
+  views: number;
+  viewsPerClip: number;
+  lift: number | null;
+  completion: number | null;
+  /** How many of the clips fed `completion`: not every platform reports watch data. */
+  completionClips: number;
+  engagementRate: number | null;
+  shareRate: number | null;
+}
+
+export interface StatsTopClip {
+  clipId: string;
+  hook: string;
+  creator: string | null;
+  /** The audience the owner gave its creator. */
+  audience: string | null;
+  /** Its best platform. */
+  platform: Platform;
+  momentType: string | null;
+  durationSec: number | null;
+  views: number;
+  hookRate: number | null;
+  completion: number | null;
+  shares: number | null;
+  followers: number | null;
+}
+
+export interface StatsLearn {
+  byHook: StatsGroup[];
+  byLength: StatsGroup[];
+  byCreator: StatsGroup[];
+  /** At most 8, most views first. */
+  topClips: StatsTopClip[];
+  /** By the audience the owner gave each creator, most views per clip first. */
+  byAudience: StatsGroup[];
+  creatorsWithoutAudience: number;
+}
+
+export interface StatsMarketRow {
+  /** ISO 3166 alpha-2, upper case. */
+  country: string;
+  views: number;
+  /** 0..1 of all countries' views. */
+  share: number;
+  /** Average share of a clip watched, 0..1. */
+  avgWatched: number | null;
+  engagementRate: number | null;
+  /** The country's own ads price, else the general one. */
+  paidPer1000Usd: number | null;
+}
+
+export interface StatsMarkets {
+  platform: "youtube";
+  days: number;
+  /** YYYY-MM-DD */
+  asOf: string;
+  /** At most 10, most views first. */
+  rows: StatsMarketRow[];
+}
+
+export type StatsJourneyKey = "onboard" | "ingest" | "create" | "publish" | "perform" | "learn" | "grow";
+export type StatsJourneyState = "on_track" | "watch" | "no_data";
+
+export interface StatsJourneyStep {
+  key: StatsJourneyKey;
+  value: number | null;
+  target: number;
+  better: "lower" | "higher";
+  state: StatsJourneyState;
+}
+
+export type StatsForecastMetric = "views" | "followers" | "likes";
+
+export interface StatsForecast {
+  platform: Platform;
+  metric: StatsForecastMetric;
+  state: "ok" | "not_enough";
+  needDays: number | null;
+  now: number | null;
+  in30: number | null;
+  in90: number | null;
+  low30: number | null;
+  high30: number | null;
+  low90: number | null;
+  high90: number | null;
+  method: "linear" | "exponential" | null;
+  /** A fraction: 0.05 is 5 % a week. */
+  growthPerWeek: number | null;
+  /** The guess or its band was held back somewhere in the 90 days: no odds are claimed for the band. */
+  capped: boolean;
+  basedOnDays: number;
+  /** At most 90 points, oldest first. */
+  history: { day: string; value: number }[];
+  /** 90 days ahead. */
+  future: { day: string; value: number; low: number; high: number }[];
+}
+
+/** GET /v1/stats?days= */
+export interface StatsView {
+  generatedAt: string;
+  days: number;
+  /** Posted to in the window, in the usual platform order. */
+  platforms: Platform[];
+  cadence: StatsCadence;
+  reach: StatsReach;
+  daily: StatsDay[];
+  efficiency: StatsEfficiency;
+  learn: StatsLearn;
+  journey: StatsJourneyStep[];
+  forecast: StatsForecast[];
+  /** null until YouTube has given country numbers. */
+  markets: StatsMarkets | null;
+}
 
 /** What the Mac is doing with a TikTok post right now (§47.1). */
 export type MacStep = "video" | "opening" | "uploading" | "settings" | "pressing" | "finding";
@@ -2841,6 +3046,8 @@ export interface Api {
   getMoneyClips(query: MoneyClipsQuery): Promise<MoneyClips>;
   /** GET /v1/followers (§43): followers and subscribers right now, per platform. */
   getFollowers(): Promise<FollowersView>;
+  /** GET /v1/stats?days= (owner only): the Stats page in one read. */
+  getStats(days: StatsDays): Promise<StatsView>;
   /** GET /v1/viral (§77): the hits and their one more like it. */
   listViral(): Promise<ViralList>;
   /** POST /v1/viral/{clipId}/make (§77): the owner's own Make one. 202. */

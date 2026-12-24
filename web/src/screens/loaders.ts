@@ -5,7 +5,7 @@ import { api } from "../api/index.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { dropEarly, shared, startEarly } from "../lib/hooks.ts";
 import { clipPeriod, readChoice, readStored, type DashChoice } from "../lib/moneyDash.ts";
-import type { Api, Clip, LastFive, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview, ViralList } from "../api/types.ts";
+import type { Api, Clip, LastFive, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview, StatsDays, StatsView, ViralList } from "../api/types.ts";
 
 export interface HomeData {
   jobs: Job[];
@@ -75,6 +75,16 @@ export function loadJobs(): ReturnType<Api["listJobs"]> {
 /** The money view (§25.7): Home's money tile, the Money page's earn cards and goals. */
 export function loadMoney(): Promise<MoneyView> {
   return shared("money", () => api().getMoney());
+}
+
+/** The Stats page's cache name (§117): its `useLoad` reads it with the period as the key ("28"). */
+export const STATS_CACHE = "stats";
+/** The period the Stats page opens with, in days. */
+export const STATS_DAYS: StatsDays = 28;
+
+/** The Stats page's numbers for one period (7, 28 or 90 days). */
+export function loadStats(days: StatsDays = STATS_DAYS): Promise<StatsView> {
+  return shared(`${STATS_CACHE}-${days}`, () => api().getStats(days));
 }
 
 /** The names the Money page's own first loads take their early calls by (`takeEarly`). */

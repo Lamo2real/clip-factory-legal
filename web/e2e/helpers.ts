@@ -18,6 +18,7 @@ export const ROUTES: string[] = [
   "/review",
   "/library",
   "/money",
+  "/stats",
   ...SETTINGS_ROUTES,
   "/get-app",
   "/mock-oauth/youtube",

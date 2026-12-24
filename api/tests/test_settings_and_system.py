@@ -20,6 +20,8 @@ DEFAULTS = {
     "youtubePrivacy": "public",
     "earningsRates": {},
     "earningsPaid": {},
+    "statsBenchmarks": {"paidPer1000Usd": None, "editMinutesPerClip": 20, "paidByCountry": {}},
+    "statsAudiences": {},
     "setupSkipped": [],
     "backgroundColours": ["#0f372b", "#efe7da", "#e8392b"],
     "glassStrength": "clear",

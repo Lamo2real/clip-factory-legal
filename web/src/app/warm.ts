@@ -19,7 +19,10 @@ import {
   loadSetup,
   loadViews,
   loadViral,
+  loadStats,
   reviewClips,
+  STATS_CACHE,
+  STATS_DAYS,
 } from "../screens/loaders.ts";
 
 type Ahead = () => Promise<void>;
@@ -74,6 +77,9 @@ function callsOf(route: Route, ahead: boolean): Ahead[] {
       return ahead
         ? [() => prefetch("money", "", loadMoney), () => quiet(screens.money.load().then((m) => m.prefetchMoney()))]
         : [() => prefetch("money", "", loadMoney), () => quiet(startMoneyPage(location.search))];
+    case "stats":
+      // The owner's numbers for the period the page opens with (a member's call is refused and stays quiet).
+      return [() => prefetch(STATS_CACHE, String(STATS_DAYS), () => loadStats(STATS_DAYS))];
     case "campaigns":
       // The Content Rewards overview (the store every Content Rewards screen shares) and the places that are set up.
       return [() => quiet(startCr()), () => prefetch("setup", "", loadSetup)];
@@ -95,13 +101,13 @@ let aheadDone = false;
 
 /**
  * The main tabs' first calls, together once the first screen has settled, once per visit (each is a small call). `from`
- * is the screen already open (its own calls are on their way).
+ * is the screen already open (its own calls are on their way). `owner`: false for a member, who never gets Stats (§117).
  */
-export function warmTabs(from: Route): void {
+export function warmTabs(from: Route, owner = true): void {
   if (aheadDone || typeof window === "undefined") return;
   aheadDone = true;
-  const tabs: Route[] = [{ name: "home" }, { name: "review", jobId: null }, { name: "jobs" }, { name: "library", view: "all", week: null }, { name: "money" }];
-  const calls = tabs.filter((t) => t.name !== from.name).flatMap((t) => callsOf(t, true));
+  const tabs: Route[] = [{ name: "home" }, { name: "review", jobId: null }, { name: "jobs" }, { name: "library", view: "all", week: null }, { name: "stats" }, { name: "money" }];
+  const calls = tabs.filter((t) => t.name !== from.name && (owner || t.name !== "stats")).flatMap((t) => callsOf(t, true));
   afterFirstScreen(() => {
     for (const call of calls) void call();
   });

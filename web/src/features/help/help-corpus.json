@@ -1,5 +1,5 @@
 {
-  "version": "975c2669a404",
+  "version": "ae095616d23f",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -110,6 +110,7 @@
     "/library",
     "/library?view=week",
     "/money",
+    "/stats",
     "/campaigns",
     "/campaigns/find",
     "/campaigns/{campaignId}",

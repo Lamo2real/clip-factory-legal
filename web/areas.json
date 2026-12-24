@@ -8,6 +8,7 @@
   "web/src/screens/library": "Library",
   "web/src/screens/library/WeekView.tsx": "This week",
   "web/src/screens/clip": "Clip numbers",
+  "web/src/screens/stats": "Stats",
   "web/src/components/PerfLines.tsx": "Clip numbers",
   "web/src/components/PlatformStack.tsx": "Clip numbers",
   "web/src/components/Sparkline.tsx": "Clip numbers",

@@ -83,6 +83,7 @@ const TITLES: Record<Route["name"], string> = {
   library: "Library",
   clip: "Clip numbers",
   money: "Money",
+  stats: "Statistics",
   settings: "Settings",
   skill: "Skill",
   get_app: "Get the app",
@@ -434,6 +435,8 @@ function Shell({ held }: { held?: Route }) {
   const active = useAppActive();
   // Next to Clips Funded: the shell draws the switch and the Live chip, the app badge and the Mac download host.
   const hosted = useShellHosted();
+  // (Stats is the owner's alone, §117: a member's idle warm-up never asks for it)
+  const { me } = useSession();
   const live = useRoute();
   const kept = useRef(active || !held ? live : held);
   if (active) kept.current = live;
@@ -550,7 +553,7 @@ function Shell({ held }: { held?: Route }) {
   useEffect(() => {
     if (!active) return;
     preloadTabs();
-    warmTabs(route);
+    warmTabs(route, me?.role !== "member");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
@@ -716,6 +719,10 @@ function Screen({ route }: { route: Route; search?: string }) {
     case "money": {
       const { MoneyDashboard } = screens.money.now() ?? use(screens.money.load());
       return <MoneyDashboard />;
+    }
+    case "stats": {
+      const { StatsPage } = screens.stats.now() ?? use(screens.stats.load());
+      return <StatsPage />;
     }
     case "settings": {
       const { Settings } = screens.settings.now() ?? use(screens.settings.load());
