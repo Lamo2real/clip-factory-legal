@@ -1,7 +1,8 @@
 // "Views per day" (Stats page, section 3): hand-drawn SVG. Bars stack each platform's views for the day (its own
 // colour, the real mark in the legend); a thin ink line is the running total on its own right axis. At most three
 // ticks on each axis and under the chart, no gridlines. A pointer, a tap or Left / Right / Home / End picks a day and
-// shows a small tip, mirrored in a polite live line. A hidden table gives screen readers every day. The bars grow in
+// shows that day's card (date, views, one row per platform with its mark, the total so far) beside the bar, or above the
+// chart on a phone; a polite live line says the same in words. A hidden table gives screen readers every day. The bars grow in
 // the first time the chart comes into view (none under calm motion).
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Platform, StatsDay } from "../../api/types.ts";
@@ -22,6 +23,7 @@ import {
   platformsWithViews,
   stackedBars,
   stepPick,
+  tipPlace,
   topRounded,
 } from "../../lib/statsView.ts";
 import { SERIES } from "./parts.tsx";
@@ -55,6 +57,42 @@ function useDrawnIn<T extends Element>(): [RefObject<T | null>, boolean, boolean
 export function dayTip(d: StatsDay, platforms: readonly Platform[]): string {
   const parts = platforms.filter((p) => (d.byPlatform[p] ?? 0) > 0).map((p) => `${PLATFORM_LABEL[p]} ${fmtCount(d.byPlatform[p] ?? 0)}`);
   return `${longDay(d.day)} · ${fmtCount(d.total)} views${parts.length > 1 ? ` (${parts.join(", ")})` : ""} · ${fmtCount(d.cumulative)} in total`;
+}
+
+/** The picked day's card. Every platform keeps its row, also at 0, so the card never changes size between days. */
+function DayCard({ day, platforms, x, barW, width }: { day: StatsDay; platforms: readonly Platform[]; x: number; barW: number; width: number }) {
+  const { side, left } = tipPlace(x, barW, width);
+  return (
+    <div className="sx-tip" data-side={side} style={{ ["--tip-x" as string]: `${left}px` }} aria-hidden="true">
+      <div className="sx-tip__card">
+        <span className="sx-tip__day">{longDay(day.day)}</span>
+        <span className="sx-tip__sum">
+          <span className="sx-tip__num">{fmtCount(day.total)}</span> {day.total === 1 ? "view" : "views"}
+        </span>
+        <span className="sx-tip__rows">
+          {platforms.map((p) => {
+            const n = day.byPlatform[p] ?? 0;
+            return (
+              <span key={p} className={`sx-tip__row${n > 0 ? "" : " is-zero"}`}>
+                <span className="sx-tip__mark" style={{ color: SERIES[p] }}>
+                  <PlatformMark platform={p} size={18} />
+                </span>
+                <span className="sx-tip__name">{PLATFORM_LABEL[p]}</span>
+                <span className="sx-tip__val">{fmtCount(n)}</span>
+              </span>
+            );
+          })}
+        </span>
+        <span className="sx-tip__row sx-tip__row--total">
+          <span className="sx-tip__mark">
+            <span className="sx-legend__line" />
+          </span>
+          <span className="sx-tip__name">Total so far</span>
+          <span className="sx-tip__val">{fmtCount(day.cumulative)}</span>
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export function ViewsChart({ daily, printing = false }: { daily: readonly StatsDay[]; printing?: boolean }) {
@@ -160,11 +198,7 @@ export function ViewsChart({ daily, printing = false }: { daily: readonly StatsD
             {width > 0 && cumMax > 0 ? <path className="sx-chart__line" d={linePath(line)} pathLength={1} /> : null}
             {width > 0 && pb ? <circle className="sx-chart__dot" cx={line[at!]!.x} cy={line[at!]!.y} r={4} /> : null}
           </svg>
-          {picked ? (
-            <span className="sx-tip" data-align={tipX < width * 0.3 ? "start" : tipX > width * 0.7 ? "end" : "mid"} style={{ left: tipX }} aria-hidden="true">
-              {tip}
-            </span>
-          ) : null}
+          {picked ? <DayCard day={picked} platforms={shown} x={tipX} barW={pb?.w ?? 0} width={width} /> : null}
         </div>
         <span className="sx-chart__axis sx-chart__axis--right" aria-hidden="true" style={{ height }}>
           {rightTicks

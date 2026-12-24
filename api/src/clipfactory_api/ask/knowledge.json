@@ -1,5 +1,5 @@
 {
- "version": "2794a01e601f",
+ "version": "860a6073d160",
  "parts": [
   {
    "id": "app-map",
@@ -723,7 +723,7 @@
    "id": "contracts-117",
    "title": "CONTRACTS: 117. Stats: reach, learnings and forecast (owner request, 2026-12-21)",
    "line": "The Statistics tab: buyers' numbers and a forecast.",
-   "chars": 7476
+   "chars": 8108
   },
   {
    "id": "contracts-118",

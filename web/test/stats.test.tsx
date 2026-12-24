@@ -6,7 +6,7 @@ import type { StatsDays } from "../src/api/types.ts";
 import { forgetLoaded } from "../src/lib/hooks.ts";
 import { fmtWould } from "../src/screens/stats/IfMonetized.tsx";
 import { StatsPage } from "../src/screens/stats/StatsPage.tsx";
-import { countryName, fmtAgainst, fmtPerClip, fmtRate, fmtUsd, heroLine, journeyNumber, timesCheaper, turnedOnTrack, viewsChange } from "../src/lib/statsView.ts";
+import { countryName, fmtAgainst, fmtPerClip, fmtRate, fmtUsd, heroLine, journeyNumber, timesCheaper, tipPlace, turnedOnTrack, viewsChange } from "../src/lib/statsView.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let member = false;
@@ -186,4 +186,32 @@ it("never says about less than a cent for clips that are too short", async () =>
   expect(host.querySelector('.sx-if__row[data-platform="tiktok"] .sx-if__why')?.textContent).toBe(
     "Only clips of 1 minute or more count. At that length: less than 1¢, not counted.",
   );
+});
+
+it("shows the picked day as a card: views, one row per platform with its mark, and the total", async () => {
+  await act(async () => root.render(<StatsPage />));
+  const plot = host.querySelector<HTMLElement>(".sx-chart__plot")!;
+  await act(async () => plot.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+  const card = plot.querySelector(".sx-tip__card")!;
+  const rows = [...card.querySelectorAll(".sx-tip__rows .sx-tip__row")];
+  expect(rows.length).toBe(host.querySelectorAll(".sx-legend .mark").length);
+  for (const r of rows) {
+    expect(r.querySelector("svg.mark")).not.toBeNull();
+    expect(r.querySelector(".sx-tip__val")?.textContent).toMatch(/^\d/);
+  }
+  expect(card.textContent).toContain("Total so far");
+  expect(host.querySelector('.sx-chart [aria-live="polite"]')?.textContent).toContain("in total");
+});
+
+it("keeps the day card inside the chart at every width", () => {
+  for (const [width, bar] of [[240, 4], [330, 40], [495, 10], [520, 10], [700, 90], [1180, 160]] as const) {
+    for (let x = 0; x <= width; x += 5) {
+      const { side, left } = tipPlace(x, bar, width);
+      const w = side === "above" ? Math.min(288, width) : 232;
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(left + w).toBeLessThanOrEqual(width);
+      if (side === "right") expect(left).toBeGreaterThan(x + bar / 2);
+      if (side === "left") expect(left + w).toBeLessThan(x - bar / 2);
+    }
+  }
 });

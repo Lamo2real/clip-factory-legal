@@ -69,3 +69,10 @@ Only real numbers are shown; missing data says so in one short line.
     yet" page shows only before anything was ever posted or made; a quiet period says "Nothing in the last N days". Words: "per 1,000 views", never "CPM".
 * **S9. Not done.** Country numbers from platforms other than YouTube, link clicks beyond X, personas (an audience is
   the owner's own label, not measured).
+
+**Day card (owner request, 2026-12-24).** Pointing at, tapping or arrowing to a day in "Views per day" shows a card: the
+date, the day's views large, one row per platform of the legend (its mark in its series colour, its name, its views; a
+row at 0 stays, quiet) and "Total so far" with the line's key. It sits beside the bar, towards the chart's roomier half,
+and never over it; where the chart is too narrow (phones) it sits above the chart, with marks standing for the names. It
+glides between days (none under reduced motion) and never leaves the chart's sides. The polite live line says the same in
+words. Hidden in Save PDF.
