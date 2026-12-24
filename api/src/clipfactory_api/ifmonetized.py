@@ -102,7 +102,11 @@ def _usd(views: float, per_1000: float) -> float:
 
 def _amounts(platform: str, views: float) -> dict[str, float]:
     program = PROGRAMS[platform]
-    return {bound: _usd(views, getattr(program, bound)) for bound in BOUNDS}
+    return {
+        "low": _usd(views, program.low),
+        "typical": _usd(views, program.typical),
+        "high": _usd(views, program.high),
+    }
 
 
 def _sum(rows: list[dict[str, float]]) -> dict[str, float]:
