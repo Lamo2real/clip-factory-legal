@@ -61,7 +61,7 @@ Only real numbers are shown; missing data says so in one short line.
     10 countries by views; `share` is of all countries' views; the price is the country's, else the general one.
   * Page `/stats`, called "Statistics" (chart icon), period picker by the title: (1) views, the largest, with the
     change on the period before, the milestone and the running total; (2) views per clip, cost per 1,000 views (or
-    "Set ads price"), finish rate; (3) hook rate, engagement, share rate, followers gained, link clicks; (4) views per
+    "Set ads price"), finish rate; (3) hook rate, engagement, share rate, followers gained, link clicks, then "If you were monetized" (§122); (4) views per
     day ("Posts every N h" only while auto-posting is on, not on Practice, with a place to post to); (5) cost and value, with the benchmark editor; (6) what works: audiences ("Add audiences" when none), finish by
     length, hook type, creators, top clips; (7) journey; (8) markets: cost against each country's ads price and a table
     (our cost is the same everywhere and is for the chosen period); (9) forecast, one card with a platform picker (its views and likes are all-time totals and say so); (10) "What the words mean".

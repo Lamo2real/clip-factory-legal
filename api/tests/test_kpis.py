@@ -109,6 +109,7 @@ def test_an_empty_account_has_every_key_and_no_guess(call: Call) -> None:
         "journey",
         "forecast",
         "markets",
+        "ifMonetized",
     }
     assert body["markets"] is None
     assert body["days"] == 28

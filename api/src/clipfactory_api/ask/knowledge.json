@@ -1,5 +1,5 @@
 {
- "version": "1ed4dc52ac51",
+ "version": "2794a01e601f",
  "parts": [
   {
    "id": "app-map",
@@ -177,7 +177,7 @@
    "id": "contracts-25",
    "title": "CONTRACTS: 25. Real earnings: paid-programme progress and platform-reported money (owner request, 2026-11-18)",
    "line": "The owner's words: \"it should be completely for real, real data, nothing that I should add in myself ... a tracking",
-   "chars": 16830
+   "chars": 16881
   },
   {
    "id": "contracts-26",
@@ -723,7 +723,7 @@
    "id": "contracts-117",
    "title": "CONTRACTS: 117. Stats: reach, learnings and forecast (owner request, 2026-12-21)",
    "line": "The Statistics tab: buyers' numbers and a forecast.",
-   "chars": 7439
+   "chars": 7476
   },
   {
    "id": "contracts-118",
@@ -742,6 +742,12 @@
    "title": "CONTRACTS: 121. Calm look (2026-12-21)",
    "line": "Both apps turn light.",
    "chars": 3360
+  },
+  {
+   "id": "contracts-122",
+   "title": "CONTRACTS: 122. If you were monetized (owner request, 2026-12-24)",
+   "line": "The owner: \"i also want you to include how much i would have earned if i was monitized for each platform and a total",
+   "chars": 4188
   },
   {
    "id": "adr-01",
@@ -1022,8 +1028,8 @@
   {
    "id": "adr-47",
    "title": "DECISIONS: ADR-47 Only platform-reported money; the estimates are removed",
-   "line": "The owner asked (2026-11-18) for earnings that are \"completely for real, real data, nothing that I should",
-   "chars": 3821
+   "line": "One exception. The Statistics card \"If you were monetized\" (ADR-187).",
+   "chars": 3942
   },
   {
    "id": "adr-48",
@@ -1842,6 +1848,12 @@
    "chars": 798
   },
   {
+   "id": "adr-187",
+   "title": "DECISIONS: ADR-187 A labelled what-if on Statistics",
+   "line": "The owner asked (2026-12-24) what each platform and all together would have paid if he were monetized,",
+   "chars": 940
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -2073,7 +2085,7 @@
    "id": "testing-what-the-tests-must-cover",
    "title": "TESTING: What the tests must cover",
    "line": "Web (Playwright, mock mode)",
-   "chars": 128135
+   "chars": 128237
   },
   {
    "id": "testing-clips-funded-contracts-45",
@@ -2548,6 +2560,12 @@
    "title": "BUSINESS_REQUIREMENTS: BR-113: Choose GPT 6.3 Astra for clips (2026-12-23)",
    "line": "The owner can pick OpenAI's GPT 6.3 Astra for clip jobs; if it is not turned on, the usual model makes them and says so.",
    "chars": 177
+  },
+  {
+   "id": "business-br-114-what-the-owner-would-have-made-if-monetized-2026-12-2",
+   "title": "BUSINESS_REQUIREMENTS: BR-114: What the owner would have made if monetized (2026-12-24)",
+   "line": "\"If you were monetized\" on Statistics (CONTRACTS §122).",
+   "chars": 538
   }
  ],
  "actions": [

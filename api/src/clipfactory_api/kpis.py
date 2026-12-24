@@ -28,6 +28,7 @@ from statistics import median
 from typing import Any
 
 from . import forecast as fc
+from . import ifmonetized
 from .clock import parse
 
 Item = dict[str, Any]
@@ -593,6 +594,55 @@ def _step(key: str, value: float | None) -> Item:
     }
 
 
+# --- "If you were monetized" (§122) -------------------------------------------------------------------------------
+
+
+def _if_monetized(
+    real: Sequence[Mapping[str, Any]],
+    snapshots: Mapping[str, Sequence[Mapping[str, Any]]],
+    clip_by_id: Mapping[str, Mapping[str, Any]],
+    *,
+    daily: Sequence[Mapping[str, Any]],
+    history: Sequence[date],
+    window: Sequence[date],
+) -> Item:
+    """The page's own views per platform (the sum of ``daily.byPlatform``) and, where a program has a minimum clip
+    length, only what posts of long enough clips gained: a deleted post's weekly total or an unknown length is never
+    counted. ``allTime`` is the lifetime views of every post still stored, each at least what it gained in the window (a
+    recount that dips is not a loss); it is left out when the window uses a deleted post's weekly total."""
+    views: dict[str, int] = defaultdict(int)
+    for row in daily:
+        for platform, gained in row["byPlatform"].items():
+            views[platform] += gained
+    long_gains: dict[str, dict[date, float]] = defaultdict(lambda: dict.fromkeys(window, 0.0))
+    lifetime: dict[str, float] = defaultdict(float)
+    from_posts: set[str] = set()  # platforms whose window views come from stored posts, not weekly totals
+    for post in real:
+        platform = str(post.get("platform"))
+        # Over the same days as the chart, then cut to the window, so a post's gains are the chart's.
+        by_day = post_daily(post, snapshots.get(str(post.get("postId")), ()), history)
+        gains = {d: by_day[d] for d in window}
+        if any(gains.values()):
+            from_posts.add(platform)
+        duration = _num(clip_by_id.get(str(post.get("clipId")), {}).get("durationSec"))
+        if not ifmonetized.counts(platform, duration):
+            continue
+        lifetime[platform] += max(views_of(post), sum(gains.values()))
+        if ifmonetized.PROGRAMS[platform].min_clip_seconds is None:
+            continue
+        for d, v in gains.items():
+            long_gains[platform][d] += v
+    paid: dict[str, int] = {}
+    for platform, seen in views.items():
+        if ifmonetized.PROGRAMS[platform].min_clip_seconds is None:
+            paid[platform] = seen
+        else:  # rounded per day, like the page's views
+            paid[platform] = min(seen, sum(round(v) for v in long_gains[platform].values()))
+    # A total that leaves out deleted posts must never read as covering them.
+    partial = any(seen > 0 and p not in from_posts for p, seen in views.items())
+    return ifmonetized.build(views=views, paid=paid, lifetime_paid=lifetime if real and not partial else None)
+
+
 # --- the whole answer ---------------------------------------------------------------------------------------------
 
 
@@ -712,6 +762,7 @@ def build(
         "journey": journey,
         "forecast": forecasts,
         "markets": markets(acctstats.get("youtube", ()), bench),
+        "ifMonetized": _if_monetized(real, snapshots, clip_by_id, daily=daily, history=history, window=window),
     }
 
 

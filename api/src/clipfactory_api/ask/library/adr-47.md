@@ -1,5 +1,6 @@
 ## ADR-47 Only platform-reported money; the estimates are removed
 
+- **One exception.** The Statistics card "If you were monetized" ([ADR-187](#adr-187-a-labelled-what-if-on-statistics)).
 - **Context.** The owner asked (2026-11-18) for earnings that are "completely for real, real data, nothing that I should
   add in myself": when each platform starts paying, and then what it pays. §21 guessed money from views times a
   per-1,000-view rate the owner could type in, which is the opposite. Research showed only YouTube (Analytics

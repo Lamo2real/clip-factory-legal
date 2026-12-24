@@ -1373,3 +1373,12 @@ The owner can choose Claude Opus 5.6 on Amazon Bedrock for moments and captions 
 ## BR-113: Choose GPT 6.3 Astra for clips (2026-12-23)
 
 The owner can pick OpenAI's GPT 6.3 Astra for clip jobs; if it is not turned on, the usual model makes them and says so.
+
+## BR-114: What the owner would have made if monetized (2026-12-24)
+
+"If you were monetized" on Statistics ([CONTRACTS §122](CONTRACTS.md#122-if-you-were-monetized-owner-request-2026-12-24)).
+
+- AC1. An estimate in US dollars for each platform and a total, from views per 1,000, with a range and sources.
+- AC2. Clips too short for a platform's program are not counted, and the card says so.
+- AC3. It says reused clips may earn nothing.
+- AC4. It never mixes with real money: the Money page and totals show only what platforms reported.

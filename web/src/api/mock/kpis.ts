@@ -22,6 +22,7 @@ import type {
   StatsView,
 } from "../types.ts";
 import { noise } from "./statsData.ts";
+import { ifMonetized } from "./statsEarn.ts";
 
 export type KpisApi = Pick<Api, "getStats">;
 
@@ -449,6 +450,7 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
       journey: JOURNEY.map((j) => judge(j.key, null, j.target, j.better)),
       forecast: ORDER.flatMap((p) => METRICS.map((m) => notEnough(p, m))),
       markets: null,
+      ifMonetized: ifMonetized({}, null),
     };
   }
 
@@ -542,6 +544,9 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
   const byAudience = audienceGroups(byCreator, audienceOf, totalViews / clipsPosted);
   const unfinished = <T extends StatsGroup>(list: T[]): T[] => (bare ? list.map((x) => ({ ...x, completion: null, completionClips: 0 })) : list);
 
+  const forecast = ORDER.flatMap((p) => METRICS.map((m) => forecastFor(p, m, todayStart)));
+  const lifetime = Object.fromEntries(forecast.filter((f) => f.metric === "views").map((f) => [f.platform, f.now ?? 0]));
+
   return {
     generatedAt,
     days,
@@ -592,8 +597,9 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
       creatorsWithoutAudience: byCreator.filter((c) => !audienceOf[c.key]).length,
     },
     journey: JOURNEY.map((j) => judge(j.key, journeyValues[j.key], j.target, j.better)),
-    forecast: ORDER.flatMap((p) => METRICS.map((m) => forecastFor(p, m, todayStart))),
+    forecast,
     markets: bare ? null : marketsFor(bench, todayStart),
+    ifMonetized: ifMonetized(byPlatformTotal, lifetime),
   };
 }
 

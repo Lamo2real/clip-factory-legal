@@ -3,7 +3,7 @@
 The owner's words: *"it should be completely for real, real data, nothing that I should add in myself ... a tracking
 system ... for all these platforms ... how and when I get monetized for each YouTube, Instagram, TikTok ... and once I
 get monetized ... track the actual revenue that I get from each platform and not some fake data."* Decision record:
-DECISIONS.md ADR-47. **This section replaces every money part of §21**: the per-1,000-view guesses, `config/earnings.json`
+DECISIONS.md ADR-47. One exception: the Statistics hypothetical (§122). **This section replaces every money part of §21**: the per-1,000-view guesses, `config/earnings.json`
 and the money screens are gone. Where this section and an earlier one disagree, this one wins.
 
 **The rule.** Clip Factory shows only money a platform's API reported about the owner's account. It never calculates,
