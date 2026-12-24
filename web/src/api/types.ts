@@ -457,6 +457,8 @@ export interface Settings {
   viralFollowUp?: { on: boolean };
   /** Stats page benchmarks (GET /v1/stats). PUT /v1/settings merges the keys sent. Absent on old servers: the defaults. */
   statsBenchmarks?: StatsBenchmarks;
+  /** The audience the owner gave each creator, by creator key (Statistics page). Absent on old servers: none. */
+  statsAudiences?: Record<string, string>;
 }
 
 /** What the Stats page compares with: the owner's own numbers, both estimates. */
@@ -465,6 +467,8 @@ export interface StatsBenchmarks {
   paidPer1000Usd: number | null;
   /** Editing minutes one clip would take by hand (1 to 240). Default 20. */
   editMinutesPerClip: number;
+  /** What ads would cost per 1,000 views in one country (ISO code, "SE"), USD. Absent: only the general price. */
+  paidByCountry?: Record<string, number>;
 }
 
 /** Your Mac posts TikTok (docs/CONTRACTS.md §47.1). PUT /v1/settings merges `{ on }`. */
@@ -491,13 +495,15 @@ export interface AutoPostSettings {
 export type AutoPostPatch = Partial<Omit<AutoPostSettings, "onAt">>;
 
 /** What PUT /v1/settings takes: any settings, and of auto-posting only the keys that change (merged by the server, §46.3). */
-export type SettingsPut = Omit<Partial<Settings>, "autoPost" | "statsBenchmarks"> & {
+export type SettingsPut = Omit<Partial<Settings>, "autoPost" | "statsBenchmarks" | "statsAudiences"> & {
   autoPost?: AutoPostPatch;
-  /** Only the benchmark keys that change (merged by the server). */
-  statsBenchmarks?: Partial<StatsBenchmarks>;
+  /** Only the benchmark keys that change (merged by the server). In `paidByCountry`, null removes a country. */
+  statsBenchmarks?: Partial<Omit<StatsBenchmarks, "paidByCountry">> & { paidByCountry?: Record<string, number | null> };
+  /** Only the creators that change (merged by the server); null or "" removes one. */
+  statsAudiences?: Record<string, string | null>;
 };
 
-// ---- Stats page: GET /v1/stats?days= (owner only) ----
+// ---- Statistics page: GET /v1/stats?days= (owner only) ----
 
 /** The windows the Stats page offers, in days. */
 export type StatsDays = 7 | 28 | 90;
@@ -529,6 +535,10 @@ export interface StatsReach {
   linkClickRate: StatsRate | null;
   hookRate: StatsRate | null;
   completionRate: StatsRate | null;
+  /** Views in the equally long period just before; null when there is nothing fair to compare with. */
+  previousViews: number | null;
+  /** The largest round number the running total reached, and how many days of the window it took. */
+  milestone: { views: number; days: number } | null;
 }
 
 /** One day of views: every day in the window, zeros included, oldest first. */
@@ -543,6 +553,8 @@ export interface StatsDay {
 /** AI cost is USD and never converted. */
 export interface StatsEfficiency {
   aiDollars: number | null;
+  /** The views the cost and "what ads would cost" are worked out on: the clips whose AI cost is known. */
+  costViews: number;
   costPer1000Usd: number | null;
   paidPer1000Usd: number | null;
   paidEquivalentUsd: number | null;
@@ -566,6 +578,8 @@ export interface StatsGroup {
   viewsPerClip: number;
   lift: number | null;
   completion: number | null;
+  /** How many of the clips fed `completion`: not every platform reports watch data. */
+  completionClips: number;
   engagementRate: number | null;
   shareRate: number | null;
 }
@@ -574,6 +588,8 @@ export interface StatsTopClip {
   clipId: string;
   hook: string;
   creator: string | null;
+  /** The audience the owner gave its creator. */
+  audience: string | null;
   /** Its best platform. */
   platform: Platform;
   momentType: string | null;
@@ -591,6 +607,31 @@ export interface StatsLearn {
   byCreator: StatsGroup[];
   /** At most 8, most views first. */
   topClips: StatsTopClip[];
+  /** By the audience the owner gave each creator, most views per clip first. */
+  byAudience: StatsGroup[];
+  creatorsWithoutAudience: number;
+}
+
+export interface StatsMarketRow {
+  /** ISO 3166 alpha-2, upper case. */
+  country: string;
+  views: number;
+  /** 0..1 of all countries' views. */
+  share: number;
+  /** Average share of a clip watched, 0..1. */
+  avgWatched: number | null;
+  engagementRate: number | null;
+  /** The country's own ads price, else the general one. */
+  paidPer1000Usd: number | null;
+}
+
+export interface StatsMarkets {
+  platform: "youtube";
+  days: number;
+  /** YYYY-MM-DD */
+  asOf: string;
+  /** At most 10, most views first. */
+  rows: StatsMarketRow[];
 }
 
 export type StatsJourneyKey = "onboard" | "ingest" | "create" | "publish" | "perform" | "learn" | "grow";
@@ -621,6 +662,8 @@ export interface StatsForecast {
   method: "linear" | "exponential" | null;
   /** A fraction: 0.05 is 5 % a week. */
   growthPerWeek: number | null;
+  /** The guess or its band was held back somewhere in the 90 days: no odds are claimed for the band. */
+  capped: boolean;
   basedOnDays: number;
   /** At most 90 points, oldest first. */
   history: { day: string; value: number }[];
@@ -641,6 +684,8 @@ export interface StatsView {
   learn: StatsLearn;
   journey: StatsJourneyStep[];
   forecast: StatsForecast[];
+  /** null until YouTube has given country numbers. */
+  markets: StatsMarkets | null;
 }
 
 /** What the Mac is doing with a TikTok post right now (§47.1). */

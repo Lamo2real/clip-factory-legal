@@ -19,7 +19,7 @@ import { followsApi } from "./follows.ts";
 import { usersApi } from "./users.ts";
 import { signupApi } from "./signup.ts";
 import { followersApi } from "./followers.ts";
-import { kpisApi, mergeStatsBenchmarks } from "./kpis.ts";
+import { kpisApi, mergeStatsAudiences, mergeStatsBenchmarks, OWNER_AUDIENCES, OWNER_BENCHMARKS } from "./kpis.ts";
 import { mockNumbers } from "./numbers.ts";
 import { followUpPickedFor, viralMockApi, VIRAL_UNKNOWN } from "./viral.ts";
 import { dashData, mockMoneyGrant, moneyApi } from "./money.ts";
@@ -841,7 +841,9 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     publish: () => mockLive.publish({ type: "bank", op: "upsert", id: "bank", partial: true }),
   });
   const followers = followersApi(() => delay());
-  const kpis = kpisApi(() => delay(), () => store.settings.statsBenchmarks);
+  const kpis = kpisApi(() => delay(), () => store.settings.statsBenchmarks, () => store.settings.statsAudiences);
+  // The pretend owner has set an ads price and audiences; "bare" (and "start") have set nothing.
+  if (kpis.controls.scenario() === "owner") store.settings = { ...store.settings, statsBenchmarks: OWNER_BENCHMARKS, statsAudiences: OWNER_AUDIENCES };
   // Make more like a hit (§77): the hits and their one more like it.
   if (!store.viral) store.viral = [];
   const viral = viralMockApi({
@@ -1558,7 +1560,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     },
     async putSettings(patch) {
       await delay(100, 240);
-      const { autoPost: autoPatch, tiktokMac: macPatch, viralFollowUp: viralPatch, statsBenchmarks: benchPatch, ...rest } = patch;
+      const { autoPost: autoPatch, tiktokMac: macPatch, viralFollowUp: viralPatch, statsBenchmarks: benchPatch, statsAudiences: audiencePatch, ...rest } = patch;
       const next: Settings = { ...store.settings, ...rest, hasYoutubeCookies: store.settings.hasYoutubeCookies };
       if (next.clipMin < 1 || next.clipMin > 10) throw bad("The smallest number of clips must be between 1 and 10.");
       if (next.clipMax < next.clipMin || next.clipMax > 10) throw bad("The largest number of clips must be between the smallest and 10.");
@@ -1641,6 +1643,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       }
       // Stats page benchmarks: the keys sent merged over the stored value, checked like the API.
       if (benchPatch !== undefined) next.statsBenchmarks = mergeStatsBenchmarks(store.settings.statsBenchmarks, benchPatch);
+      if (audiencePatch !== undefined) next.statsAudiences = mergeStatsAudiences(store.settings.statsAudiences, audiencePatch);
       if (next.backgroundColours !== undefined) {
         const c = next.backgroundColours;
         if (!Array.isArray(c) || c.length < 1 || c.length > MAX_COLOURS || !c.every(isHexColour)) throw bad("Pick 1 to 3 colours.");

@@ -83,7 +83,7 @@ const TITLES: Record<Route["name"], string> = {
   library: "Library",
   clip: "Clip numbers",
   money: "Money",
-  stats: "Stats",
+  stats: "Statistics",
   settings: "Settings",
   skill: "Skill",
   get_app: "Get the app",

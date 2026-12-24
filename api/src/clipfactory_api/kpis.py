@@ -9,7 +9,8 @@ Sources (all under the owner's ``USER#`` partition):
   the latest snapshot of each day. A post with no snapshot counts its latest views on the day it was posted.
 * ``TOTALWEEK#{week}``: weekly totals kept for good, used only for a platform that has neither snapshots nor posts in
   the last 90 days (posts deleted since), spread evenly over the week.
-* ``ACCTSTAT#{platform}#{day}``: the daily follower (YouTube: subscriber) count.
+* ``ACCTSTAT#{platform}#{day}``: the daily follower (YouTube: subscriber) count; YouTube's also carries the views per
+  country of the last 28 days (``countries``, ``countriesViews``, ``countriesAsOf``).
 * ``JOB#``: ``aiCost.totalDollars`` (US dollars, never converted), ``source.durationSec``, ``createdAt``.
 * ``CLIP#``: ``status``, ``momentType``, ``durationSec``, ``creatorKey``/``creatorName``, ``createdAt``, ``hook``.
 
@@ -19,6 +20,7 @@ Watch numbers say where they came from (``coverage``): TikTok gives none, so it 
 from __future__ import annotations
 
 import itertools
+import math
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timedelta
@@ -36,6 +38,26 @@ HISTORY_DAYS = 90
 TOP_CLIPS = 8
 HOOK_SECONDS = 3.0
 FIRST_DAYS = 14  # the "learn" step compares with the first two weeks of posting
+MILESTONES = (
+    1_000,
+    5_000,
+    10_000,
+    25_000,
+    50_000,
+    100_000,
+    250_000,
+    500_000,
+    1_000_000,
+    2_500_000,
+    5_000_000,
+    10_000_000,
+    25_000_000,
+    50_000_000,
+    100_000_000,
+)
+MARKET_DAYS = 28
+MARKET_ROWS = 10
+UNKNOWN_COUNTRY = "ZZ"  # YouTube's "we don't know where": counted in the total, never a row
 
 LENGTHS: tuple[tuple[float | None, str, str], ...] = (
     (20, "under-20", "Under 20 s"),
@@ -165,17 +187,13 @@ def hook_rate(post: Mapping[str, Any], duration: float | None) -> float | None:
 
 
 def completion(post: Mapping[str, Any]) -> float | None:
-    """Share of viewers who watched to the end. X: plays to 100 % over plays started; YouTube: its average percent
-    watched; otherwise the end of the watch curve (Facebook). Never TikTok."""
+    """Share of viewers who watched to the end. X: plays to 100 % over plays started; YouTube and Facebook: the end of
+    the watch curve, else None (YouTube's average percent watched is a different number). Never TikTok."""
     platform = post.get("platform")
     extra = _extra(post)
     if platform == "x":
         start, end = _num(extra.get("playback0")), _num(extra.get("playback100"))
         return min(end / start, 1.0) if start and end is not None else None
-    if platform == "youtube":
-        avg = _num(extra.get("avgViewPercent"))
-        if avg is not None:
-            return _share(avg)
     if platform in ("youtube", "facebook"):
         curve = _curve(post)
         return _share(curve[-1][1]) if len(curve) >= 2 else None
@@ -349,6 +367,10 @@ def _group(key: str, label: str, clip_ids: Sequence[str], by_clip: Mapping[str, 
         "viewsPerClip": round(vpc, 1),
         "lift": round(vpc / overall - 1, 4) if overall > 0 else None,
         "completion": _round(done.value()),
+        # How many of the clips fed the finish rate: not every platform reports watch data.
+        "completionClips": sum(
+            any(completion(p) is not None and views_of(p) > 0 for p in by_clip.get(c, [])) for c in clip_ids
+        ),
         "engagementRate": _round(engaged.value()),
         "shareRate": _round(shared.value()),
     }
@@ -364,8 +386,11 @@ def _groups(
     return sorted(out, key=lambda g: (-g["views"], g["key"]))
 
 
-def learn(clips: Mapping[str, Mapping[str, Any]], by_clip: Mapping[str, list[Item]]) -> Item:
-    """By hook type, by length and by creator over the clips posted in the window, and the top clips by views."""
+def learn(
+    clips: Mapping[str, Mapping[str, Any]], by_clip: Mapping[str, list[Item]], audiences: Mapping[str, Any]
+) -> Item:
+    """By hook type, by length, by creator and by the owner's audience for each creator, over the clips posted in the
+    window, and the top clips by views."""
     clip_ids = sorted(by_clip)
     total = sum(views_of(p) for c in clip_ids for p in by_clip[c])
     overall = total / len(clip_ids) if clip_ids else 0.0
@@ -384,35 +409,56 @@ def learn(clips: Mapping[str, Mapping[str, Any]], by_clip: Mapping[str, list[Ite
         if isinstance(creator, str) and creator:
             name = clip.get("creatorName")
             creators.setdefault(creator, (str(name) if isinstance(name, str) and name else creator, []))[1].append(cid)
+    # One group per audience, whatever its capitals; a creator without one is counted, not guessed.
+    by_audience: dict[str, tuple[str, list[str]]] = {}
+    without = 0
+    for creator, (_, ids) in sorted(creators.items()):
+        label = audiences.get(creator)
+        if isinstance(label, str) and label:
+            by_audience.setdefault(label.casefold(), (label, []))[1].extend(ids)
+        else:
+            without += 1
+    audience_groups = [_group(label, label, ids, by_clip, overall) for label, ids in by_audience.values()]
+    audience_groups.sort(key=lambda g: (-g["viewsPerClip"], g["key"]))
     return {
+        "byAudience": audience_groups,
+        "creatorsWithoutAudience": without,
         "byHook": _groups(hooks, by_clip, overall, ()),
         "byLength": _groups(lengths, by_clip, overall, [k for _, k, _ in LENGTHS]),
         "byCreator": _groups(creators, by_clip, overall, ()),
-        "topClips": top_clips(clips, by_clip),
+        "topClips": top_clips(clips, by_clip, audiences),
     }
 
 
-def top_clips(clips: Mapping[str, Mapping[str, Any]], by_clip: Mapping[str, list[Item]]) -> list[Item]:
+def top_clips(
+    clips: Mapping[str, Mapping[str, Any]], by_clip: Mapping[str, list[Item]], audiences: Mapping[str, Any]
+) -> list[Item]:
     rows: list[Item] = []
     for cid, posts in by_clip.items():
         clip = clips.get(cid, {})
-        best = max(posts, key=lambda p: (views_of(p), str(p.get("platform"))))
+        ranked = sorted(posts, key=lambda p: (views_of(p), str(p.get("platform"))), reverse=True)
+        best = ranked[0]
         duration = _num(clip.get("durationSec"))
         shares = [s for s in (_shares(p) for p in posts) if s is not None]
         followers = [f for f in (_followers(p) for p in posts) if f is not None]
         name = clip.get("creatorName")
         moment = clip.get("momentType")
+        # Not every platform reports watch numbers (TikTok never does): the most viewed post that has each one.
+        hooked = next((v for p in ranked if (v := hook_rate(p, duration)) is not None), None)
+        done = next((v for p in ranked if (v := completion(p)) is not None), None)
+        audience = audiences.get(str(clip.get("creatorKey") or ""))
         rows.append(
             {
                 "clipId": cid,
                 "hook": str(clip.get("hook") or ""),
                 "creator": str(name) if isinstance(name, str) and name else None,
+                "audience": audience if isinstance(audience, str) and audience else None,
                 "platform": best.get("platform"),
                 "momentType": moment if isinstance(moment, str) and moment else None,
                 "durationSec": duration,
                 "views": int(sum(views_of(p) for p in posts)),
-                "hookRate": _round(hook_rate(best, duration)),
-                "completion": _round(completion(best)),
+                "hookRate": _round(hooked),
+                "completion": _round(done),
                 "shares": int(sum(shares)) if shares else None,
                 "followers": int(sum(followers)) if followers else None,
             }
@@ -458,20 +504,89 @@ def _gained_in(series: Sequence[tuple[date, float]], start: date, end: date) -> 
     return inside[-1] - base
 
 
+# --- reach --------------------------------------------------------------------------------------------------------
+
+
+def milestone(daily: Sequence[Mapping[str, Any]], first_post: date | None) -> Item | None:
+    """The largest round number the window's running total reached, and in how many days (day 1 is the window's first
+    day, or the day of the first real post when that is later)."""
+    if not daily:
+        return None
+    total = daily[-1]["cumulative"]
+    reached = max((m for m in MILESTONES if m <= total), default=None)
+    if reached is None:
+        return None
+    start = date.fromisoformat(daily[0]["day"])
+    # Views counted before the first post we still have (weekly totals of deleted posts) keep the window's start.
+    first_views = next(date.fromisoformat(d["day"]) for d in daily if d["total"] > 0)
+    if first_post is not None:
+        start = max(start, min(first_post, first_views))
+    day = next(date.fromisoformat(d["day"]) for d in daily if d["cumulative"] >= reached)
+    return {"views": reached, "days": (day - start).days + 1}
+
+
+# --- markets ------------------------------------------------------------------------------------------------------
+
+
+def markets(items: Iterable[Mapping[str, Any]], bench: Mapping[str, Any]) -> Item | None:
+    """YouTube's views per country from the newest daily snapshot that has them, or None."""
+    have = [i for i in items if isinstance(i.get("countries"), list) and _num(i.get("countriesViews"))]
+    if not have:
+        return None
+    newest = max(have, key=lambda i: str(i.get("day")))
+    total = _num(newest.get("countriesViews")) or 0.0
+    prices = _mapping(bench.get("paidByCountry"))
+    general = _num(bench.get("paidPer1000Usd"))
+    rows: list[Item] = []
+    for raw in newest["countries"]:
+        row = _mapping(raw)
+        country, views = row.get("country"), _num(row.get("views"))
+        if not isinstance(country, str) or country == UNKNOWN_COUNTRY or not views or views <= 0:
+            continue
+        watched = _num(row.get("avgViewPercent"))
+        parts = [n for k in ("likes", "comments", "shares") if (n := _num(row.get(k))) is not None]
+        own = _num(prices.get(country))
+        rows.append(
+            {
+                "country": country,
+                "views": int(views),
+                "share": _round(views / total),
+                "avgWatched": None if watched is None else _round(watched / 100),
+                "engagementRate": _round(sum(parts) / views) if parts else None,
+                "paidPer1000Usd": general if own is None else own,
+            }
+        )
+    if not rows:
+        return None
+    rows.sort(key=lambda r: (-r["views"], r["country"]))
+    return {
+        "platform": "youtube",
+        "days": MARKET_DAYS,
+        "asOf": newest.get("countriesAsOf") or newest.get("day"),
+        "rows": rows[:MARKET_ROWS],
+    }
+
+
 # --- journey ------------------------------------------------------------------------------------------------------
 
 
 def _step(key: str, value: float | None) -> Item:
     target, better = TARGETS[key]
+    shown = None if value is None else round(value, 1)
     if value is None:
         state = "no_data"
     elif (better == "lower" and value <= target) or (better == "higher" and value >= target):
         state = "on_track"
     else:
         state = "watch"
+        # Rounding must never put a missed target's number on the good side of it.
+        if shown is not None and better == "higher" and shown >= target:
+            shown = math.floor(value * 10) / 10
+        elif shown is not None and better == "lower" and shown <= target:
+            shown = math.ceil(value * 10) / 10
     return {
         "key": key,
-        "value": None if value is None else round(value, 1),
+        "value": shown,
         "target": target,
         "better": better,
         "state": state,
@@ -516,6 +631,12 @@ def build(
 
     daily, total_views = _daily_rows(platforms, views_daily, window)
     # reach
+    first_post = min((posted_day(p) for p in real), default=None)
+    previous_views: int | None = None
+    if 2 * days <= HISTORY_DAYS:  # a longer window has no whole period before it to compare with
+        before = history[-2 * days : -days]
+        if first_post is not None and first_post <= before[0]:  # half a period would make the growth look bigger
+            previous_views = _daily_rows((), views_daily, before)[1]
     engaged, shared, hooked, done, clicks = _Weighted(), _Weighted(), _Weighted(), _Weighted(), _Weighted()
     per_post_followers: list[float] = []
     for p in in_window:
@@ -541,6 +662,8 @@ def build(
     lifetime_window = sum(views_of(p) for p in in_window)
     reach = {
         "totalViews": total_views,
+        "previousViews": previous_views,
+        "milestone": milestone(daily, first_post),
         "clipsPosted": len(by_clip),
         "viewsPerClip": round(lifetime_window / len(by_clip), 1) if by_clip else None,
         "engagementRate": engaged.rate(),
@@ -551,32 +674,13 @@ def build(
         "completionRate": done.rate(),
     }
 
-    # efficiency
     window_jobs = [j for j in jobs if (at := parse(j.get("createdAt"))) is not None and _day(at) >= start]
-    costs = [c for j in window_jobs if (c := _num(_mapping(j.get("aiCost")).get("totalDollars"))) is not None]
-    seconds = [s for j in window_jobs if (s := _num(_mapping(j.get("source")).get("durationSec"))) is not None]
-    ai = sum(costs) if costs else None
-    hours = sum(seconds) / 3600 if seconds else None
     bench = _mapping(settings.get("statsBenchmarks"))
     paid = _num(bench.get("paidPer1000Usd"))
-    minutes = int(_num(bench.get("editMinutesPerClip")) or 20)
-    posted_clips = {str(p.get("clipId")) for p in real if p.get("clipId")}
     made = [c for c in clips if (at := parse(c.get("createdAt"))) is not None and _day(at) >= start]
-    published = [c for c in made if c.get("status") == "posted" or str(c.get("clipId")) in posted_clips]
-    cost_per_1000 = ai / total_views * 1000 if ai is not None and total_views > 0 else None
-    efficiency = {
-        "aiDollars": _round(ai, 2),
-        "costPer1000Usd": _round(cost_per_1000),
-        "paidPer1000Usd": paid,
-        "paidEquivalentUsd": round(total_views / 1000 * paid, 2) if paid is not None else None,
-        "sourceHours": _round(hours, 2),
-        "viewsPerSourceHour": round(total_views / hours, 1) if hours else None,
-        "clipsMade": len(made),
-        "clipsPublished": len(published),
-        "publishedShare": _round(len(published) / len(made)) if made else None,
-        "minutesPerClip": minutes,
-        "editingMinutesSaved": len(published) * minutes,
-    }
+    efficiency, cost_per_1000 = _efficiency(
+        jobs=jobs, window_jobs=window_jobs, clip_by_id=clip_by_id, by_clip=by_clip, real=real, made=made, bench=bench
+    )
 
     journey = _journey(
         now=now,
@@ -604,10 +708,58 @@ def build(
         "reach": reach,
         "daily": daily,
         "efficiency": efficiency,
-        "learn": learn(clip_by_id, by_clip),
+        "learn": learn(clip_by_id, by_clip, _mapping(settings.get("statsAudiences"))),
         "journey": journey,
         "forecast": forecasts,
+        "markets": markets(acctstats.get("youtube", ()), bench),
     }
+
+
+def _efficiency(
+    *,
+    jobs: Sequence[Mapping[str, Any]],
+    window_jobs: Sequence[Mapping[str, Any]],
+    clip_by_id: Mapping[str, Mapping[str, Any]],
+    by_clip: Mapping[str, list[Item]],
+    real: Sequence[Mapping[str, Any]],
+    made: Sequence[Mapping[str, Any]],
+    bench: Mapping[str, Any],
+) -> tuple[Item, float | None]:
+    """``(efficiency, cost per 1,000 views)``. The cost is all the AI cost of the videos started in the window or behind
+    a clip posted in it, spend with nothing posted yet included, so it is never flattered; the views are those of the
+    posted clips whose job's cost is known. Views older clips gained in the window are never set against it."""
+    job_of = {cid: str(clip_by_id.get(cid, {}).get("jobId") or "") for cid in by_clip}
+    used = {str(j.get("jobId")): j for j in window_jobs}
+    used.update({str(j.get("jobId")): j for j in jobs if str(j.get("jobId")) in set(job_of.values())})
+    costs = {k: c for k, j in used.items() if (c := _num(_mapping(j.get("aiCost")).get("totalDollars"))) is not None}
+    seconds = {k: s for k, j in used.items() if (s := _num(_mapping(j.get("source")).get("durationSec"))) is not None}
+
+    def views_from(known: Mapping[str, float]) -> int:
+        return int(sum(views_of(p) for cid, ps in by_clip.items() if job_of[cid] in known for p in ps))
+
+    ai = sum(costs.values()) if costs else None
+    hours = sum(seconds.values()) / 3600 if seconds else None
+    cost_views, hour_views = views_from(costs), views_from(seconds)
+    paid = _num(bench.get("paidPer1000Usd"))
+    minutes = int(_num(bench.get("editMinutesPerClip")) or 20)
+    posted_clips = {str(p.get("clipId")) for p in real if p.get("clipId")}
+    published = [c for c in made if c.get("status") == "posted" or str(c.get("clipId")) in posted_clips]
+    cost_per_1000 = ai / cost_views * 1000 if ai is not None and cost_views > 0 else None
+    efficiency = {
+        "aiDollars": _round(ai, 2),
+        "costViews": cost_views,
+        "costPer1000Usd": _round(cost_per_1000),
+        "paidPer1000Usd": paid,
+        "paidEquivalentUsd": round(cost_views / 1000 * paid, 2) if paid is not None and cost_views > 0 else None,
+        "sourceHours": _round(hours, 2),
+        "viewsPerSourceHour": round(hour_views / hours, 1) if hours and hour_views > 0 else None,
+        "clipsMade": len(made),
+        "clipsPublished": len(published),
+        "publishedShare": _round(len(published) / len(made)) if made else None,
+        "minutesPerClip": minutes,
+        "editingMinutesSaved": len(published) * minutes,
+    }
+    return efficiency, cost_per_1000
 
 
 def _daily_rows(

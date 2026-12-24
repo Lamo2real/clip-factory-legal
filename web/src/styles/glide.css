@@ -63,6 +63,10 @@
   background: transparent;
   box-shadow: none;
 }
+/* The chosen option gave its highlight to the glide, never its keyboard ring. */
+.has-glide > .segmented__opt.is-on:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
 .has-glide .sidebar__item.is-active .sidebar__icon::after,
 .has-glide .tabbar__item.is-active::before {
   display: none;

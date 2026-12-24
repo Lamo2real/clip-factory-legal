@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { findOverflow, settle } from "./helpers.ts";
 
-// The Stats page (docs/CONTRACTS.md §117): it opens from the menu, shows its tiles and its views-per-day chart, the
+// The Statistics page (docs/CONTRACTS.md §117): it opens from the menu, shows its tiles and its views-per-day chart, the
 // period switch changes the numbers, a new account gets empty states, a failed load gets Try again, and at phone and
 // desktop widths nothing scrolls sideways, every target is 44 px and the cursor stays the plain arrow.
 
@@ -28,7 +28,7 @@ async function open(page: Page, scenario = "owner") {
   await page.goto("/stats");
   await settle(page);
   await expect(
-    page.locator(PAGE).getByRole("heading", { level: 1, name: "Stats" }),
+    page.locator(PAGE).getByRole("heading", { level: 1, name: "Statistics" }),
   ).toBeVisible();
 }
 
@@ -47,7 +47,7 @@ async function context(
 const label = (v: { w: number; h: number; touch: boolean }) =>
   `${v.w}x${v.h}${v.touch ? " touch" : ""}`;
 
-test("opens from the menu with its tiles and its chart, and the tab says Stats", async ({
+test("opens from the menu with its tiles and its chart, and the tab says Statistics", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -58,24 +58,62 @@ test("opens from the menu with its tiles and its chart, and the tab says Stats",
   await settle(page);
   const link = page
     .locator("nav")
-    .getByRole("link", { name: "Stats", exact: true })
+    .getByRole("link", { name: "Statistics", exact: true })
     .first();
   await expect(link).toBeVisible();
   await link.click();
   await expect(page).toHaveURL(/\/stats$/);
   await settle(page);
   await expect(link).toHaveAttribute("aria-current", "page");
-  await expect(page).toHaveTitle(/^Stats · /);
+  await expect(page).toHaveTitle(/^Statistics · /);
   const main = page.locator(PAGE);
   await expect(
-    main.getByRole("heading", { level: 1, name: "Stats" }),
+    main.getByRole("heading", { level: 1, name: "Statistics" }),
   ).toBeVisible();
   // Numbers in the tiles, and a drawn chart.
-  await expect(main.locator("[data-kpi]")).toHaveCount(8);
+  await expect(main.locator("[data-kpi]")).toHaveCount(9);
   await expect(main.locator('[data-kpi="views"]')).toContainText(/\d/);
   await expect(main.locator(".sx-chart__plot svg .sx-chart__line")).toBeVisible();
   // Never the ads word on screen (§117: "per 1,000 views").
   expect(await main.innerText()).not.toMatch(/\bCPM\b/);
+});
+
+test("Set ads price opens the editor, and saving it shows the price", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "bare");
+  const main = page.locator(PAGE);
+  await main.locator('[data-kpi="cost"]').getByRole("button", { name: "Set ads price" }).click();
+  const price = main.getByRole("textbox", { name: "Ads price per 1,000 views" });
+  await expect(price).toBeFocused();
+  await price.fill("9");
+  await main.getByRole("form", { name: "Prices" }).getByRole("button", { name: "Save" }).click();
+  await expect(main.locator('[data-kpi="cost"]')).toContainText("Ads cost $9.00");
+});
+
+test("audiences: name them in the editor and the table shows", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "bare");
+  const main = page.locator(PAGE);
+  await main.getByRole("button", { name: "Add audiences" }).click();
+  const sheet = page.getByRole("dialog", { name: "Who watches each creator?" });
+  await sheet.getByRole("combobox", { name: "Big Streamer" }).fill("Gamers");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(main.getByRole("table", { name: "Audiences" })).toContainText("Gamers");
+  expect((await findOverflow(page)).page).toBeLessThanOrEqual(390);
+});
+
+test("the printed handout is the page alone, with every word", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await page.emulateMedia({ media: "print" });
+  const main = page.locator(PAGE);
+  await expect(page.getByRole("navigation").first()).toBeHidden();
+  await expect(main.getByRole("button", { name: "Save PDF" })).toBeHidden();
+  await expect(main.getByRole("radiogroup", { name: "Period" })).toBeHidden();
+  await expect(main.getByText("Those same views, divided by 1,000, times the ads price you set.")).toBeVisible();
+  await expect(main.getByText(/^Last 28 days, /)).toBeVisible();
 });
 
 test("the period switch changes the period and keeps one choice lit", async ({
@@ -95,7 +133,7 @@ test("the period switch changes the period and keeps one choice lit", async ({
   await expect(ninety).toBeChecked();
   await expect(seven).not.toBeChecked();
   await expect(
-    main.getByRole("heading", { level: 1, name: "Stats" }),
+    main.getByRole("heading", { level: 1, name: "Statistics" }),
   ).toBeVisible();
 });
 
@@ -130,7 +168,7 @@ test("a failed load says so with Try again, and Try again brings the page back",
   await expect(main.getByRole("radiogroup").first()).toBeVisible();
 });
 
-test("a phone finds Stats in More", async ({ browser }) => {
+test("a phone finds Statistics in More", async ({ browser }) => {
   const ctx = await context(browser, { w: 390, h: 844, touch: true });
   const page = await ctx.newPage();
   await page.clock.setFixedTime(new Date(NOW));
@@ -139,16 +177,29 @@ test("a phone finds Stats in More", async ({ browser }) => {
   const bar = page.locator("nav.tabbar");
   await bar.getByRole("button", { name: /^More/ }).click();
   const sheet = page.getByRole("dialog", { name: "More" });
-  await expect(sheet.getByRole("link", { name: "Stats" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Statistics" })).toBeVisible();
   // The menu stays on the screen.
   const box = (await sheet.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
-  await sheet.getByRole("link", { name: "Stats" }).click();
+  await sheet.getByRole("link", { name: "Statistics" }).click();
   await expect(page).toHaveURL(/\/stats$/);
   await expect(bar.getByRole("button", { name: /^More/ })).toHaveClass(
     /is-active/,
   );
   await ctx.close();
+});
+
+test("beside the setup pill the title stays on one line and the focused choice shows its ring", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page);
+  const main = page.locator(PAGE);
+  const h1 = await main.getByRole("heading", { level: 1 }).boundingBox();
+  expect(h1!.height).toBeLessThan(60);
+  const chosen = main.getByRole("radiogroup", { name: "Period" }).getByRole("radio", { checked: true });
+  await chosen.focus();
+  await page.keyboard.press("ArrowRight");
+  const ring = await main.locator(".sx-period .segmented__opt:has(input:focus-visible)").evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(ring).not.toBe("none");
 });
 
 for (const v of VIEWPORTS) {

@@ -108,7 +108,9 @@ def test_an_empty_account_has_every_key_and_no_guess(call: Call) -> None:
         "learn",
         "journey",
         "forecast",
+        "markets",
     }
+    assert body["markets"] is None
     assert body["days"] == 28
     assert body["platforms"] == []
     assert body["forecast"] == []
@@ -117,6 +119,8 @@ def test_an_empty_account_has_every_key_and_no_guess(call: Call) -> None:
     assert body["daily"][0]["day"] == day(27)
     reach = body["reach"]
     assert reach["totalViews"] == 0
+    assert reach["previousViews"] is None
+    assert reach["milestone"] is None
     assert reach["clipsPosted"] == 0
     assert reach["viewsPerClip"] is None
     assert reach["hookRate"] is None
@@ -138,7 +142,14 @@ def test_an_empty_account_has_every_key_and_no_guess(call: Call) -> None:
     assert eff["editingMinutesSaved"] == 0
     assert [j["key"] for j in body["journey"]] == ["onboard", "ingest", "create", "publish", "perform", "learn", "grow"]
     assert {j["state"] for j in body["journey"]} == {"no_data"}
-    assert body["learn"] == {"byHook": [], "byLength": [], "byCreator": [], "topClips": []}
+    assert body["learn"] == {
+        "byAudience": [],
+        "creatorsWithoutAudience": 0,
+        "byHook": [],
+        "byLength": [],
+        "byCreator": [],
+        "topClips": [],
+    }
 
 
 def _scenario(store: db.Store) -> dict[str, str]:
@@ -252,7 +263,7 @@ def test_reach_daily_and_coverage(call: Call, store: db.Store) -> None:
     assert hook["value"] == pytest.approx((0.8 * 1000 + 0.7 * 500) / 1500, abs=1e-4)
     done = reach["completionRate"]
     assert done["coverage"] == ["youtube", "x"]  # never TikTok
-    assert done["value"] == pytest.approx((0.6 * 1000 + 0.25 * 200) / 1200, abs=1e-4)
+    assert done["value"] == pytest.approx((0.4 * 1000 + 0.25 * 200) / 1200, abs=1e-4)
     assert reach["linkClickRate"] == {"value": 0.03, "coverage": ["x"], "views": 200}
     # YouTube's subscribers gained (7) plus Instagram's daily count: 110 before the window, 150 today.
     assert reach["followersGained"] == 7 + 40
@@ -264,6 +275,7 @@ def test_efficiency_with_a_benchmark(call: Call, store: db.Store) -> None:
     body = call("GET", "/v1/stats")[1]
     eff = body["efficiency"]
     assert eff["aiDollars"] == 2.5
+    assert eff["costViews"] == 2000
     assert eff["costPer1000Usd"] == 1.25
     assert eff["paidPer1000Usd"] == 5
     assert eff["paidEquivalentUsd"] == 10.0
@@ -297,7 +309,8 @@ def test_learn_groups_and_top_clips(call: Call, store: db.Store) -> None:
             "views": 2000,
             "viewsPerClip": 1000.0,
             "lift": 0.0,
-            "completion": pytest.approx((0.6 * 1000 + 0.25 * 200) / 1200, abs=1e-4),
+            "completion": pytest.approx((0.4 * 1000 + 0.25 * 200) / 1200, abs=1e-4),
+            "completionClips": 2,
             "engagementRate": pytest.approx(208 / 2000, abs=1e-4),
             "shareRate": pytest.approx(19 / 2000, abs=1e-4),
         }
@@ -308,12 +321,13 @@ def test_learn_groups_and_top_clips(call: Call, store: db.Store) -> None:
         "clipId": ids["a"],
         "hook": "He lost it",
         "creator": "Channel One",
+        "audience": None,
         "platform": "youtube",
         "momentType": "rage",
         "durationSec": 30,
         "views": 1300,
         "hookRate": 0.8,
-        "completion": 0.6,
+        "completion": 0.4,
         "shares": 10,
         "followers": 7,
     }
@@ -333,7 +347,7 @@ def test_journey(call: Call, store: db.Store) -> None:
     assert steps["create"]["state"] == "on_track"
     assert steps["publish"]["value"] == 0.5
     assert steps["publish"]["state"] == "watch"
-    assert steps["perform"]["value"] == pytest.approx(54.2, abs=0.1)
+    assert steps["perform"]["value"] == pytest.approx(37.5, abs=0.1)
     assert steps["learn"]["state"] == "no_data"  # not 2 weeks of posting yet
     assert steps["grow"]["state"] == "no_data"  # no benchmark
 
@@ -392,6 +406,11 @@ def test_completion_per_platform() -> None:
     assert kpis.completion(fb) == pytest.approx(0.22)
     curve_only = {"platform": "youtube", "metrics": {"retention": {"points": [[0, 100], [100, 35]]}}}
     assert kpis.completion(curve_only) == pytest.approx(0.35)
+    # Average percent watched is not "watched to the end": without a curve there is no number.
+    average = {"platform": "youtube", "metrics": {"extra": {"avgViewPercent": 90}}}
+    assert kpis.completion(average) is None
+    both = {"platform": "youtube", "metrics": {**curve_only["metrics"], "extra": {"avgViewPercent": 90}}}
+    assert kpis.completion(both) == pytest.approx(0.35)
     assert kpis.completion({"platform": "tiktok", "metrics": {"extra": {}}}) is None
 
 
@@ -436,14 +455,19 @@ def test_follower_series_fills_gaps() -> None:
 
 def test_stats_benchmarks_default_validate_and_merge(call: Call) -> None:
     settings = call("GET", "/v1/settings")[1]["settings"]
-    assert settings["statsBenchmarks"] == {"paidPer1000Usd": None, "editMinutesPerClip": 20}
+    assert settings["statsBenchmarks"] == {"paidPer1000Usd": None, "editMinutesPerClip": 20, "paidByCountry": {}}
+    assert settings["statsAudiences"] == {}
     status, body = call("PUT", "/v1/settings", {"statsBenchmarks": {"paidPer1000Usd": 7.5}})
     assert status == 200
-    assert body["settings"]["statsBenchmarks"] == {"paidPer1000Usd": 7.5, "editMinutesPerClip": 20}
+    assert body["settings"]["statsBenchmarks"] == {"paidPer1000Usd": 7.5, "editMinutesPerClip": 20, "paidByCountry": {}}
     status, body = call("PUT", "/v1/settings", {"statsBenchmarks": {"editMinutesPerClip": 30}})
-    assert body["settings"]["statsBenchmarks"] == {"paidPer1000Usd": 7.5, "editMinutesPerClip": 30}
+    assert body["settings"]["statsBenchmarks"] == {"paidPer1000Usd": 7.5, "editMinutesPerClip": 30, "paidByCountry": {}}
     status, body = call("PUT", "/v1/settings", {"statsBenchmarks": {"paidPer1000Usd": None}})
-    assert body["settings"]["statsBenchmarks"] == {"paidPer1000Usd": None, "editMinutesPerClip": 30}
+    assert body["settings"]["statsBenchmarks"] == {
+        "paidPer1000Usd": None,
+        "editMinutesPerClip": 30,
+        "paidByCountry": {},
+    }
     for bad in (
         {"paidPer1000Usd": 0},
         {"paidPer1000Usd": 101},
@@ -455,3 +479,218 @@ def test_stats_benchmarks_default_validate_and_merge(call: Call) -> None:
         {"other": 1},
     ):
         assert call("PUT", "/v1/settings", {"statsBenchmarks": bad})[0] == 400, bad
+
+
+# --- version 2: the period before, milestones, audiences, markets, matching cost and views -------------------------
+
+
+def _one_post(store: db.Store, posted_days_ago: int, views: int, **clip: Any) -> str:
+    clip_id = seed_clip(store, status="posted", createdAt=at(posted_days_ago), **clip)["clipId"]
+    seed_post(store, clip_id, "tiktok", posted_days_ago, views=views)
+    return clip_id
+
+
+def test_previous_views_cover_the_period_just_before(call: Call, store: db.Store) -> None:
+    _one_post(store, 13, 500)  # the first day of the 7 days before the last 7
+    _one_post(store, 7, 200)  # their last day
+    _one_post(store, 6, 900)
+    reach = call("GET", "/v1/stats", query={"days": "7"})[1]["reach"]
+    assert (reach["previousViews"], reach["totalViews"]) == (700, 900)
+    assert call("GET", "/v1/stats", query={"days": "90"})[1]["reach"]["previousViews"] is None
+
+
+def test_previous_views_are_hidden_when_posting_began_inside_that_period(call: Call, store: db.Store) -> None:
+    _one_post(store, 12, 500)
+    _one_post(store, 1, 900)
+    assert call("GET", "/v1/stats", query={"days": "7"})[1]["reach"]["previousViews"] is None
+
+
+def _rows_of(*totals: int) -> list[dict[str, Any]]:
+    running, out = 0, []
+    for i, total in enumerate(totals):
+        running += total
+        out.append({"day": (date(2026, 11, 1) + timedelta(days=i)).isoformat(), "total": total, "cumulative": running})
+    return out
+
+
+def test_milestone_counts_days_from_the_window_or_the_first_post() -> None:
+    assert kpis.milestone(_rows_of(999), None) is None
+    assert kpis.milestone(_rows_of(1000), None) == {"views": 1000, "days": 1}
+    rows = _rows_of(0, 0, 3000, 3000, 100)
+    assert kpis.milestone(rows, date(2026, 11, 3)) == {"views": 5000, "days": 2}
+    assert kpis.milestone(rows, date(2026, 10, 1)) == {"views": 5000, "days": 4}  # posting began before the window
+    # Views counted before the first post we still have never give "day 0".
+    assert kpis.milestone(_rows_of(1500, 0, 1), date(2026, 11, 3)) == {"views": 1000, "days": 1}
+
+
+def test_cost_and_ads_are_counted_on_the_same_clips(call: Call, store: db.Store) -> None:
+    old_job = seed_job(store, createdAt=at(40), aiCost={"totalDollars": 8.0})["jobId"]
+    new_job = seed_job(store, createdAt=at(2), aiCost={"totalDollars": 1.0}, source={"durationSec": 3600})["jobId"]
+    old = seed_clip(store, job_id=old_job, status="posted", createdAt=at(40))["clipId"]
+    post = seed_post(store, old, "youtube", 20, views=100_000)
+    seed_snap(store, post, at(19), 1000)
+    seed_snap(store, post, at(1), 100_000)
+    new = seed_clip(store, job_id=new_job, status="posted", createdAt=at(2))["clipId"]
+    seed_post(store, new, "tiktok", 1, views=2000)
+    assert call("PUT", "/v1/settings", {"statsBenchmarks": {"paidPer1000Usd": 5}})[0] == 200
+    body = call("GET", "/v1/stats", query={"days": "7"})[1]
+    eff = body["efficiency"]
+    assert body["reach"]["totalViews"] == 101_000  # what the week gained, the old clip's views included
+    # ...but the week's $1 is set against the week's clip only, never against the old clip's views.
+    assert (eff["aiDollars"], eff["costViews"], eff["costPer1000Usd"], eff["paidEquivalentUsd"]) == (1, 2000, 0.5, 10)
+    assert eff["viewsPerSourceHour"] == 2000
+    # A window the old clip was posted in counts its job too.
+    eff = call("GET", "/v1/stats", query={"days": "28"})[1]["efficiency"]
+    assert (eff["aiDollars"], eff["costViews"]) == (9, 102_000)
+
+
+def test_spend_with_nothing_posted_has_no_cost_per_1000(call: Call, store: db.Store) -> None:
+    seed_job(store, createdAt=at(2), aiCost={"totalDollars": 1.0}, source={"durationSec": 3600})
+    assert call("PUT", "/v1/settings", {"statsBenchmarks": {"paidPer1000Usd": 5}})[0] == 200
+    eff = call("GET", "/v1/stats")[1]["efficiency"]
+    assert (eff["aiDollars"], eff["costViews"], eff["costPer1000Usd"]) == (1, 0, None)
+    assert (eff["paidEquivalentUsd"], eff["viewsPerSourceHour"]) == (None, None)
+
+
+def test_audiences_group_creators_and_count_the_rest(call: Call, store: db.Store) -> None:
+    _one_post(store, 3, 100, creatorKey="yt:a", creatorName="A")
+    _one_post(store, 3, 300, creatorKey="yt:b", creatorName="B")
+    _one_post(store, 3, 900, creatorKey="yt:c", creatorName="C")
+    _one_post(store, 3, 500, creatorKey="yt:d", creatorName="D")
+    _one_post(store, 3, 200)  # no creator at all
+    patch = {"yt:a": " Gamers ", "yt:b": "gamers", "yt:c": "Students"}
+    assert call("PUT", "/v1/settings", {"statsAudiences": patch})[0] == 200
+    learn = call("GET", "/v1/stats")[1]["learn"]
+    assert [(g["key"], g["label"], g["clips"], g["viewsPerClip"]) for g in learn["byAudience"]] == [
+        ("Students", "Students", 1, 900.0),
+        ("Gamers", "Gamers", 2, 200.0),
+    ]
+    assert learn["byAudience"][0]["lift"] == pytest.approx(900 / 400 - 1)
+    assert {"completion", "engagementRate", "shareRate"} <= set(learn["byAudience"][0])
+    assert learn["creatorsWithoutAudience"] == 1
+
+
+def test_stats_audiences_merge_remove_and_validate(call: Call) -> None:
+    def put(value: Any) -> tuple[int, Any]:
+        return call("PUT", "/v1/settings", {"statsAudiences": value})
+
+    assert put({"yt:a": "Gamers", "yt:b": "Parents"})[0] == 200
+    body = put({"yt:a": None, "yt:c": "x" * 40})[1]
+    assert body["settings"]["statsAudiences"] == {"yt:b": "Parents", "yt:c": "x" * 40}
+    assert put({"yt:b": "  "})[1]["settings"]["statsAudiences"] == {"yt:c": "x" * 40}
+    assert call("GET", "/v1/settings")[1]["settings"]["statsAudiences"] == {"yt:c": "x" * 40}
+    for bad in ([], "Gamers", {"yt:a": "x" * 41}, {"yt:a": 5}, {"": "Gamers"}, {"k" * 201: "Gamers"}):
+        status, body = put(bad)
+        assert status == 400, bad
+        assert body["error"]["message"]
+    assert put({f"k{i}": "Gamers" for i in range(199)})[0] == 200  # 200 with the one kept
+    assert put({"one-more": "Gamers"})[0] == 400
+
+
+def test_stats_prices_per_country_merge_remove_and_validate(call: Call) -> None:
+    def put(value: Any) -> tuple[int, Any]:
+        return call("PUT", "/v1/settings", {"statsBenchmarks": {"paidByCountry": value}})
+
+    assert put({"SE": 9, "US": 12.5})[0] == 200
+    body = put({"SE": None, "NO": 100})[1]
+    assert body["settings"]["statsBenchmarks"]["paidByCountry"] == {"US": 12.5, "NO": 100}
+    other = call("PUT", "/v1/settings", {"statsBenchmarks": {"paidPer1000Usd": 4}})[1]["settings"]
+    assert other["statsBenchmarks"]["paidByCountry"] == {"US": 12.5, "NO": 100}
+    for bad in ([], {"se": 1}, {"SWE": 1}, {"SE": 0}, {"SE": 101}, {"SE": "5"}, {"SE": 1.234}):
+        assert put(bad)[0] == 400, bad
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    codes = [a + b for a in "AB" for b in letters]
+    assert put(dict.fromkeys(codes[:28], 1))[0] == 200  # 30 with the two kept
+    assert put({codes[28]: 1})[0] == 400
+
+
+def _seed_countries(store: db.Store, day_: str, rows: list[dict[str, Any]], total: int) -> None:
+    store.put(
+        {
+            "pk": PK,
+            "sk": money.acctstat_sk("youtube", day_),
+            "type": "acctstat",
+            "platform": "youtube",
+            "day": day_,
+            "subscribers": 10,
+            "countries": rows,
+            "countriesViews": total,
+            "countriesAsOf": day_,
+        }
+    )
+
+
+def test_markets_come_from_the_newest_snapshot_that_has_them(call: Call, store: db.Store) -> None:
+    _seed_countries(store, day(9), [{"country": "DK", "views": 5}], 5)
+    top = {"country": "SE", "views": 600, "avgViewPercent": 80.5, "likes": 30, "comments": 6, "shares": 24}
+    rows = [{"country": "ZZ", "views": 700}, top, {"country": "US", "views": 100}]
+    rows += [{"country": f"A{c}", "views": 10} for c in "ABCDEFGHI"]
+    _seed_countries(store, day(3), rows, 2000)
+    seed_acct(store, "youtube", day(0), 11)  # today's read failed for countries
+    patch = {"paidPer1000Usd": 5, "paidByCountry": {"US": 12}}
+    assert call("PUT", "/v1/settings", {"statsBenchmarks": patch})[0] == 200
+    found = call("GET", "/v1/stats")[1]["markets"]
+    assert (found["platform"], found["days"], found["asOf"]) == ("youtube", 28, day(3))
+    assert len(found["rows"]) == 10  # "unknown" is never a row, but it is in the total
+    assert found["rows"][0] == {
+        "country": "SE",
+        "views": 600,
+        "share": 0.3,
+        "avgWatched": 0.805,
+        "engagementRate": 0.1,
+        "paidPer1000Usd": 5,
+    }
+    assert found["rows"][1]["paidPer1000Usd"] == 12
+    assert found["rows"][1]["avgWatched"] is None
+    assert found["rows"][1]["engagementRate"] is None
+
+
+def test_markets_without_any_price() -> None:
+    found = kpis.markets([{"day": "2026-11-01", "countries": [{"country": "SE", "views": 1}], "countriesViews": 1}], {})
+    assert found is not None
+    assert found["rows"][0]["paidPer1000Usd"] is None
+    assert kpis.markets([{"day": "2026-11-01", "countries": [], "countriesViews": 0}], {}) is None
+
+
+def test_cost_counts_all_spend_of_the_window_even_with_nothing_posted(call: Call, store: db.Store) -> None:
+    posted = seed_job(store, createdAt=at(2), aiCost={"totalDollars": 1.0}, source={"durationSec": 3600})["jobId"]
+    seed_job(store, createdAt=at(2), aiCost={"totalDollars": 5.0}, source={"durationSec": 18000})
+    clip = seed_clip(store, job_id=posted, status="posted", createdAt=at(2))["clipId"]
+    seed_post(store, clip, "tiktok", 1, views=1000)
+    eff = call("GET", "/v1/stats")[1]["efficiency"]
+    assert (eff["aiDollars"], eff["costPer1000Usd"], eff["viewsPerSourceHour"]) == (6, 6, pytest.approx(166.7))
+
+
+def test_top_clips_take_watch_numbers_from_the_best_post_that_has_them(call: Call, store: db.Store) -> None:
+    clip = seed_clip(store, status="posted", durationSec=30, creatorKey="yt:a", createdAt=at(2))["clipId"]
+    seed_post(store, clip, "tiktok", 1, views=1000)
+    seed_post(store, clip, "youtube", 1, views=900, retention=[[0, 100], [10, 80], [100, 40]])
+    assert call("PUT", "/v1/settings", {"statsAudiences": {"yt:a": "Gamers"}})[0] == 200
+    top = call("GET", "/v1/stats")[1]["learn"]["topClips"][0]
+    assert (top["platform"], top["hookRate"], top["completion"], top["audience"]) == ("tiktok", 0.8, 0.4, "Gamers")
+
+
+def test_a_platform_with_views_but_no_new_post_is_in_the_daily_split(call: Call, store: db.Store) -> None:
+    old = seed_clip(store, status="posted", createdAt=at(12))["clipId"]
+    post = seed_post(store, old, "tiktok", 12, views=50_000)
+    seed_snap(store, post, at(10), 0)
+    seed_snap(store, post, at(1), 50_000)
+    new = seed_clip(store, status="posted", createdAt=at(2))["clipId"]
+    seed_post(store, new, "youtube", 2, views=200)
+    body = call("GET", "/v1/stats", query={"days": "7"})[1]
+    assert body["platforms"] == ["youtube"]
+    assert sum(d["byPlatform"]["tiktok"] for d in body["daily"]) == 50_000
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "shown", "state"),
+    [
+        ("perform", 34.96, 34.9, "watch"),
+        ("perform", 34.6, 34.6, "watch"),
+        ("grow", 50.04, 50.1, "watch"),
+        ("perform", 35.0, 35.0, "on_track"),
+    ],
+)
+def test_a_missed_target_is_never_rounded_onto_it(key: str, value: float, shown: float, state: str) -> None:
+    step = kpis._step(key, value)
+    assert (step["value"], step["state"]) == (shown, state)

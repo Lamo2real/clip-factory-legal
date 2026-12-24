@@ -157,9 +157,9 @@ Still open in phase 2:
    more than 90 days old (CONTRACTS §97 R3), first on 18 Feb 2027.
 8. **Edit your take per clip in Review**: done for drawn takes (CONTRACTS §94 T1 to T6). Still open: spoken takes and
    clips made before §94, and a voice for clips that are not in English.
-9. **Stats page**: done (CONTRACTS §117, BR-109, 2026-12-21): reach with which platforms feed each rate, views per
-   day, cost per 1,000 views against an ads price, what works (hook, length, creator), journey targets and a forecast
-   per platform. Still open: results by market (no country data), link clicks beyond X, audiences.
+9. **Statistics tab**: done (CONTRACTS §117, BR-109): headline numbers, cost against ads, what works (audience, hook,
+   length, creator), journey, YouTube countries, forecast, Save PDF. Still open: countries beyond YouTube, link clicks
+   beyond X, personas.
 
 ## Later
 

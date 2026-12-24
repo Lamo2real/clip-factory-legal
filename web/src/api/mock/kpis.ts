@@ -16,6 +16,7 @@ import type {
   StatsJourneyKey,
   StatsJourneyStep,
   StatsLengthKey,
+  StatsMarkets,
   StatsRate,
   StatsTopClip,
   StatsView,
@@ -24,7 +25,7 @@ import { noise } from "./statsData.ts";
 
 export type KpisApi = Pick<Api, "getStats">;
 
-export const KPI_SCENARIOS = ["owner", "start", "error"] as const;
+export const KPI_SCENARIOS = ["owner", "start", "bare", "error"] as const;
 export type KpiScenario = (typeof KPI_SCENARIOS)[number];
 
 export interface MockKpiControls {
@@ -36,9 +37,15 @@ const KEY = "cf-mock-kpis";
 const DAY = 86_400_000;
 const ORDER: Platform[] = ["youtube", "tiktok", "instagram", "facebook", "x"];
 export const STATS_DAYS: readonly StatsDays[] = [7, 28, 90];
-export const DEFAULT_STATS_BENCHMARKS: StatsBenchmarks = { paidPer1000Usd: null, editMinutesPerClip: 20 };
+export const DEFAULT_STATS_BENCHMARKS: StatsBenchmarks = { paidPer1000Usd: null, editMinutesPerClip: 20, paidByCountry: {} };
 /** What the owner scenario uses when no benchmarks are passed: a set ads price, so every tile has a number. */
-const OWNER_BENCHMARKS: StatsBenchmarks = { paidPer1000Usd: 8, editMinutesPerClip: 20 };
+export const OWNER_BENCHMARKS: StatsBenchmarks = { paidPer1000Usd: 8, editMinutesPerClip: 20, paidByCountry: { SE: 9.5, GB: 10 } };
+/** The pretend owner's audiences (one creator is left without one on purpose). */
+export const OWNER_AUDIENCES: Record<string, string> = { "big-streamer": "Gamers", "night-gamer": "Students", "chess-corner": "Parents" };
+const MAX_COUNTRIES = 30;
+const MAX_AUDIENCES = 200;
+const AUDIENCE_MAX = 40;
+const MILESTONES = [1e3, 5e3, 1e4, 25e3, 5e4, 1e5, 25e4, 5e5, 1e6, 25e5, 5e6, 1e7, 25e6, 5e7, 1e8];
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const r4 = (v: number) => Math.round(v * 10_000) / 10_000;
@@ -62,7 +69,7 @@ export function mergeStatsBenchmarks(stored: StatsBenchmarks | undefined, patch:
   const bad = (msg: string) => new ApiError(400, "bad_request", msg);
   if (typeof patch !== "object" || patch === null || Array.isArray(patch)) throw bad("Benchmarks must be a price and minutes.");
   const p = patch as Record<string, unknown>;
-  if (Object.keys(p).some((k) => k !== "paidPer1000Usd" && k !== "editMinutesPerClip")) throw bad("statsBenchmarks has a setting Clip Factory does not know.");
+  if (Object.keys(p).some((k) => k !== "paidPer1000Usd" && k !== "editMinutesPerClip" && k !== "paidByCountry")) throw bad("statsBenchmarks has a setting Clip Factory does not know.");
   const next: StatsBenchmarks = { ...DEFAULT_STATS_BENCHMARKS, ...stored };
   if ("paidPer1000Usd" in p) {
     const v = p.paidPer1000Usd;
@@ -75,6 +82,35 @@ export function mergeStatsBenchmarks(stored: StatsBenchmarks | undefined, patch:
     if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 240) throw bad("Editing minutes per clip must be a number from 1 to 240.");
     next.editMinutesPerClip = v;
   }
+  if ("paidByCountry" in p) {
+    const map = p.paidByCountry;
+    if (typeof map !== "object" || map === null || Array.isArray(map)) throw bad("Country prices must list each country.");
+    const by: Record<string, number> = { ...next.paidByCountry };
+    for (const [code, v] of Object.entries(map)) {
+      if (!/^[A-Z]{2}$/.test(code)) throw bad("A country is two capital letters, like SE.");
+      if (v === null) delete by[code];
+      else if (typeof v !== "number" || !Number.isFinite(v) || v <= 0 || v > 100) throw bad("Type what ads cost per 1,000 views: more than 0 and at most 100 dollars.");
+      else by[code] = r2(v);
+    }
+    if (Object.keys(by).length > MAX_COUNTRIES) throw bad(`At most ${MAX_COUNTRIES} countries.`);
+    next.paidByCountry = by;
+  }
+  return next;
+}
+
+/** PUT /v1/settings `statsAudiences`: merged per creator, null or "" removes one, a label is 1 to 40 characters. */
+export function mergeStatsAudiences(stored: Record<string, string> | undefined, patch: unknown): Record<string, string> {
+  const bad = (msg: string) => new ApiError(400, "bad_request", msg);
+  if (typeof patch !== "object" || patch === null || Array.isArray(patch)) throw bad("Audiences must list each creator.");
+  const next: Record<string, string> = { ...stored };
+  for (const [key, v] of Object.entries(patch)) {
+    if (v !== null && typeof v !== "string") throw bad("An audience is a few words.");
+    const label = (v ?? "").trim();
+    if (label.length > AUDIENCE_MAX) throw bad(`An audience can be at most ${AUDIENCE_MAX} letters.`);
+    if (label) next[key] = label;
+    else delete next[key];
+  }
+  if (Object.keys(next).length > MAX_AUDIENCES) throw bad(`At most ${MAX_AUDIENCES} creators.`);
   return next;
 }
 
@@ -157,6 +193,8 @@ function groups(seeds: GroupSeed[], clips: number, totalViews: number): StatsGro
         viewsPerClip: vpc,
         lift: c > 0 && overall > 0 ? r4(vpc / overall - 1) : null,
         completion: c > 0 ? s.completion : null,
+        // TikTok reports no watch data, so only part of a group's clips feed the finish rate.
+        completionClips: c > 0 ? Math.max(1, Math.round(c * 0.6)) : 0,
         engagementRate: c > 0 ? s.engagement : null,
         shareRate: c > 0 ? s.shares : null,
       };
@@ -195,6 +233,37 @@ const TOP_HOOKS = [
   "First try, no way",
   "This take started a war",
 ];
+
+/** Like the API: length groups run from short to long. */
+function inLengthOrder(list: StatsGroup[]): StatsGroup[] {
+  const at = (g: StatsGroup) => LENGTHS.findIndex((l) => l.key === g.key);
+  return [...list].sort((a, b) => at(a) - at(b));
+}
+
+/** The creators' groups joined by the audience each creator was given. */
+function audienceGroups(creators: readonly StatsGroup[], audienceOf: Record<string, string>, overall: number): StatsGroup[] {
+  const out = new Map<string, StatsGroup>();
+  const mix = (a: number | null, b: number | null, av: number, bv: number) => (a === null || b === null ? null : r4((a * av + b * bv) / Math.max(1, av + bv)));
+  for (const c of creators) {
+    const label = audienceOf[c.key];
+    if (!label) continue;
+    const g = out.get(label);
+    if (!g) out.set(label, { ...c, key: label, label });
+    else
+      out.set(label, {
+        ...g,
+        clips: g.clips + c.clips,
+        views: g.views + c.views,
+        completionClips: g.completionClips + c.completionClips,
+        completion: mix(g.completion, c.completion, g.views, c.views),
+        engagementRate: mix(g.engagementRate, c.engagementRate, g.views, c.views),
+        shareRate: mix(g.shareRate, c.shareRate, g.views, c.views),
+      });
+  }
+  return [...out.values()]
+    .map((g) => ({ ...g, viewsPerClip: Math.round(g.views / g.clips), lift: overall > 0 ? r4(g.views / g.clips / overall - 1) : null }))
+    .sort((a, b) => b.viewsPerClip - a.viewsPerClip);
+}
 
 function judge(key: StatsJourneyKey, value: number | null, target: number, better: "lower" | "higher"): StatsJourneyStep {
   const state = value === null ? "no_data" : (better === "lower" ? value <= target : value >= target) ? "on_track" : "watch";
@@ -268,9 +337,39 @@ function forecastFor(p: Platform, metric: StatsForecastMetric, todayStart: numbe
     high90: at(90).high,
     method,
     growthPerWeek: method === "exponential" ? g : r4((d0 * 7) / Math.max(1, last)),
+    capped: false,
     basedOnDays: shown,
     history,
     future,
+  };
+}
+
+const COUNTRIES: { country: string; share: number; watched: number; engagement: number }[] = [
+  { country: "SE", share: 0.31, watched: 0.64, engagement: 0.078 },
+  { country: "US", share: 0.22, watched: 0.55, engagement: 0.069 },
+  { country: "GB", share: 0.14, watched: 0.58, engagement: 0.072 },
+  { country: "NO", share: 0.11, watched: 0.61, engagement: 0.066 },
+  { country: "DE", share: 0.08, watched: 0.49, engagement: 0.054 },
+  { country: "DK", share: 0.06, watched: 0.62, engagement: 0.081 },
+  { country: "FI", share: 0.04, watched: 0.51, engagement: 0.059 },
+];
+
+/** YouTube's last 28 days by country, whatever window the page shows. */
+function marketsFor(bench: StatsBenchmarks, todayStart: number): StatsMarkets {
+  let total = 0;
+  for (let ago = 0; ago < 28; ago++) total += viewsOn("youtube", ago);
+  return {
+    platform: "youtube",
+    days: 28,
+    asOf: dayKey(todayStart),
+    rows: COUNTRIES.map((c) => ({
+      country: c.country,
+      views: Math.round(total * c.share),
+      share: c.share,
+      avgWatched: c.watched,
+      engagementRate: c.engagement,
+      paidPer1000Usd: bench.paidByCountry?.[c.country] ?? bench.paidPer1000Usd,
+    })),
   };
 }
 
@@ -288,6 +387,7 @@ const notEnough = (p: Platform, metric: StatsForecastMetric): StatsForecast => (
   high90: null,
   method: null,
   growthPerWeek: null,
+  capped: false,
   basedOnDays: 0,
   history: [],
   future: [],
@@ -299,12 +399,14 @@ const METRICS: StatsForecastMetric[] = ["views", "followers", "likes"];
  * The whole GET /v1/stats answer for a scenario, a window and a clock. Pure, so tests call it directly. "error" throws
  * like the API would. `benchmarks` are the owner's settings (the owner scenario has an ads price by default).
  */
-export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, benchmarks?: StatsBenchmarks): StatsView {
+export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, benchmarks?: StatsBenchmarks, audiences?: Record<string, string>): StatsView {
   if (scenario === "error") throw new ApiError(500, "internal", "Something went wrong. Try again.");
   if (!STATS_DAYS.includes(days)) throw new ApiError(400, "bad_request", "Pick 7, 28 or 90 days.");
   const todayStart = Math.floor(now / DAY) * DAY;
   const generatedAt = new Date(now).toISOString();
   const bench = { ...DEFAULT_STATS_BENCHMARKS, ...(benchmarks ?? (scenario === "owner" ? OWNER_BENCHMARKS : undefined)) };
+  const audienceOf = audiences ?? (scenario === "owner" ? OWNER_AUDIENCES : {});
+  const bare = scenario === "bare";
 
   if (scenario === "start") {
     const daily: StatsDay[] = [];
@@ -324,13 +426,16 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
         linkClickRate: null,
         hookRate: null,
         completionRate: null,
+        previousViews: null,
+        milestone: null,
       },
       daily,
       efficiency: {
         aiDollars: null,
+        costViews: 0,
         costPer1000Usd: null,
         paidPer1000Usd: bench.paidPer1000Usd,
-        paidEquivalentUsd: bench.paidPer1000Usd === null ? null : 0,
+        paidEquivalentUsd: null,
         sourceHours: null,
         viewsPerSourceHour: null,
         clipsMade: 0,
@@ -339,9 +444,10 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
         minutesPerClip: bench.editMinutesPerClip,
         editingMinutesSaved: 0,
       },
-      learn: { byHook: [], byLength: [], byCreator: [], topClips: [] },
+      learn: { byHook: [], byLength: [], byCreator: [], topClips: [], byAudience: [], creatorsWithoutAudience: 0 },
       journey: JOURNEY.map((j) => judge(j.key, null, j.target, j.better)),
       forecast: ORDER.flatMap((p) => METRICS.map((m) => notEnough(p, m))),
+      markets: null,
     };
   }
 
@@ -375,7 +481,9 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
   const clipsMade = Math.round(clipsPosted * 1.4);
   const aiDollars = r2(clipsMade * 0.38);
   // A common unit for comparing mock production costs with the owner's paid-reach benchmark, never earnings.
-  const thousandsReached = totalViews / 1000;
+  // A few views come from clips whose cost is not known: they are not set against this spend.
+  const costViews = Math.round(totalViews * 0.94);
+  const thousandsReached = costViews / 1000;
   const costPer1000Usd = r2(aiDollars / thousandsReached);
   const sourceHours = Math.round((clipsMade / 3.2) * 10) / 10;
   const paid = bench.paidPer1000Usd;
@@ -399,6 +507,7 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
       clipId: `kpi-clip-${i + 1}`,
       hook,
       creator: CREATORS[i % CREATORS.length]!.label,
+      audience: audienceOf[CREATORS[i % CREATORS.length]!.key] ?? null,
       platform,
       momentType: h.key,
       durationSec: 18 + Math.round(noise(i + 3) * 30),
@@ -415,10 +524,22 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
     ingest: r2((sourceHours * 30) / days),
     create: 71,
     publish: r2((clipsPosted / days) * 7),
-    perform: Math.round(completion * 100),
+    perform: bare ? null : Math.round(completion * 100),
     learn: learnLift,
     grow: paid === null ? null : Math.round((costPer1000Usd / paid) * 100),
   };
+
+  let before = 0;
+  for (let ago = days; ago < days * 2; ago++) for (const p of ORDER) before += viewsOn(p, ago);
+  const reached = MILESTONES.filter((m) => m <= totalViews).at(-1);
+
+  const byCreator = groups(
+    CREATORS.map((c, i) => ({ key: c.key, label: c.label, share: c.share, mult: c.mult, completion: r4(0.27 + c.mult * 0.04), engagement: r4(0.062 + c.mult * 0.01), shares: r4(0.009 + noise(i + 41) * 0.006) })),
+    clipsPosted,
+    totalViews,
+  );
+  const byAudience = audienceGroups(byCreator, audienceOf, totalViews / clipsPosted);
+  const unfinished = <T extends StatsGroup>(list: T[]): T[] => (bare ? list.map((x) => ({ ...x, completion: null, completionClips: 0 })) : list);
 
   return {
     generatedAt,
@@ -429,16 +550,19 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
       totalViews,
       clipsPosted,
       viewsPerClip,
-      engagementRate: rate(0.0712, [...ORDER]),
-      shareRate: rate(0.0124, [...ORDER]),
+      engagementRate: bare ? null : rate(0.0712, [...ORDER]),
+      shareRate: bare ? null : rate(0.0124, [...ORDER]),
       followersGained,
-      linkClickRate: rate(0.0091, ["x"]),
-      hookRate: rate(0.6814, ["youtube", "instagram", "facebook"]),
-      completionRate: rate(completion, ["youtube", "facebook", "x"]),
+      linkClickRate: bare ? null : rate(0.0091, ["x"]),
+      hookRate: bare ? null : rate(0.6814, ["youtube", "instagram", "facebook"]),
+      completionRate: bare ? null : rate(completion, ["youtube", "facebook", "x"]),
+      previousViews: days === 90 ? null : before,
+      milestone: reached === undefined ? null : { views: reached, days: daily.findIndex((d) => d.cumulative >= reached) + 1 },
     },
     daily,
     efficiency: {
       aiDollars,
+      costViews,
       costPer1000Usd,
       paidPer1000Usd: paid,
       paidEquivalentUsd: paid === null ? null : r2(thousandsReached * paid),
@@ -451,31 +575,31 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
       editingMinutesSaved: clipsPosted * bench.editMinutesPerClip,
     },
     learn: {
-      byHook: groups(
+      byHook: unfinished(groups(
         HOOKS.map((h, i) => ({ key: h.key, label: MOMENT_LABEL[h.key], share: h.share, mult: h.mult, completion: h.completion, engagement: r4(0.06 + h.mult * 0.01), shares: r4(0.008 + noise(i + 21) * 0.008) })),
         clipsPosted,
         totalViews,
-      ),
-      byLength: groups(
+      )),
+      byLength: unfinished(inLengthOrder(groups(
         LENGTHS.map((l, i) => ({ key: l.key, label: l.label, share: l.share, mult: l.mult, completion: l.completion, engagement: r4(0.058 + l.mult * 0.012), shares: r4(0.009 + noise(i + 31) * 0.007) })),
         clipsPosted,
         totalViews,
-      ),
-      byCreator: groups(
-        CREATORS.map((c, i) => ({ key: c.key, label: c.label, share: c.share, mult: c.mult, completion: r4(0.27 + c.mult * 0.04), engagement: r4(0.062 + c.mult * 0.01), shares: r4(0.009 + noise(i + 41) * 0.006) })),
-        clipsPosted,
-        totalViews,
-      ),
-      topClips,
+      ))),
+      byCreator: unfinished(byCreator),
+      topClips: bare ? topClips.map((c) => ({ ...c, hookRate: null, completion: null })) : topClips,
+      byAudience: unfinished(byAudience),
+      creatorsWithoutAudience: byCreator.filter((c) => !audienceOf[c.key]).length,
     },
     journey: JOURNEY.map((j) => judge(j.key, journeyValues[j.key], j.target, j.better)),
     forecast: ORDER.flatMap((p) => METRICS.map((m) => forecastFor(p, m, todayStart))),
+    markets: bare ? null : marketsFor(bench, todayStart),
   };
 }
 
 export function kpisApi(
   wait: () => Promise<void>,
   benchmarks: () => StatsBenchmarks | undefined = () => undefined,
+  audiences: () => Record<string, string> | undefined = () => undefined,
 ): { api: KpisApi; controls: MockKpiControls } {
   const controls: MockKpiControls = {
     setScenario(name) {
@@ -490,7 +614,7 @@ export function kpisApi(
   const api: KpisApi = {
     async getStats(days) {
       await wait();
-      return buildStats(load(), days, Date.now(), benchmarks());
+      return buildStats(load(), days, Date.now(), benchmarks(), audiences());
     },
   };
   return { api, controls };

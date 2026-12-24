@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../src/api/errors.ts";
-import { buildStats, DEFAULT_STATS_BENCHMARKS, kpisApi, mergeStatsBenchmarks } from "../src/api/mock/kpis.ts";
+import { buildStats, DEFAULT_STATS_BENCHMARKS, kpisApi, mergeStatsAudiences, mergeStatsBenchmarks } from "../src/api/mock/kpis.ts";
 import type { StatsDays } from "../src/api/types.ts";
 
 const NOW = Date.parse("2026-12-21T12:00:00Z");
@@ -34,7 +34,7 @@ describe("buildStats owner", () => {
       expect(s.reach.hookRate!.coverage).not.toContain("tiktok");
       expect(s.reach.linkClickRate!.coverage).toEqual(["x"]);
       expect(s.efficiency.aiDollars).toBeGreaterThan(0);
-      expect(s.efficiency.paidEquivalentUsd).toBeCloseTo((running / 1000) * s.efficiency.paidPer1000Usd!, 1);
+      expect(s.efficiency.paidEquivalentUsd).toBeCloseTo((s.efficiency.costViews / 1000) * s.efficiency.paidPer1000Usd!, 1);
       expect(s.efficiency.editingMinutesSaved).toBe(s.efficiency.clipsPublished * s.efficiency.minutesPerClip);
       // Learn groups add up to the whole.
       for (const g of [s.learn.byHook, s.learn.byLength, s.learn.byCreator]) {
@@ -122,14 +122,42 @@ describe("buildStats start and error", () => {
 
 describe("mergeStatsBenchmarks", () => {
   it("merges the keys sent over the defaults", () => {
-    expect(mergeStatsBenchmarks(undefined, { paidPer1000Usd: 7.5 })).toEqual({ paidPer1000Usd: 7.5, editMinutesPerClip: 20 });
-    expect(mergeStatsBenchmarks({ paidPer1000Usd: 7.5, editMinutesPerClip: 20 }, { editMinutesPerClip: 45 })).toEqual({ paidPer1000Usd: 7.5, editMinutesPerClip: 45 });
-    expect(mergeStatsBenchmarks({ paidPer1000Usd: 7.5, editMinutesPerClip: 20 }, { paidPer1000Usd: null })).toEqual({ paidPer1000Usd: null, editMinutesPerClip: 20 });
+    expect(mergeStatsBenchmarks(undefined, { paidPer1000Usd: 7.5 })).toEqual({ paidPer1000Usd: 7.5, editMinutesPerClip: 20, paidByCountry: {} });
+    expect(mergeStatsBenchmarks({ paidPer1000Usd: 7.5, editMinutesPerClip: 20 }, { editMinutesPerClip: 45 })).toEqual({ paidPer1000Usd: 7.5, editMinutesPerClip: 45, paidByCountry: {} });
+    expect(mergeStatsBenchmarks({ paidPer1000Usd: 7.5, editMinutesPerClip: 20 }, { paidPer1000Usd: null })).toEqual({ paidPer1000Usd: null, editMinutesPerClip: 20, paidByCountry: {} });
   });
 
   it("refuses values out of range or unknown keys", () => {
     for (const bad of [{ paidPer1000Usd: 0 }, { paidPer1000Usd: 101 }, { paidPer1000Usd: "5" }, { editMinutesPerClip: 0 }, { editMinutesPerClip: 241 }, { editMinutesPerClip: 2.5 }, { other: 1 }, null, []]) {
       expect(() => mergeStatsBenchmarks(undefined, bad)).toThrow(ApiError);
     }
+  });
+});
+
+describe("the newer fields", () => {
+  it("compares, reaches a milestone and splits by audience and country", () => {
+    const s = buildStats("owner", 28, NOW);
+    expect(s.reach.previousViews).toBeGreaterThan(0);
+    expect(buildStats("owner", 90, NOW).reach.previousViews).toBeNull();
+    expect(s.daily[s.reach.milestone!.days - 1]!.cumulative).toBeGreaterThanOrEqual(s.reach.milestone!.views);
+    expect(s.learn.byAudience.map((g) => g.label)).toEqual(["Gamers", "Students", "Parents"]);
+    expect(s.learn.creatorsWithoutAudience).toBe(1);
+    expect(s.markets!.rows.find((r) => r.country === "SE")!.paidPer1000Usd).toBe(9.5);
+    expect(s.markets!.rows.find((r) => r.country === "NO")!.paidPer1000Usd).toBe(8);
+  });
+
+  it("bare: posts, but nothing set and no rates", () => {
+    const s = buildStats("bare", 28, NOW);
+    expect(s.reach.totalViews).toBeGreaterThan(0);
+    expect([s.reach.hookRate, s.reach.completionRate, s.efficiency.paidPer1000Usd, s.markets]).toEqual([null, null, null, null]);
+    expect(s.learn.byAudience).toEqual([]);
+    expect(s.learn.byLength.every((g) => g.completion === null)).toBe(true);
+  });
+
+  it("merges audiences and country prices per key, and refuses bad ones", () => {
+    expect(mergeStatsAudiences({ a: "Gamers", b: "Parents" }, { a: null, c: " Students " })).toEqual({ b: "Parents", c: "Students" });
+    expect(() => mergeStatsAudiences({}, { a: "x".repeat(41) })).toThrow(ApiError);
+    expect(mergeStatsBenchmarks({ paidPer1000Usd: 8, editMinutesPerClip: 20, paidByCountry: { SE: 9 } }, { paidByCountry: { SE: null, NO: 7 } }).paidByCountry).toEqual({ NO: 7 });
+    for (const bad of [{ se: 1 }, { SE: 0 }, { SE: 101 }]) expect(() => mergeStatsBenchmarks(undefined, { paidByCountry: bad })).toThrow(ApiError);
   });
 });

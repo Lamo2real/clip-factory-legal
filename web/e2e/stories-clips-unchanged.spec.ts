@@ -17,7 +17,7 @@ const ITEMS = [
   ["home", "/", "Home"],
   ["review", "/review", "Review"],
   ["library", "/library", "Library"],
-  ["stats", "/stats", "Stats"],
+  ["stats", "/stats", "Statistics"],
   ["jobs", "/jobs", "Jobs"],
   ["money", "/money", "Money"],
   ["settings", "/settings", "Settings"],

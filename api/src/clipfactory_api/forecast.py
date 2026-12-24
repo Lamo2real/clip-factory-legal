@@ -11,6 +11,11 @@ The method, in order:
    error, in the series' own units). The fit that misses less wins and is fitted again on every day.
 4. The future starts at today's value and grows by the fitted daily step, damped by ``PHI`` per day, so growth slows
    and flattens instead of running to infinity (a damped trend).
+   A fit can still run far past anything seen (a curve compounds, an old rise may have stopped), so the guess is also
+   capped: at most today plus ``CAP_FACTOR`` times the recent daily gain (the smaller of the average gains over the
+   last ``RECENT_DAYS``, so a spike followed by a flat week is not carried on), with the same damping. A curved fit's
+   band is at most ``BAND_CAP`` times the guess. When the cap bites, the fit ran past anything seen: the band then
+   reaches down to today (growth may stop) and up by no more than the guess's own gain.
 5. An 80 % band from the spread of the fit's misses (their standard deviation), widening with the square root of the
    days ahead. An exponential fit's band is worked out on the log scale, so it is never below 0.
 
@@ -31,6 +36,10 @@ MAX_DAYS = 90
 HOLDOUT = 7
 HORIZON = 90
 PHI = 0.98
+RECENT_DAYS = (7, 14)  # the recent daily gain is the smaller of these windows' averages
+GROWTH_DAYS = 30  # the stated weekly growth is the guess's own average over its first month
+CAP_FACTOR = 3.0  # a guess gains at most three times the recent daily gain
+BAND_CAP = 2.0
 Z80 = 1.2816  # the normal distribution's 90th percentile: 80 % of outcomes fall within +/- this many deviations
 
 
@@ -97,7 +106,8 @@ def forecast(
 ) -> Item:
     """The forecast of one daily series ending on ``last_day``. Keys: ``state``, ``needDays``, ``now``, ``in30``,
     ``in90``, ``low30``, ``high30``, ``low90``, ``high90``, ``method``, ``growthPerWeek`` (a fraction: 0.1 is 10 % a
-    week, undamped, at today's pace), ``basedOnDays``, ``history`` (``{day, value}``, at most ``MAX_DAYS``) and
+    week, the average of the guess's first ``GROWTH_DAYS`` days; None when the cap held that month back),
+    ``capped`` (the cap or the band cap held back any of the days: the band then claims no odds), ``basedOnDays``, ``history`` (``{day, value}``, at most ``MAX_DAYS``) and
     ``future`` (``{day, value, low, high}``, ``horizon`` days)."""
     series = [float(v) for v in values][-MAX_DAYS:]
     n = len(series)
@@ -115,6 +125,7 @@ def forecast(
         "high90": None,
         "method": None,
         "growthPerWeek": None,
+        "capped": False,
         "basedOnDays": n,
         "history": history,
         "future": [],
@@ -127,25 +138,41 @@ def forecast(
         logs = [math.log(v) for v in series]
         intercept, slope = _least_squares(logs)
         spread = _residual_std(logs, intercept, slope)
-        growth: float | None = math.exp(7 * slope) - 1
     else:
         intercept, slope = _least_squares(series)
         spread = _residual_std(series, intercept, slope)
-        growth = 7 * slope / last if last > 0 else None
     if cumulative and slope < 0:
         slope = 0.0  # a running total cannot shrink
+    recent_gain = max(min((last - series[-1 - d]) / d for d in (min(w, n - 1) for w in RECENT_DAYS)), 0.0)
+    days_ahead = range(1, horizon + 1)
+    mids = [_project(method, last, slope, h) for h in days_ahead]
+    caps = [last + CAP_FACTOR * recent_gain * _damped_sum(h) for h in days_ahead]
+    over = [mid > cap + 1e-9 * max(abs(cap), 1.0) for mid, cap in zip(mids, caps, strict=True)]
+    capped = any(over)
     future: list[Item] = []
-    for h in range(1, horizon + 1):
-        mid = _project(method, last, slope, h)
+    for h, fitted, cap in zip(days_ahead, mids, caps, strict=True):
         width = Z80 * spread * math.sqrt(h)
         if method == "exponential":
-            low, high = mid * math.exp(-width), mid * math.exp(width)
+            down, up = fitted * -math.expm1(-width), fitted * math.expm1(width)
         else:
-            low, high = mid - width, mid + width
+            down = up = width
+        mid = min(fitted, cap)
+        low, high = mid - down, mid + up
+        if capped:
+            low, high = min(low, last), min(high, mid + max(mid - last, 0.0))
+        if method == "exponential":
+            capped = capped or high > mid * BAND_CAP
+            high = min(high, mid * BAND_CAP)
         floor = last if cumulative else 0.0
-        mid, low, high = max(mid, floor), max(low, floor), max(high, floor)
+        value, low, high = max(mid, floor), max(low, floor), max(high, floor)
         day = (last_day + timedelta(days=h)).isoformat()
-        future.append({"day": day, "value": _round(mid), "low": _round(low), "high": _round(high)})
+        future.append({"day": day, "value": _round(value), "low": _round(low), "high": _round(high)})
+
+    month = min(GROWTH_DAYS, len(future))
+    growth: float | None = None
+    if month and last > 0 and not any(over[:month]):
+        end = max(min(mids[month - 1], caps[month - 1]), last if cumulative else 0.0)
+        growth = (end / last) ** (7 / month) - 1
 
     def at(h: int) -> Item | None:
         return future[h - 1] if len(future) >= h else None
@@ -163,7 +190,8 @@ def forecast(
             "low90": in90["low"] if in90 else None,
             "high90": in90["high"] if in90 else None,
             "method": method,
-            "growthPerWeek": round(max(growth, 0.0) if cumulative else growth, 4) if growth is not None else None,
+            "growthPerWeek": None if growth is None else round(growth, 4),
+            "capped": capped,
             "future": future,
         }
     )

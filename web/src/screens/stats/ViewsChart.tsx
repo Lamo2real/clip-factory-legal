@@ -6,7 +6,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Platform, StatsDay } from "../../api/types.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
-import { PLATFORM_LABEL } from "../../lib/format.ts";
+import { PLATFORM_LABEL, PLATFORM_ORDER } from "../../lib/format.ts";
 import { useMedia } from "../../lib/hooks.ts";
 import { full } from "../../lib/metrics.ts";
 import { prefersReducedMotion } from "../../lib/prefs.ts";
@@ -57,14 +57,16 @@ export function dayTip(d: StatsDay, platforms: readonly Platform[]): string {
   return `${longDay(d.day)} · ${fmtCount(d.total)} views${parts.length > 1 ? ` (${parts.join(", ")})` : ""} · ${fmtCount(d.cumulative)} in total`;
 }
 
-export function ViewsChart({ daily, platforms }: { daily: readonly StatsDay[]; platforms: readonly Platform[] }) {
+export function ViewsChart({ daily, printing = false }: { daily: readonly StatsDay[]; printing?: boolean }) {
   const mid = useMedia("(min-width: 768px)");
-  const height = mid ? 220 : 160;
+  // Lower on paper, so this card and Cost and value share one landscape page.
+  const height = printing ? 160 : mid ? 220 : 160;
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [at, setAt] = useState<number | null>(null);
   const [drawRef, drawn, calm] = useDrawnIn<HTMLDivElement>();
-  const shown = platformsWithViews(platforms, daily);
+  // Every platform that gained views in these days, also one with no new post in them.
+  const shown = platformsWithViews(PLATFORM_ORDER, daily);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -103,6 +105,17 @@ export function ViewsChart({ daily, platforms }: { daily: readonly StatsDay[]; p
 
   return (
     <div ref={drawRef} className={`sx-chart${drawn ? " is-in" : ""}${calm ? " is-calm" : ""}`}>
+      {cumMax > 0 ? (
+        <div className="sx-chart__caps" aria-hidden="true">
+          {/* A phone has no side axes: each caption then says its axis's top value. */}
+          <span>
+            Per day<span className="sx-chart__max"> {fmtCount(barMax)}</span>
+          </span>
+          <span>
+            Total<span className="sx-chart__max"> {fmtCount(cumMax)}</span>
+          </span>
+        </div>
+      ) : null}
       <div className="sx-chart__frame">
         <span className="sx-chart__axis sx-chart__axis--left" aria-hidden="true" style={{ height }}>
           {leftTicks
@@ -161,31 +174,35 @@ export function ViewsChart({ daily, platforms }: { daily: readonly StatsDay[]; p
               <span key={t}>{fmtCount(t)}</span>
             ))}
         </span>
-      </div>
-      <p className="sr-only" aria-live="polite">
-        {tip}
-      </p>
-      <div className="sx-chart__under">
+        {/* Exactly the plot's width, so each date sits under its own bar. */}
         <span className="sx-chart__ticks" aria-hidden="true">
           {dayTicks(daily.map((d) => d.day)).map((t, i) => (
             <span key={`${i}-${t}`}>{t}</span>
           ))}
         </span>
-        <span className="sx-legend" role="group" aria-label="Colours">
-          {shown.map((p) => (
-            <span key={p} className="sx-legend__item">
-              <span className="sx-legend__swatch" style={{ background: SERIES[p] }} aria-hidden="true" />
-              <PlatformMark platform={p} size={16} title={PLATFORM_LABEL[p]} />
-            </span>
-          ))}
-          {cumMax > 0 ? (
-            <span className="sx-legend__item">
-              <span className="sx-legend__line" aria-hidden="true" />
-              <span className="sx-legend__text">Total</span>
-            </span>
-          ) : null}
-        </span>
       </div>
+      <p className="sr-only" aria-live="polite">
+        {tip}
+      </p>
+      <span className="sx-legend" role="group" aria-label="Colours">
+        {shown.map((p) => (
+          <span key={p} className="sx-legend__item">
+            <span className="sx-legend__swatch" style={{ background: SERIES[p] }} aria-hidden="true" />
+            <PlatformMark platform={p} size={16} title={PLATFORM_LABEL[p]} />
+            <span className="sx-legend__name" aria-hidden="true">
+              {PLATFORM_LABEL[p]}
+            </span>
+          </span>
+        ))}
+        {cumMax > 0 ? (
+          <span className="sx-legend__item">
+            <span className="sx-legend__line" aria-hidden="true" />
+            <span className="sx-legend__text">
+              Total<span className="sx-legend__side"> (right side)</span>
+            </span>
+          </span>
+        ) : null}
+      </span>
       <div className="sr-only">
         <table>
           <caption>Views per day</caption>

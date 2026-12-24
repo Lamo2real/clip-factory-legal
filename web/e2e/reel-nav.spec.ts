@@ -116,7 +116,7 @@ test.describe("tablet (768 x 1024)", () => {
     await expect.poll(async () => Math.round((await rail.boundingBox())!.width)).toBe(80);
     await expect(page.locator("nav.tabbar")).toBeHidden();
     await expect(page.locator("header.topbar")).toBeHidden();
-    for (const word of ["Home", "Review", "Library", "Stats", "Jobs", "Money", "Settings"]) {
+    for (const word of ["Home", "Review", "Library", "Statistics", "Jobs", "Money", "Settings"]) {
       const label = rail.locator(".sidebar__list .sidebar__label", { hasText: new RegExp(`^${word}$`) });
       await expect(label).toBeVisible();
       const b = (await label.boundingBox())!;

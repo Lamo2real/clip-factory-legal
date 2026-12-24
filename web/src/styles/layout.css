@@ -582,6 +582,11 @@ nav.tabbar.glass {
 .sidebar.is-collapsed .sidebar__count {
   display: none;
 }
+/* The rail's rows (and the highlight that takes their box) reach a little into its padding, so the longest word,
+   "Statistics", sits fully inside the rounded highlight. */
+.sidebar.is-collapsed .sidebar__list {
+  margin-inline: -6px;
+}
 /* The rail (the folded menu, §100.3): every icon keeps its word, under its tile in the mono face on the text floor.
    The row keeps its 48 px (the dock is placed against it, app/WorkspaceDock.tsx SIDEBAR); a long word may use the
    rail's side padding, never cut. The jobs line keeps only its pulsing dot (its words are its tip and its label). */

@@ -1,24 +1,27 @@
-// The Stats page (GET /v1/stats?days=, owner only): proof that the clips work, what the system learns and where each
-// platform is heading. Top to bottom: the title with the period (7, 28 or 90 days) and one summary line; eight KPI
-// tiles; views per day; cost and value (with the benchmarks); what works; the journey; the forecast. Live: a new post
-// reads the numbers again; otherwise it looks again every minute. One small celebration when a journey step turns on
-// track. Kid-proof words: "per 1,000 views", status in one word. Money is never converted: AI cost is USD.
+// The Statistics page (GET /v1/stats?days=, owner only): proof that the clips work, what the system learns and where
+// each platform is heading. Simple first, more on the way down: views (the hero), three big figures and five small
+// ones; views per day; cost and value; what works; the journey; markets; the forecast; what the words mean. "Save
+// PDF" prints it as a handout (stats.css @media print). Live: a new post reads the numbers again; otherwise it looks
+// again every minute. One small celebration when a journey step turns on track. Money is never converted: USD.
 import "../../styles/stats.css";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { loadStats, STATS_CACHE, STATS_DAYS } from "../loaders.ts";
 import type { StatsBenchmarks, StatsDays, StatsJourneyState, StatsView } from "../../api/types.ts";
 import { useSessionIfAny } from "../../app/session.tsx";
-import { Empty, ErrorPanel, LinkButton, PageHeader, Segmented, Skeleton } from "../../components/ui.tsx";
+import { Button, Empty, ErrorPanel, LinkButton, PageHeader, Segmented, Skeleton } from "../../components/ui.tsx";
 import { celebrate } from "../../lib/celebrate.ts";
 import { usePoll, useLoad } from "../../lib/hooks.ts";
 import { useLiveEvents } from "../../lib/live.ts";
-import { summaryLine, turnedOnTrack } from "../../lib/statsView.ts";
+import { audienceLine, longDay, summaryLine, turnedOnTrack } from "../../lib/statsView.ts";
 import { CostValue } from "./CostValue.tsx";
+import { Definitions } from "./Definitions.tsx";
 import { ForecastCards } from "./ForecastCards.tsx";
 import { JourneySteps } from "./JourneySteps.tsx";
 import { LearnSection } from "./LearnSection.tsx";
+import { Markets } from "./Markets.tsx";
 import { SectionHead } from "./parts.tsx";
-import { StatsKpis } from "./StatsKpis.tsx";
+import { BigNumbers, Hero, SmallNumbers } from "./StatsKpis.tsx";
 import { ViewsChart } from "./ViewsChart.tsx";
 
 const PERIODS: { value: `${StatsDays}`; label: string; short: string }[] = [
@@ -37,27 +40,57 @@ function savedDays(): StatsDays {
   }
 }
 
-/** True when there is nothing at all to show yet: no clip made, none posted, no views. */
+/**
+ * True when there has never been anything to show: nothing posted ever (no views or likes history), and no clip made
+ * in the period. A quiet period after posting is not this: the page stays and says so.
+ */
 export function isEmptyView(v: StatsView): boolean {
-  return v.reach.clipsPosted === 0 && v.reach.totalViews === 0 && v.efficiency.clipsMade === 0;
+  const everPosted = v.forecast.some((f) => f.metric !== "followers" && f.history.length > 0);
+  return !everPosted && v.reach.clipsPosted === 0 && v.reach.totalViews === 0 && v.efficiency.clipsMade === 0;
 }
 
 function StatsSkeleton() {
   return (
     <div className="sx-skel" aria-hidden="true">
-      <div className="sx-kpis">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="sx-kpi glass">
+      <div className="sx-hero glass">
+        <div className="sx-hero__text">
+          <Skeleton className="sx-skel__line" />
+          <Skeleton className="sx-skel__fig" />
+        </div>
+      </div>
+      <div className="sx-big">
+        {["per-clip", "cost", "finish"].map((k) => (
+          <div key={k} className={`sx-big__card sx-big__card--${k} glass`}>
             <Skeleton className="sx-skel__line" />
             <Skeleton className="sx-skel__fig" />
           </div>
         ))}
       </div>
-      <div className="sx-card glass">
-        <Skeleton className="sx-skel__chart" />
-      </div>
     </div>
   );
+}
+
+/**
+ * True while the page is being printed: figures then show their final value (no count-up waiting to be seen) and the
+ * word list is open. `print` is the Save PDF button.
+ */
+function usePrinting(): [boolean, () => void] {
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const on = () => flushSync(() => setPrinting(true));
+    const off = () => setPrinting(false);
+    window.addEventListener("beforeprint", on);
+    window.addEventListener("afterprint", off);
+    return () => {
+      window.removeEventListener("beforeprint", on);
+      window.removeEventListener("afterprint", off);
+    };
+  }, []);
+  const print = () => {
+    flushSync(() => setPrinting(true));
+    window.print();
+  };
+  return [printing, print];
 }
 
 export function StatsPage() {
@@ -65,8 +98,8 @@ export function StatsPage() {
   if (session?.me?.role === "member") {
     return (
       <div className="page stats">
-        <PageHeader title="Stats" />
-        <Empty icon="chart" title="Only the owner can see Stats" action={<LinkButton href="/">Home</LinkButton>}>
+        <PageHeader title="Statistics" />
+        <Empty icon="chart" title="Only the owner can see Statistics" action={<LinkButton href="/">Home</LinkButton>}>
           This page includes the cost of making clips.
         </Empty>
       </div>
@@ -98,6 +131,7 @@ function OwnerStats() {
   usePoll(reload, data !== null, 60_000);
 
   // One small celebration when a journey step turns on track (never on the first look).
+  const [printing, print] = usePrinting();
   const journeyRef = useRef<HTMLElement>(null);
   const states = useRef<Map<string, StatsJourneyState> | null>(null);
   useEffect(() => {
@@ -111,15 +145,37 @@ function OwnerStats() {
     ? (session?.me?.settings.statsBenchmarks ?? { paidPer1000Usd: data.efficiency.paidPer1000Usd, editMinutesPerClip: data.efficiency.minutesPerClip })
     : null;
 
-  const picker = (
-    <div className="glass sx-period">
-      <Segmented label="Period" value={`${days}` as `${StatsDays}`} options={PERIODS} onChange={(v) => setDays(Number(v) as StatsDays)} />
-    </div>
-  );
+  const ready = data !== null && !isEmptyView(data);
+  const audience = data ? audienceLine(data.learn.byAudience ?? []) : null;
+  const first = data?.daily[0]?.day;
+  const last = data?.daily.at(-1)?.day;
 
   return (
     <div className="page stats" data-help="stats-page">
-      <PageHeader title="Stats" lede={data ? summaryLine(data) : error ? null : "Reading your numbers…"} actions={picker} />
+      <header className="page-head sx-title">
+        <div className="sx-title__row">
+          <div className="page-head__text">
+            <h1 className="page-head__title">Statistics</h1>
+          </div>
+          <div className="glass sx-period">
+            <Segmented label="Period" value={`${days}` as `${StatsDays}`} options={PERIODS} onChange={(v) => setDays(Number(v) as StatsDays)} />
+          </div>
+          {ready ? (
+            <Button size="sm" className="sx-save" onClick={print}>
+              Save PDF
+            </Button>
+          ) : null}
+        </div>
+      </header>
+      {ready && first && last ? (
+        <div className="sx-print-only sx-printhead">
+          <p>
+            Last {data.days} days, {longDay(first)} to {longDay(last)} {last.slice(0, 4)}
+          </p>
+          <p>{summaryLine(data)}</p>
+          {audience ? <p>{audience}.</p> : null}
+        </div>
+      ) : null}
       {error && !data ? (
         <ErrorPanel message={error} onRetry={() => void reload()} />
       ) : !data ? (
@@ -130,15 +186,21 @@ function OwnerStats() {
         </Empty>
       ) : (
         <>
-          <StatsKpis reach={data.reach} days={data.days} />
+          <Hero view={data} printing={printing} />
+          <BigNumbers view={data} printing={printing} />
+          <SmallNumbers view={data} printing={printing} />
           <section className="sx-card glass sx-views" aria-labelledby="sx-views-h" data-help="stats-views">
-            <SectionHead id="sx-views-h" title="Views per day" note={data.cadence.on ? `Posts every ${data.cadence.everyHours} h` : undefined} />
-            <ViewsChart daily={data.daily} platforms={data.platforms} />
+            <SectionHead id="sx-views-h" title="Views per day" note={data.cadence.on && !data.cadence.practice && data.cadence.places.length ? `Posts every ${data.cadence.everyHours} h` : undefined} />
+            <ViewsChart daily={data.daily} printing={printing} />
           </section>
-          {benchmarks ? <CostValue eff={data.efficiency} benchmarks={benchmarks} onSaved={() => void reload()} /> : null}
-          <LearnSection learn={data.learn} />
-          <JourneySteps ref={journeyRef} steps={data.journey} />
+          {benchmarks ? (
+            <CostValue eff={data.efficiency} shareTarget={(data.journey.find((s) => s.key === "grow")?.target ?? 50) / 100} benchmarks={benchmarks} countries={(data.markets?.rows ?? []).map((r) => r.country)} onSaved={() => void reload()} />
+          ) : null}
+          <LearnSection learn={data.learn} onSaved={() => void reload()} />
+          <JourneySteps ref={journeyRef} view={data} />
+          <Markets markets={data.markets} ours={data.efficiency.costPer1000Usd} days={data.days} />
           <ForecastCards forecast={data.forecast} />
+          <Definitions printing={printing} />
         </>
       )}
     </div>

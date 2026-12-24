@@ -12,12 +12,14 @@ stripped of tokens and paging links and cut to 8 KB (``strip_raw``).
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.parse import quote, urlencode
 
+from ..log import log
 from ..platforms.base import HttpClient, HttpRequest, HttpResponse, NetworkError, obj, to_int, to_number
 from . import MICROS, label
 
@@ -34,6 +36,8 @@ MAX_TIKTOK_PAGES = 50
 RAW_MAX_BYTES = 8 * 1024
 LONG_VIDEO_SECONDS = 60
 NEWEST_FOR_LONG = 20
+COUNTRY_DAYS = 28
+COUNTRIES_KEPT = 11  # the top 10 and one spare for YouTube's "unknown" (ZZ)
 PREMIUM_TYPES = frozenset({"Premium", "PremiumPlus", "PremiumBusiness"})
 # §40.8 change 13: X also sends "None" for its newer plans that the field doesn't know, so "None" is "X didn't share
 # this" (missing), never "no Premium". Only "Basic" says no.
@@ -202,10 +206,63 @@ def read_youtube(
     out.snapshot.update(
         {k: out.numbers[k] for k in ("shortsViews90", "watchHours365", "uploads90") if k in out.numbers}
     )
+    _youtube_money(http, token, scopes=scopes, end=end, video_ids=video_ids, nonmoney_ok=nonmoney_ok, out=out)
+    # Views per country for the Statistics page, last of all: nothing else waits for it.
+    if nonmoney_ok:
+        _youtube_countries(http, token, end, out)
+    return out
+
+
+def _youtube_countries(http: HttpClient, token: str, end: date, out: Reading) -> None:
+    """The last 28 days per country (the "User activity by country" report; no ``maxResults``, so the total covers
+    every country), added to today's snapshot. Guarded: any error leaves it out and costs nothing else."""
+    try:
+        resp = _report(
+            http,
+            token,
+            startDate=(end - timedelta(days=COUNTRY_DAYS - 1)).isoformat(),
+            endDate=end.isoformat(),
+            metrics="views,averageViewPercentage,likes,comments,shares",
+            dimensions="country",
+            sort="-views",
+        )
+        out.requests += 1
+        if resp.status != 200:
+            return
+        rows: list[dict[str, Any]] = []
+        total = 0
+        for r in _rows(_body(resp)):
+            country, views = str(r.get("country") or ""), to_int(r.get("views"))
+            if len(country) != 2 or not views or views < 0:
+                continue
+            total += views
+            row: dict[str, Any] = {"country": country, "views": views}
+            watched = to_number(r.get("averageViewPercentage"))
+            if watched is not None and math.isfinite(watched):
+                row["avgViewPercent"] = float(watched)
+            row.update({k: n for k in ("likes", "comments", "shares") if (n := to_int(r.get(k))) is not None})
+            rows.append(row)
+        if rows:
+            rows.sort(key=lambda r: (-r["views"], r["country"]))
+            out.snapshot.update(countries=rows[:COUNTRIES_KEPT], countriesViews=total, countriesAsOf=end.isoformat())
+    except Exception as e:  # an extra number: never the reason the others are lost
+        log("warning", "money.countries_failed", error=type(e).__name__)
+
+
+def _youtube_money(
+    http: HttpClient,
+    token: str,
+    *,
+    scopes: list[str],
+    end: date,
+    video_ids: dict[str, str],
+    nonmoney_ok: bool,
+    out: Reading,
+) -> None:
     # 5. Money: only with the monetary scope. 200 = in the Partner Program; 403 forbidden = not yet.
     if MONETARY_SCOPE not in scopes:
         out.monetary = "missing_scope"
-        return out
+        return
     start = month_start(end, 2)
     money = _report(
         http,
@@ -237,7 +294,7 @@ def read_youtube(
         out.split = _youtube_split(http, token, end, out)
         out.videos, out.videos_through = _youtube_videos(http, token, end, video_ids, out), end.isoformat()
         _youtube_windows(http, token, video_ids, out)
-        return out
+        return
     reason = _yt_reason(money)
     if money.status == 403 and reason == "forbidden" and nonmoney_ok:
         out.monetary = "forbidden"
@@ -246,7 +303,6 @@ def read_youtube(
     else:
         out.monetary = "error"
         out.fix = YT_FIX.get(reason, YT_OTHER)
-    return out
 
 
 def _youtube_channel(

@@ -50,15 +50,16 @@ def test_a_straight_line_is_picked_as_linear_and_damped() -> None:
     assert len(out["future"]) == 90
     assert out["future"][0]["day"] == "2026-11-16"
     assert out["future"][-1]["day"] == "2027-02-13"
-    assert out["growthPerWeek"] == pytest.approx(70 / 390, abs=1e-4)
+    assert out["growthPerWeek"] == pytest.approx((expected30 / 390) ** (7 / 30) - 1, abs=1e-4)
 
 
 def test_steady_growth_is_picked_as_exponential() -> None:
     values = [100 * 1.05**i for i in range(40)]
     out = fc.forecast(values, LAST, cumulative=True)
     assert out["method"] == "exponential"
-    assert out["growthPerWeek"] == pytest.approx(1.05**7 - 1, abs=1e-3)
     last = values[-1]
+    month = math.exp(math.log(1.05) * fc._damped_sum(30))
+    assert out["growthPerWeek"] == pytest.approx(month ** (7 / 30) - 1, abs=1e-3)
     assert out["in30"] == round(last * math.exp(math.log(1.05) * fc._damped_sum(30)))
     # The damping flattens it far below the undamped 5 % a day.
     assert out["in90"] < last * 1.05**90 / 10
@@ -120,3 +121,49 @@ def test_holdout_picks_the_fit_that_misses_less() -> None:
     values = [float(2 ** (i / 4)) for i in range(30)]
     assert fc.pick_method(values) == "exponential"
     assert fc.pick_method([float(3 * i + 1) for i in range(30)]) == "linear"
+
+
+@pytest.mark.parametrize(("days", "rate"), [(20, 1.3), (30, 1.15), (90, 1.1)])
+@pytest.mark.parametrize("cumulative", [True, False])
+def test_an_accelerating_series_stays_within_a_sane_multiple_of_now(days: int, rate: float, cumulative: bool) -> None:
+    values = [100 * rate**i for i in range(days)]
+    out = fc.forecast(values, LAST, cumulative=cumulative)
+    now = out["now"]
+    assert now <= out["in30"] <= 7 * now
+    assert out["in30"] <= out["in90"] <= 12 * now
+    assert all(row["low"] <= row["value"] <= row["high"] <= 2 * row["value"] + 1 for row in out["future"])
+
+
+def test_growth_that_stopped_is_not_carried_on() -> None:
+    values = [100 * 1.3**i for i in range(20)] + [100 * 1.3**19] * 15
+    out = fc.forecast(values, LAST, cumulative=True)
+    assert out["in90"] == out["now"]
+
+
+def test_a_spike_then_a_flat_week_stays_near_now() -> None:
+    values = [10_000.0] * 5 + [169_080.0 + 20 * i for i in range(10)]
+    out = fc.forecast(values, LAST, cumulative=True)
+    now = out["now"]
+    assert now == 169_260
+    assert now <= out["in30"] <= out["in90"] <= now * 1.03
+    assert out["high90"] <= now * 1.05
+    assert out["growthPerWeek"] is None
+
+
+@pytest.mark.parametrize(("days", "rate"), [(20, 1.3), (30, 1.15)])
+def test_a_capped_guess_states_no_growth_and_keeps_a_downside(days: int, rate: float) -> None:
+    out = fc.forecast([100 * rate**i for i in range(days)], LAST, cumulative=True)
+    assert out["growthPerWeek"] is None
+    assert out["low30"] == out["now"] < out["in30"]
+    assert out["low90"] == out["now"] < out["in90"]
+
+
+@pytest.mark.parametrize("days", [30, 60])
+def test_a_cap_that_starts_after_the_first_month_is_still_said(days: int) -> None:
+    out = fc.forecast([1000 * 1.05**i for i in range(days)], LAST, cumulative=True)
+    assert out["growthPerWeek"] is not None
+    assert out["capped"] is True
+
+
+def test_a_guess_the_cap_never_touched_is_not_capped() -> None:
+    assert fc.forecast([100 + 10 * i for i in range(30)], LAST, cumulative=True)["capped"] is False

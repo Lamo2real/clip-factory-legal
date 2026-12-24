@@ -27,20 +27,20 @@ interface Item {
   icon: IconName;
 }
 
-// The menu's order (CONTRACTS §100.3): the way a clip goes (make it, check it, find it), how the clips do (Stats, §117),
+// The menu's order (CONTRACTS §100.3): the way a clip goes (make it, check it, find it), how the clips do (Statistics, §117),
 // then the jobs behind it, the money and the settings. The phone's tab bar shows the first three and Money, and keeps
-// Jobs, Stats and Settings in More.
+// Jobs, Statistics and Settings in More.
 const ITEMS: Item[] = [
   { key: "home", href: "/", label: "Home", icon: "home" },
   { key: "review", href: "/review", label: "Review", icon: "review" },
   { key: "library", href: "/library", label: "Library", icon: "library" },
-  { key: "stats", href: "/stats", label: "Stats", icon: "chart" },
+  { key: "stats", href: "/stats", label: "Statistics", icon: "chart" },
   { key: "jobs", href: "/jobs", label: "Jobs", icon: "layers" },
   { key: "money", href: "/money", label: "Money", icon: "coin" },
   { key: "settings", href: "/settings", label: "Settings", icon: "settings" },
 ];
 /**
- * Money is the owner's (§109): a person whose features say no does not get its tab. Stats is the owner's alone (§117: it
+ * Money is the owner's (§109): a person whose features say no does not get its tab. Statistics is the owner's alone (§117: it
  * shows the AI cost), so a member never gets it (no role, an old server, reads as the owner).
  */
 const shownTo = (me: { role?: "owner" | "member"; features?: { money?: boolean } } | null | undefined) => (item: { key: string }) =>
@@ -293,7 +293,7 @@ export function TabBar({ route }: { route?: Route } = {}) {
     requestAnimationFrame(() => moreBtn.current?.focus({ preventScroll: true }));
   };
   const jobs = running > 0 ? `Jobs, ${plural(running, "job")} working,` : "Jobs";
-  const moreLabel = shownTo(me)({ key: "stats" }) ? `More: ${running > 0 ? jobs : "Jobs,"} Stats and Settings` : `More: ${jobs} and Settings`;
+  const moreLabel = shownTo(me)({ key: "stats" }) ? `More: ${running > 0 ? jobs : "Jobs,"} Statistics and Settings` : `More: ${jobs} and Settings`;
   return (
     <nav ref={bar} className="tabbar glass" aria-label="Main" data-bottom-bar="">
       <ul className="tabbar__list">
@@ -361,7 +361,7 @@ function placeMore(bar: HTMLElement | null): CSSProperties {
 
 /**
  * The phone's More menu (§103): a small glass menu standing just above the More tab, sized to its tiles (Jobs,
- * Stats for the owner, Settings, then Get the app while the app is not installed), its right edge on the More tab's. A real dialog: focus goes
+ * Statistics for the owner, Settings, then Get the app while the app is not installed), its right edge on the More tab's. A real dialog: focus goes
  * in, Tab stays inside, Escape, a tap outside or a choice closes it, and focus comes back to More.
  */
 function MoreSheet({

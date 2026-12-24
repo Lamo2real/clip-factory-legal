@@ -762,10 +762,10 @@ scenario per state (`window.__cfMock.money.setScenario(name)`, kept in sessionSt
 - By hand once: the desktop app at 1200 × 820 and 380 × 600 over a known backdrop (see "Hand check: the real window"):
   the dock and the cards stay readable on the see-through glass.
 
-### Stats page (CONTRACTS §117)
+### Statistics page (CONTRACTS §117)
 
-- pytest: `api/tests/test_kpis.py` (the answer's shape, rates with their coverage, zero days kept, owner only, the
-  benchmarks setting) and `api/tests/test_forecast.py` (the pure fit: linear against exponential, damping, the band,
+- pytest: `api/tests/test_kpis.py` (the answer's shape, rates with their coverage, finish from watch curves only,
+  previous period and milestone, audiences, markets, zero days kept, owner only, the settings) and `api/tests/test_forecast.py` (the pure fit: linear against exponential, damping, the band,
   under 14 days is "not enough").
 - vitest: `web/test/stats.test.tsx` (the page against the mock scenarios owner, start and error; never "CPM").
 - Playwright: `web/e2e/stats.spec.ts`, modelled on `money-dashboard.spec.ts`.
