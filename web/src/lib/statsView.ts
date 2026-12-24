@@ -156,6 +156,24 @@ export function summaryLine(view: StatsView): string {
 
 // ---------- the views-per-day chart ----------
 
+/** The day card's size and its gap to the bar. The widths match .sx-tip in stats.css. */
+export const TIP_W = 232;
+export const TIP_W_ABOVE = 288;
+const TIP_GAP = 12;
+
+/**
+ * Where the picked day's card goes: beside the bar, towards the chart's roomier half, when the chart is wide enough for
+ * that everywhere; otherwise above the chart, centred on the bar. Never past the chart's sides, nor over the bar.
+ */
+export function tipPlace(x: number, barW: number, width: number): { side: "right" | "left" | "above"; left: number } {
+  const off = barW / 2 + TIP_GAP;
+  if (width >= 2 * (TIP_W + off) + 2) {
+    return x < width / 2 ? { side: "right", left: Math.round(x + off) } : { side: "left", left: Math.round(x - off - TIP_W) };
+  }
+  const w = Math.min(TIP_W_ABOVE, width);
+  return { side: "above", left: Math.round(Math.max(0, Math.min(width - w, x - w / 2))) };
+}
+
 /** A round top for an axis: 0 → 0, 7 → 8, 1234 → 1500, 98000 → 100000 (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 × 10ⁿ). */
 export function niceMax(n: number): number {
   if (!(n > 0) || !Number.isFinite(n)) return 0;
