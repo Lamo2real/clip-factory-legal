@@ -49,6 +49,7 @@ const MILESTONES = [1e3, 5e3, 1e4, 25e3, 5e4, 1e5, 25e4, 5e5, 1e6, 25e5, 5e6, 1e
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const r4 = (v: number) => Math.round(v * 10_000) / 10_000;
+const average = (sum: number, count: number) => sum / count;
 const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 function load(): KpiScenario {
@@ -261,7 +262,7 @@ function audienceGroups(creators: readonly StatsGroup[], audienceOf: Record<stri
       });
   }
   return [...out.values()]
-    .map((g) => ({ ...g, viewsPerClip: Math.round(g.views / g.clips), lift: overall > 0 ? r4(g.views / g.clips / overall - 1) : null }))
+    .map((g) => ({ ...g, viewsPerClip: Math.round(average(g.views, g.clips)), lift: overall > 0 ? r4(average(g.views, g.clips) / overall - 1) : null }))
     .sort((a, b) => b.viewsPerClip - a.viewsPerClip);
 }
 
