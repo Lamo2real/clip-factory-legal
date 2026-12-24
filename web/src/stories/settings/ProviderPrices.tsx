@@ -110,7 +110,7 @@ function MakerPriceRow({ maker, ai, open, setOpen }: { maker: (typeof PRICED_MAK
           </span>
           <SetSelect label="Currency" value={currency} onChange={setCurrency} options={["USD", "EUR", "GBP"].map((c) => ({ value: c, label: c }))} />
           <div className="st-stg-actions">
-            <Btn main type="submit" off={busy ? "Saving…" : undefined}>
+            <Btn main type="submit" busy={busy} off={busy ? "Saving…" : undefined}>
               Save the price
             </Btn>
             <Btn quiet onClick={() => setOpen(false)}>

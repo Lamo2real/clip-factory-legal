@@ -1,6 +1,16 @@
 /* Library and one clip's page in the light look (CONTRACTS §115, ADR-181): the recording's cards. A card is one white
-   surface; what sits inside it is told apart by a faint flat tint or a 1 px divider, never a second raised card.
+   surface; what sits inside it is parted by space and a 1 px divider, never a box inside the box.
    Loaded by the Library and clip-page chunks, so it lands after light.css and wins by order. Clip Factory only. */
+
+/* ---------- Under 13 px nowhere ---------- */
+.lib-card,
+.insights,
+.week,
+.week-card,
+.perf {
+  --fs-xs: 0.8125rem;
+  --fs-cap: 0.8125rem;
+}
 
 /* ---------- Section headings: 22 px, medium, like "AI editor" in the recording ---------- */
 .learnings > .display-3,
@@ -71,11 +81,18 @@
 .lib-card__when {
   font-weight: 500;
 }
-/* Rows inside the card: a flat faint tint and no shadow (a card inside a card would be a second white surface). */
+/* Rows inside the card: no box; a thin divider parts them. (The side padding keeps the mark off the row's edge.) */
+.posts {
+  gap: 0;
+}
 .post {
-  background: rgb(var(--lt-ink-rgb) / 0.035);
+  padding-block: 10px;
+  border-radius: 0;
+  background: none;
   box-shadow: none;
-  border-radius: 16px;
+}
+.posts > .post + .post {
+  border-top: 1px solid var(--lt-line);
 }
 .post__name {
   font-weight: 500;
@@ -91,9 +108,15 @@
   box-shadow: none;
 }
 .similar__item {
-  background: rgb(var(--lt-ink-rgb) / 0.035);
+  border-radius: 12px;
+  background: none;
   box-shadow: none;
-  border-radius: 16px;
+}
+.similar__item:hover {
+  background: rgb(var(--lt-ink-rgb) / 0.035);
+}
+.similar__item:focus-visible {
+  box-shadow: var(--focus);
 }
 .similar__title {
   font-weight: 500;
@@ -137,4 +160,34 @@
 }
 .learnings__more {
   gap: 8px 20px;
+}
+
+/* ---------- This week: each app's views, one even pill each; only the best one carries the soft blue ----------
+   Every pill has the same room on both sides of its mark and number (§121.7). On a phone they stand two by two, all one
+   width; a pair too wide for the row (999.9K twice) wraps, so a number never leaves its pill. */
+.week-card__marks {
+  gap: 6px;
+}
+.week-card__mark {
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-weight: 500;
+}
+.week-card__mark.is-best {
+  font-weight: 600;
+}
+@media (max-width: 479px) {
+  .week-card__mark {
+    box-sizing: border-box;
+    flex: 0 0 calc(50% - 3px);
+    min-width: max-content;
+    gap: 5px;
+    padding-inline: 8px;
+  }
+}
+/* The starred clip's ring is the blue of its own star, not the old green. */
+.week-card.is-best {
+  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / 0.35), var(--glass-shadow-panel);
 }

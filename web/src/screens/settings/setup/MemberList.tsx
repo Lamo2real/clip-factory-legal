@@ -14,6 +14,7 @@ import { MEMBER_NEEDS, memberLine } from "./MemberConnect.tsx";
 import { setupPath } from "./SetupList.tsx";
 import { useConnecting } from "./useConnecting.ts";
 import { useSetup } from "./useSetup.ts";
+import { PressLabel } from "../../../lib/press.tsx";
 
 function MemberCard({ platform, index }: { platform: Platform; index: number }) {
   const { data } = useSetup();
@@ -60,7 +61,7 @@ function MemberCard({ platform, index }: { platform: Platform; index: number }) 
           {needsConnect ? (
             <p className="setup-card__skip member-card__go">
               <Button variant="primary" size="lg" icon="link" act="connect" loading={connecting} disabled={!available} onClick={() => void connect()} data-member="connect">
-                {`Connect ${guide.name}`}
+                <PressLabel state={connecting ? "busy" : "idle"}>{`Connect ${guide.name}`}</PressLabel>
               </Button>
               {available ? null : <span className="gstep__note">{guide.name} isn&apos;t available yet.</span>}
             </p>

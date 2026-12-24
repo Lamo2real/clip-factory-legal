@@ -14,6 +14,8 @@ import { usePickAction } from "../parts.tsx";
 import { PLATFORM_LABEL } from "../../../lib/format.ts";
 import { keyNames, keyProblem, keysBody, keysReady, KEY_LABEL, parseGoogleClientJson } from "../../../lib/keyFormats.ts";
 import { readClipboard } from "../../../lib/clipboard.ts";
+import { PressLabel, usePressState } from "../../../lib/press.tsx";
+import { PasteFlash } from "../PasteFlash.tsx";
 
 type Values = Partial<Record<KeyName, string>>;
 
@@ -80,6 +82,8 @@ export function KeyForm({
   }
 
   /** Pastes into one box; false when the browser would not share what was copied (the owner pastes by hand). */
+  // A pasted value settles into its box with one soft highlight (calm motion: none, styles/setup.css).
+  const [flash, setFlash] = useState<{ name: KeyName; shot: number } | null>(null);
   async function paste(name: KeyName) {
     const text = await readClipboard();
     if (text === null) {
@@ -88,6 +92,7 @@ export function KeyForm({
       return false;
     }
     set(name, text);
+    setFlash((f) => ({ name, shot: (f?.shot ?? 0) + 1 }));
     return true;
   }
 
@@ -236,6 +241,7 @@ export function KeyForm({
                 aria-invalid={problem ? true : undefined}
                 aria-describedby={`${id}-${n}-status`}
               />
+              {flash?.name === n ? <PasteFlash key={flash.shot} /> : null}
               <Button size="sm" icon="paste" act="paste" onClick={() => paste(n)} aria-label={`Paste the ${KEY_LABEL[platform][n]}`}>
                 Paste
               </Button>
@@ -277,7 +283,7 @@ export function KeyForm({
       ) : null}
       <div className="key-form__actions">
         <Button type="submit" variant={primary ? "primary" : "action"} size="lg" icon="check" act={saveAct} loading={saving} disabled={!ready}>
-          Save keys
+          <PressLabel state={saving ? "busy" : "idle"}>Save keys</PressLabel>
         </Button>
         {setup.keys.saved ? (
           <Button size="sm" variant="ghost" icon="x" onClick={() => setEditing(false)}>
@@ -302,6 +308,7 @@ export function CheckIt({
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const press = usePressState();
   /** Asks the platform; false when the keys or the connection do not work (the button plays its failure). */
   async function run() {
     setBusy(true);
@@ -320,8 +327,8 @@ export function CheckIt({
   }
   return (
     <div className="check-it">
-      <Button size="sm" icon="shield" act="check" loading={busy} onClick={() => run()}>
-        Check it
+      <Button size="sm" icon="shield" act="check" loading={busy} onClick={() => press.run(run)}>
+        <PressLabel state={press.state}>Check it</PressLabel>
       </Button>
       {check ? (
         <p className={`check-it__result${check.ok ? " is-ok" : " is-bad"}`} role="status">

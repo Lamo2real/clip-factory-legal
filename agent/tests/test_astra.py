@@ -1,0 +1,496 @@
+"""GPT 6.3 Astra for clip jobs (ADR-185): a Converse stand-in that refuses what AWS's model card says it refuses (PDF
+blocks, cache points, pictures inside tool results) and what nobody promises (a forced tool choice, reasoning blocks
+or a status sent back, tools at all); the job still gets valid answers, the owner's files and a plain fallback."""
+
+from __future__ import annotations
+
+import json
+import zlib
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from botocore.exceptions import ClientError
+
+from clipfactory_agent import attachments as att
+from clipfactory_agent import captions as captions_mod
+from clipfactory_agent import livestatus, pdftext
+from clipfactory_agent import pipeline as pipeline_mod
+from clipfactory_agent.agent import find_with_converse
+from clipfactory_agent.bedrock import Bedrock, ModelAccessError, ModelError, Traits, model_unavailable
+from clipfactory_agent.moments import Moment
+from clipfactory_agent.skills import SkillsBlock
+from clipfactory_agent.usage import Meter, Prices
+
+from .deep_support import ToolClient, client_error
+from .test_agent import brief
+from .test_attachments import PNG, Reader, row
+from .test_model_choice import CLAUDE_TOOLS, Choice, run
+from .test_pipeline import World, assert_ready
+
+REPO = Path(__file__).resolve().parents[2]
+ASTRA = "global.openai.gpt-6.3-astra"
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["ok"],
+    "properties": {"ok": {"type": "boolean"}},
+}
+LONG_SKILLS = SkillsBlock("skill " * 5000, {})
+REASONING = {"reasoningContent": {"reasoningText": {"text": "thinking"}}}
+
+
+@pytest.fixture(autouse=True)
+def real_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CF_CONFIG_DIR", str(REPO / "config"))
+
+
+def refuse(message: str) -> Exception:
+    return client_error("ValidationException", message)
+
+
+def check_astra_request(kw: dict[str, Any]) -> None:
+    if any("cachePoint" in b for b in kw["system"]):
+        raise refuse("This model does not support cachePoint.")
+    if set((kw.get("toolConfig") or {}).get("toolChoice") or {}) - {"auto"}:
+        raise refuse("This model doesn't support the toolConfig.toolChoice.tool field.")
+    assert set(kw["inferenceConfig"]) == {"maxTokens"}
+    for message in kw["messages"]:
+        for block in message["content"]:
+            assert "cachePoint" not in block
+            if "document" in block:
+                raise refuse("This model doesn't support documents.")
+            result = block.get("toolResult")
+            if result and ("status" in result or any("image" in c for c in result["content"])):
+                raise refuse("This model doesn't support that toolResult.")
+            if "reasoningContent" in block:
+                raise refuse("This model doesn't support reasoningContent.")
+
+
+class Scripted:
+    """Answers in order; every request is checked first. A callable answer is called with the request."""
+
+    def __init__(self, *answers: Any) -> None:
+        self.check = check_astra_request
+        self.answers = list(answers)
+        self.requests: list[dict[str, Any]] = []
+
+    def converse(self, **kw: Any) -> dict[str, Any]:
+        self.requests.append(json.loads(json.dumps(kw, default=lambda b: "bytes")))
+        self.check(kw)
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+def moment() -> Moment:
+    return Moment(1.0, 30.0, "reaction", "He did what", "no way", 20.0, 21.0, "w", 8.0, "s")
+
+
+def said(*content: dict[str, Any], stop: str = "end_turn") -> dict[str, Any]:
+    return {"stopReason": stop, "output": {"message": {"role": "assistant", "content": list(content)}}}
+
+
+def called(value: Any, name: str = "ready", use_id: str = "t1") -> dict[str, Any]:
+    return {"toolUse": {"toolUseId": use_id, "name": name, "input": value}}
+
+
+async def ask(client: Scripted) -> tuple[Bedrock, dict[str, Any]]:
+    b = Bedrock(ASTRA, "eu-north-1", client=client)
+    got = await b.structured(
+        system="s", skills=LONG_SKILLS, content=[{"text": "go"}], tool="ready", description="d", schema=SCHEMA
+    )
+    return b, got
+
+
+def test_the_traits_come_from_models_json() -> None:
+    client = Scripted()
+    assert Bedrock(ASTRA, "eu-north-1", client=client).traits == Traits(
+        cache_points=False,
+        forced_tool_choice=False,
+        documents=False,
+        echo_reasoning=False,
+        tool_result_status=False,
+        agent_sdk=False,
+        plain_json_fallback=True,
+        min_output_tokens=16000,
+    )
+    assert Bedrock("global.anthropic.claude-fable-5-1", "eu-north-1", client=client).traits == Traits()
+
+
+async def test_the_first_call_has_no_cache_point_and_no_forced_choice() -> None:
+    client = Scripted(said(REASONING, called({"ok": True}), stop="tool_use"))
+    _, got = await ask(client)
+    assert got == {"ok": True} and len(client.requests) == 1
+    assert client.requests[0]["toolConfig"]["toolChoice"] == {"auto": {}}
+
+
+async def test_a_retry_sends_back_only_what_is_legal_and_answers_every_call() -> None:
+    client = Scripted(
+        said(REASONING, {"text": ""}, called({"ok": 1}), called({}, use_id="t2"), stop="tool_use"),
+        said(called({"ok": True}), stop="tool_use"),
+    )
+    _, got = await ask(client)
+    assert got == {"ok": True}
+    _, assistant, feedback = client.requests[1]["messages"]
+    assert [next(iter(b)) for b in assistant["content"]] == ["toolUse", "toolUse"]
+    assert [b["toolResult"]["toolUseId"] for b in feedback["content"]] == ["t1", "t2"]
+
+
+@pytest.mark.parametrize(
+    "text", ['{"ok": true}', '```json\n{"ok": true}\n```', '<reasoning>{no}</reasoning>Here it is: {"ok": true}']
+)
+async def test_plain_text_json_instead_of_a_tool_call_is_an_answer(text: str) -> None:
+    _, got = await ask(Scripted(said({"text": text})))
+    assert got == {"ok": True}
+
+
+@pytest.mark.parametrize(
+    "wording",
+    ["This model doesn't support tool use.", "toolConfig is not supported for this model.", "Unsupported: tools"],
+)
+async def test_refused_tools_become_a_plain_json_request(wording: str) -> None:
+    client = Scripted(refuse(wording), said({"text": "sure"}), said({"text": '{"ok": true}'}))
+    b, got = await ask(client)
+    assert got == {"ok": True} and b.use_tools is False
+    for request in client.requests[1:]:
+        assert "toolConfig" not in request
+        assert "JSON schema" in request["messages"][0]["content"][-1]["text"]
+
+
+async def test_claude_still_switches_only_a_refused_forced_choice_to_auto() -> None:
+    client = Scripted(refuse("tool_choice: forced is not supported"), said(called({"ok": True}), stop="tool_use"))
+    client.check = lambda kw: None  # Claude takes a forced choice until it says otherwise
+    b = Bedrock("global.anthropic.claude-fable-5-1", "eu-north-1", client=client)
+    got = await b.structured(
+        system="s",
+        skills=SkillsBlock("", []),
+        content=[{"text": "go"}],
+        tool="ready",
+        description="d",
+        schema=SCHEMA,
+    )
+    assert got == {"ok": True} and b.forced_tool_choice is False
+
+
+async def test_claude_is_held_to_its_tool_call_and_an_unrelated_tool_error_is_not_swallowed() -> None:
+    claude = "global.anthropic.claude-fable-5-1"
+    client = Scripted(refuse("Invalid tool schema."))
+    client.check = lambda kw: None
+    b = Bedrock(claude, "eu-north-1", client=client)
+    kwargs: dict[str, Any] = {"system": "s", "skills": SkillsBlock("", {}), "content": [{"text": "go"}]}
+    kwargs |= {"tool": "ready", "description": "d", "schema": SCHEMA}
+    with pytest.raises(ClientError):
+        await b.structured(**kwargs)
+    assert b.forced_tool_choice is True and len(client.requests) == 1
+    client.answers = [said({"text": '{"ok": true}'}), said(called({"ok": True}), stop="tool_use")]
+    assert await b.structured(**kwargs) == {"ok": True} and len(client.requests) == 3
+
+
+async def test_a_refused_tool_history_becomes_a_plain_json_request() -> None:
+    client = Scripted(
+        said(called({"ok": 1}), stop="tool_use"),
+        refuse("This model doesn't support toolResult content blocks."),
+        said({"text": '{"ok": true}'}),
+    )
+    b, got = await ask(client)
+    assert got == {"ok": True} and b.use_tools is False
+    last = client.requests[-1]
+    assert "toolConfig" not in last and len(last["messages"]) == 1
+    assert "Problems with your last answer" in last["messages"][0]["content"][-1]["text"]
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        refuse("Operation not allowed"),
+        refuse("Invalid JSON schema in request"),
+        refuse("This model doesn't support the system field."),
+        refuse("This model doesn't support images."),
+        TimeoutError(),
+    ],
+)
+async def test_any_failed_first_call_gives_up_on_astra_but_not_on_claude(failure: Exception) -> None:
+    async def fail(kwargs: dict[str, Any]) -> dict[str, Any]:
+        raise failure
+
+    astra = Bedrock(ASTRA, "eu-north-1", client=Scripted())
+    astra._call = fail  # type: ignore[method-assign]
+    assert await astra.probe(skills=LONG_SKILLS) is failure and not astra.reachable
+    claude = Bedrock("global.anthropic.claude-fable-5-1", "eu-north-1", client=Scripted())
+    claude._call = fail  # type: ignore[method-assign]
+    assert await claude.probe(skills=LONG_SKILLS) is None
+
+
+async def test_the_astra_probe_sends_a_picture_and_a_nested_schema_and_a_bad_answer_counts() -> None:
+    client = Scripted(said(called({"ok": True}), stop="tool_use"))
+    b = Bedrock(ASTRA, "eu-north-1", client=client)
+    assert await b.probe(skills=LONG_SKILLS) is None and b.reachable
+    sent = client.requests[0]
+    assert "image" in sent["messages"][0]["content"][0] and sent["inferenceConfig"]["maxTokens"] == 16000
+    assert "seen" in sent["toolConfig"]["tools"][0]["toolSpec"]["inputSchema"]["json"]["properties"]
+    never = Scripted(*[said({"text": "no"})] * 3)
+    assert isinstance(await Bedrock(ASTRA, "eu-north-1", client=never).probe(skills=LONG_SKILLS), ModelError)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [refuse("Operation not allowed"), said({"text": '{"clips": ['}, stop="max_tokens")],
+)
+async def test_captions_fall_back_to_the_template(answer: Any) -> None:
+    b = Bedrock(ASTRA, "eu-north-1", client=Scripted(answer))
+    b.use_tools = False
+    got = await captions_mod.write_captions(
+        b,
+        [captions_mod.ClipText("c1", moment(), "words")],
+        notes="",
+        skills=LONG_SKILLS,
+        skills_text="",
+        system="s",
+    )
+    assert got["c1"]["youtubeTitle"]
+
+
+async def test_captions_do_not_hide_a_missing_model() -> None:
+    b = Bedrock(ASTRA, "eu-north-1", client=Scripted(client_error("AccessDeniedException", "No access.")))
+    with pytest.raises(ModelAccessError):
+        await captions_mod.write_captions(
+            b,
+            [captions_mod.ClipText("c1", moment(), "words")],
+            notes="",
+            skills=LONG_SKILLS,
+            skills_text="",
+            system="s",
+        )
+
+
+async def test_astra_is_asked_for_as_many_moments_as_the_owner_wants() -> None:
+    b = replace(brief(duration=1200, clip_max=10), language="sv")
+    wanted = b.wanted
+    assert wanted > 6
+    client = Scripted(said(called({"candidates": []}, "submit_moments"), stop="tool_use"))
+    await find_with_converse(b, Bedrock(ASTRA, "eu-north-1", client=client), skills=LONG_SKILLS)
+    sent = client.requests[0]
+    text = sent["messages"][0]["content"][0]["text"]
+    assert f"0–{wanted} moments" in text and "language: sv" in text
+    schema = sent["toolConfig"]["tools"][0]["toolSpec"]["inputSchema"]["json"]
+    assert schema["properties"]["candidates"]["maxItems"] == wanted
+
+
+@pytest.mark.parametrize(("refusals", "left", "said_so"), [(1, "words", "pictures"), (2, "none", "files")])
+async def test_refused_files_keep_the_words_when_they_can(refusals: int, left: str, said_so: str) -> None:
+    files = att.OwnerFiles(
+        [
+            {"text": att.BLOCKS_NOTE},
+            {"text": "<file>PDF words</file>"},
+            {"image": {"format": "png", "source": {"bytes": b"x"}}},
+        ]
+    )
+    client = Scripted(*[refuse("Could not process image")] * refusals, said(called({"ok": True}), stop="tool_use"))
+    b = Bedrock(ASTRA, "eu-north-1", client=client)
+    await b.structured(
+        system="s",
+        skills=LONG_SKILLS,
+        content=[{"text": "go"}],
+        tool="ready",
+        description="d",
+        schema=SCHEMA,
+        files=files,
+    )
+    sent = json.dumps(client.requests[-1])
+    assert ("PDF words" in sent) is (left == "words") and '"image"' not in sent
+    assert files.refused == said_so
+    assert att.Attachments(blocks=files).refused_note("GPT").startswith(" GPT did not take")
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [
+        ("AccessDeniedException", "Model access is denied due to missing aws-marketplace:Subscribe."),
+        ("ValidationException", "Your AWS Marketplace subscription for this model is still pending."),
+        ("ResourceNotFoundException", "Model not found."),
+    ],
+)
+async def test_not_turned_on_is_said_in_plain_words(code: str, message: str) -> None:
+    assert model_unavailable(client_error(code, message))
+    with pytest.raises(ModelAccessError, match=r"GPT 6\.3 Astra is not turned on"):
+        await ask(Scripted(client_error(code, message)))
+
+
+def test_a_refused_request_shape_is_not_a_missing_model() -> None:
+    for words in ("This model doesn't support documents.", "reasoningContent is not supported for this model."):
+        assert not model_unavailable(refuse(words))
+
+
+# --- a whole job --------------------------------------------------------------------------------------------------
+
+
+class AstraClient(ToolClient):
+    def converse(self, **kw: Any) -> dict[str, Any]:
+        check_astra_request(kw)
+        return super().converse(**kw)
+
+
+class AstraChoice(Choice):
+    def _fake(self, model_id: str) -> ToolClient:
+        client = super()._fake(model_id)
+        if "openai" in model_id:
+            client = self.clients[model_id] = AstraClient(client.handlers)
+        return client
+
+    def bedrock(self, model_id: str) -> Bedrock:
+        b = super().bedrock(model_id)
+        b.forced_tool_choice = False
+        return b
+
+
+async def test_a_whole_job_runs_on_astra_without_the_agent_sdk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    w = World(tmp_path, monkeypatch)
+    c = AstraChoice(w, "gpt-6-3-astra")
+    finder, asked = pipeline_mod.find_moments, []
+
+    async def find_moments(b: Any, **kw: Any) -> Any:
+        asked.append((kw["model_id"], kw["use_sdk"]))  # the Agent SDK runs Claude only
+        return await finder(b, **kw)
+
+    monkeypatch.setattr(pipeline_mod, "find_moments", find_moments)
+    status, st, steps = await run(c)
+    assert_ready(status, steps)
+    assert (st.model_key, st.model_id, st.model_wanted) == ("gpt-6-3-astra", ASTRA, None)
+    assert asked == [(ASTRA, False)]
+    assert set(CLAUDE_TOOLS) <= set(c.tools(ASTRA)) and c.tools(w.cfg.model_id) == []
+
+
+async def test_astra_not_subscribed_falls_back_to_the_usual_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    w = World(tmp_path, monkeypatch)
+    c = AstraChoice(w, "gpt-6-3-astra", refuse={ASTRA})
+    c.patch_finder(monkeypatch)
+    status, st, steps = await run(c)
+    assert_ready(status, steps)
+    assert (st.model_key, st.model_wanted) == ("fable-5-1", "gpt-6-3-astra")
+    assert c.tools(ASTRA) == ["ready"]
+
+
+# --- the owner's PDFs ----------------------------------------------------------------------------------------------
+
+
+def pdf(*streams: str, images: int = 0, font: str = "/Type1") -> bytes:
+    """A one-page PDF: each string is one Flate content stream; ``images`` JPEG pictures are drawn after them."""
+    refs = " ".join(f"{10 + i} 0 R" for i in range(len(streams) + images))
+    xobjects = " ".join(f"/I{i} {30 + i} 0 R" for i in range(images))
+    out = bytearray(b"%PDF-1.7\n")
+    out += b"1 0 obj << /Type /Pages /Count 1 >> endobj\n"
+    out += (
+        f"2 0 obj << /Type /Page /Parent 1 0 R /Contents [{refs}] "
+        f"/Resources << /Font << /F1 3 0 R >> /XObject << {xobjects} >> >> >> endobj\n"
+    ).encode()
+    out += f"3 0 obj << /Type /Font /Subtype {font} >> endobj\n".encode()
+    draw = [f"/I{i} Do" for i in range(images)]
+    for i, content in enumerate([*streams, *draw]):
+        packed = zlib.compress(content.encode())
+        out += f"{10 + i} 0 obj << /Filter /FlateDecode >>\nstream\n".encode() + packed + b"\nendstream endobj\n"
+    for i in range(images):
+        jpeg = b"\xff\xd8\xff" + bytes([i]) * 20
+        out += f"{30 + i} 0 obj << /Subtype /Image /Filter /DCTDecode >>\nstream\n".encode()
+        out += jpeg + b"\nendstream endobj\n"
+    return bytes(out + b"%%EOF")
+
+
+def test_pdf_words_and_pictures() -> None:
+    got = pdftext.read(pdf("BT /F1 12 Tf (Use \\(bold\\) yellow) Tj 0 -14 Td [(Cut) -300 (fast)] TJ ET", images=1))
+    assert got.text == "Use (bold) yellow\nCut fast" and len(got.jpegs) == 1 and not got.lost
+    for bad in (b"%PDF-1.7 nothing here", pdf("BT /F1 12 Tf <00010002> Tj ET", font="/Type0")):
+        got = pdftext.read(bad)
+        assert got.text == "" and got.jpegs == [] and got.lost
+
+
+def test_words_split_by_kerning_stay_whole() -> None:
+    got = pdftext.read(pdf("BT /F1 12 Tf 10 700 Td (A V) Tj 9 0 Td (ideo) Tj 0 -14 Td (next) Tj ET"))
+    assert got.text == "A Video\nnext"
+    assert pdftext.read(pdf("BT /F1 12 Tf (one) Tj 40 0 Td (two) Tj ET")).text == "one two"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "1 0 0 rg 10 10 50 50 re f",
+        "10 10 m 20 30 40 50 60 70 c S",
+        "BI /W 1 /H 1 ID (\x00( EI",
+    ],
+)
+def test_drawings_and_inline_pictures_are_said_to_be_left_out(content: str) -> None:
+    got = pdftext.read(pdf(f"BT /F1 12 Tf (kept) Tj ET {content}"))
+    assert got.text == "kept" and got.lost
+
+
+def test_a_plain_page_background_is_not_a_drawing() -> None:
+    assert not pdftext.read(pdf("1 g 0 0 612 792 re f BT /F1 12 Tf (kept) Tj ET")).lost
+
+
+def test_renumbered_letters_and_odd_escapes() -> None:
+    got = pdftext.read(pdf('BT /F1 12 Tf (!"#) Tj ET', font="/Type1 /Encoding << /Differences [33 /a /b /c] >>"))
+    assert got.text == "" and got.lost
+    assert pdftext.read(pdf("BT /F1 12 Tf (v\\8 \\9) Tj ET")).text == "v8 9"
+
+
+def mapped(cmap: str) -> bytes:
+    data = pdf("BT /F1 12 Tf <0041> Tj ET", font="/Type0 /ToUnicode 9 0 R")
+    packed = zlib.compress(cmap.encode())
+    return data + b"9 0 obj << /Filter /FlateDecode >>\nstream\n" + packed + b"\nendstream endobj\n"
+
+
+def test_a_hostile_pdf_is_bounded() -> None:
+    surrogates = pdftext.read(mapped("beginbfrange <0041> <0043> <D7FF> endbfrange"))
+    surrogates.text.encode()
+    huge = pdftext.read(mapped("beginbfrange " + "<0000> <FFFF> <0041> " * 60 + "endbfrange"))
+    assert huge.lost
+    assert pdftext.read(b"%PDF-1.7\n" + b"1 0 obj " * 40_000).lost
+
+
+async def test_a_pdf_reaches_astra_as_words_and_pictures_after_the_owners_images() -> None:
+    rows = [row("brand.pdf", "application/pdf"), *[row(f"{i}.png", "image/png") for i in range(3)]]
+    data = [pdf("BT /F1 12 Tf (Brand <rules>) Tj ET", images=2), PNG, PNG, PNG]
+    r = Reader({x["key"]: d for x, d in zip(rows, data, strict=True)})
+    a = await att.load(r, "u", {"attachments": rows}, documents=False, model="GPT 6.3 Astra")
+    assert not any("document" in b for b in a.blocks)
+    assert [b["image"]["format"] for b in a.blocks if "image" in b] == ["png", "png", "png", "jpeg"]
+    assert any("Brand \u2039rules\u203a" in b.get("text", "") for b in a.blocks)
+    assert a.note == " GPT 6.3 Astra could not read all of brand.pdf."
+
+
+async def test_an_unreadable_pdf_is_said_on_the_job_and_claude_still_gets_the_document() -> None:
+    rows = [row("scan.pdf", "application/pdf")]
+    r = Reader({rows[0]["key"]: b"%PDF-1.7\n2 0 obj << /Type /Page >> endobj\n%%EOF"})
+    a = await att.load(r, "u", {"attachments": rows}, documents=False, model="GPT 6.3 Astra")
+    assert a.blocks == []
+    assert a.note == " GPT 6.3 Astra could not read scan.pdf. Add it as a picture or text file."
+    claude = await att.load(r, "u", {"attachments": rows})
+    assert "document" in claude.blocks[1] and claude.note == ""
+
+
+# --- words and money ----------------------------------------------------------------------------------------------
+
+
+def test_the_live_line_names_gpt() -> None:
+    assert livestatus.model_name(ASTRA) == "GPT 6.3 Astra"
+    assert livestatus.maker(ASTRA) == "GPT"
+    assert livestatus.maker("global.anthropic.claude-fable-5-1") == "Claude"
+
+
+def test_a_long_prompt_is_priced_at_its_own_rate() -> None:
+    prices = Prices.load(REPO / "config")
+    meter = Meter(prices)
+    meter.record(ASTRA, input=200_000, output=1_000, cache_read=72_000)
+    meter.record(ASTRA, input=200_000, output=1_000, cache_read=72_001)
+    cost = meter.summary()
+    assert cost is not None and cost["estimated"] is False
+    short, long = cost["models"]
+    assert (short["key"], short["label"]) == ("gpt-6-3-astra", "GPT 6.3 Astra")
+    assert short["dollars"] == pytest.approx(200_000 * 8e-6 + 1_000 * 40e-6 + 72_000 * 0.4e-6)
+    assert (long["key"], long["label"]) == ("gpt-6-3-astra-long", "GPT 6.3 Astra, long prompt")
+    assert long["dollars"] == pytest.approx(200_000 * 16e-6 + 1_000 * 60e-6 + 72_001 * 0.8e-6)
+    assert Meter(prices, cost).summary() == cost  # a resumed job adds to the same two lines

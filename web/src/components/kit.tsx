@@ -215,7 +215,7 @@ export function TextField({
 /** An icon-only round button on the page (a close, a more): 40 px white glass, named for screen readers. */
 export function RoundButton({ icon, label, ...rest }: { icon: IconName; label: string } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label">) {
   return (
-    <button type="button" className="icon-btn kit-round" aria-label={label} {...rest}>
+    <button type="button" className="icon-btn kit-round" aria-label={label} data-press="" {...rest}>
       <Icon name={icon} size={20} />
     </button>
   );

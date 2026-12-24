@@ -167,7 +167,7 @@ function KeyForm({ ws, provider, onSaved }: { ws: string; provider: ProviderStat
             </>
           ) : null}
           <div className="st-stg-actions">
-            <Btn main type="submit" off={busy ? "Saving…" : undefined}>
+            <Btn main type="submit" busy={busy} off={busy ? "Saving…" : undefined}>
               Save the key
             </Btn>
             <Btn quiet onClick={() => setOpen(false)}>
@@ -181,7 +181,7 @@ function KeyForm({ ws, provider, onSaved }: { ws: string; provider: ProviderStat
             <strong>Remove {provider.label}'s key?</strong> {provider.label} stops working until you paste a key again.
           </p>
           <div className="st-stg-actions">
-            <Btn main danger off={busy ? "Removing…" : undefined} onClick={() => void remove()}>
+            <Btn main danger busy={busy} off={busy ? "Removing…" : undefined} onClick={() => void remove()}>
               {busy ? "Removing…" : "Yes, remove the key"}
             </Btn>
             <Btn quiet onClick={() => setSure(false)}>

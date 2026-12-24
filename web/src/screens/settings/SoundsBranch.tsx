@@ -140,7 +140,7 @@ function SoundCard({
 }) {
   const act = useAction("play");
   return (
-    <button
+    <button data-press=""
       type="button"
       className={`sound-card${chosen ? " is-picked" : ""}${fresh ? " is-fresh" : ""}`}
       aria-pressed={chosen}
@@ -228,7 +228,7 @@ function TryIt({
             <span className="try-it__fail-label" id={`${id}-fail`}>
               Make it fail
             </span>
-            <button
+            <button data-press=""
               type="button"
               role="switch"
               className="switch"

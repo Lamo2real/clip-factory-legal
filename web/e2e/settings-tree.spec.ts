@@ -256,7 +256,7 @@ test.describe("on a desktop", () => {
     await expect(panel.getByRole("link", { name: "Skills" })).toHaveAttribute("aria-current", "page");
   });
 
-  test("on a tree page the folder panel marks that tree: one aria-current, green and the vermilion dot; 260 px wide", async ({ page }) => {
+  test("on a tree page the folder panel marks that tree: one aria-current, the white pill with its blue icon, no dot; 260 px wide", async ({ page }) => {
     await page.goto("/settings/clip-making");
     await settle(page);
     const panel = page.getByRole("navigation", { name: "Settings sections" });
@@ -271,7 +271,9 @@ test.describe("on a desktop", () => {
     expect(a, look.bg).toBeGreaterThan(0.2);
     expect(Math.max(r, g, b) - Math.min(r, g, b), look.bg).toBeLessThanOrEqual(12);
     expect(look.bg).not.toContain("239, 231, 218");
-    expect(look.dot).not.toBe("none");
+    // No dot (CONTRACTS §121): the pill and the accent icon say where you are.
+    expect(look.dot).toBe("none");
+    await expect(row.locator(":scope > .icon:not(.folders__chevron)")).toHaveCSS("color", "rgb(43, 85, 214)");
     expect(Math.round((await panel.boundingBox())!.width)).toBe(260);
     // On a branch page the branch is current, not its tree.
     await panel.getByRole("link", { name: "Skills" }).click();
@@ -399,12 +401,12 @@ test.describe("on a desktop", () => {
 });
 
 test.describe("layout details", () => {
-  test("sound cards: green number tiles (4.5:1 on the tint), name and feel kept together when a row stretches", async ({ page }) => {
+  test("sound cards: ink numbers on neutral tiles (4.5:1 on the tint), name and feel kept together when a row stretches", async ({ page }) => {
     for (const width of [375, 414, 768]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/settings/look-and-feel/sounds");
       await settle(page);
-      await expect(page.locator(".sound-group.is-tap .sound-card:not(.is-picked) .sound-card__num").first()).toHaveCSS("color", "rgb(27, 94, 58)");
+      await expect(page.locator(".sound-group.is-tap .sound-card:not(.is-picked) .sound-card__num").first()).toHaveCSS("color", "rgb(21, 22, 27)");
       const gaps = await page.locator(".sound-card").evaluateAll((cards) =>
         cards.map((c) => c.querySelector(".sound-card__feel")!.getBoundingClientRect().top - c.querySelector(".sound-card__name")!.getBoundingClientRect().bottom),
       );

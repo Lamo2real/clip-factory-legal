@@ -5,6 +5,7 @@
 // lights (each surface keeps its own measured tint); every surface that blurs today may bend, the bars and sheets
 // first, at most LENS_BUDGET of them; glass inside glass never; and the watcher takes away everything it put on the page.
 import { readFileSync } from "node:fs";
+import { legacy } from "./lightSplit.ts";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LENS_BUDGET as LOOK_LENS_BUDGET, EMBER, INKS, AA, STAGE_LIGHTS, STAGE_WINDOWS, contrast, hexToRgb, luminance, mix, stageAt, stageSpots, veilsFor, VEIL } from "../src/stories/look.ts";
@@ -13,8 +14,9 @@ import { LENS_BUDGET, LENS_FIRST, LENS_FOLD, LENS_MAX_AREA, LENS_SURFACES, lensF
 
 const STYLES = join(import.meta.dirname, "..", "src", "stories", "styles");
 const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "");
-const glassCss = strip(readFileSync(join(STYLES, "glass.css"), "utf8"));
-const tokensCss = strip(readFileSync(join(STYLES, "glass-tokens.css"), "utf8"));
+// The dark system's sheets (the light look's block is cut: it draws no lens at all, test/storiesLightLook.test.ts).
+const glassCss = strip(legacy("glass.css", readFileSync(join(STYLES, "glass.css"), "utf8")));
+const tokensCss = strip(legacy("glass-tokens.css", readFileSync(join(STYLES, "glass-tokens.css"), "utf8")));
 const token = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(tokensCss)?.[1]?.trim();
 
 describe("the stage", () => {
@@ -132,7 +134,7 @@ describe("the glass it draws", () => {
 
   it("keeps each surface's own tint: no rule changes a background under real liquid glass", () => {
     for (const f of ["glass.css", "sd-characters.css", "st-dashboard.css", "st-connections.css"]) {
-      const css = strip(readFileSync(join(STYLES, f), "utf8"));
+      const css = strip(legacy(f, readFileSync(join(STYLES, f), "utf8")));
       for (const m of css.matchAll(/([^{}]*\.is-liquid[^{}]*)\{([^}]*)\}/g)) expect(m[2], `${f}: ${m[1]!.trim()}`).not.toMatch(/background/);
     }
     // (the old rim's thinner tint and the veil it laid inside the filter are gone)

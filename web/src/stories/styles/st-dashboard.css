@@ -913,3 +913,291 @@
 }
 /* The setup's slate: the dots and the number are there at once; only the dot that becomes current moves (st-reel.css,
    140 ms; 0 under calm motion). */
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115, the calm pass): the dashboard ----------
+   One level of white card. Inside a card nothing is boxed again: rows are told apart by air and a thin line, a number
+   stands on its own, and a status is a small dot and one word. */
+
+.stories-app .st-dash .st-tiles {
+  gap: clamp(16px, 2vw, 24px);
+}
+.stories-app .st-dash .st-tile {
+  gap: 16px;
+  padding: clamp(20px, 2.2vw, 28px);
+}
+.stories-app .st-dash .st-tile__title {
+  font-size: var(--st-fs-h2);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.stories-app .st-dash .st-tile__count {
+  min-width: 28px;
+  height: 28px;
+  background: rgb(40 50 90 / 0.07);
+  box-shadow: none;
+}
+.stories-app .st-dash .st-calm {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The counts: each its own card, the number the only thing that is big. */
+.stories-app .st-dash .st-dash-stat {
+  padding: 20px 24px;
+}
+.stories-app .st-dash .st-dash-stat--link:hover {
+  box-shadow: var(--st-depth-2);
+}
+
+/* Needs you: rows in one card, a thin line between them. */
+.stories-app .st-dash .st-needs-list {
+  gap: 0;
+}
+.stories-app .st-dash .st-needs-list__item {
+  position: relative;
+  padding: 16px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-dash .st-needs-list__item + .st-needs-list__item::before,
+.stories-app .st-dash .st-making > li + li::before,
+.stories-app .st-dash .st-accounts__row + .st-accounts__row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: #e3e6ee;
+}
+.stories-app .st-dash .st-needs-list__item:first-child {
+  padding-top: 0;
+}
+.stories-app .st-dash .st-needs-list__item:last-child {
+  padding-bottom: 0;
+}
+.stories-app .st-dash .st-needs-list__mark .st-reel-tile {
+  background: #f0f2f7;
+}
+.stories-app .st-dash .st-needs-list__who {
+  color: var(--st-text-muted);
+}
+.stories-app .st-dash .st-needs-list__sum {
+  font-family: var(--st-font);
+  letter-spacing: 0;
+}
+.stories-app .st-dash .st-needs-list__more[open] > .st-needs-list__why {
+  animation: st-dash-unfold 200ms var(--st-ease-out);
+}
+@keyframes st-dash-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Being made now: a row per video; the hover is a faint wash, not a box. */
+.stories-app .st-dash .st-making {
+  gap: 0;
+}
+.stories-app .st-dash .st-making > li {
+  position: relative;
+  padding: 6px 0;
+}
+.stories-app .st-dash .st-making > li:first-child {
+  padding-top: 0;
+}
+.stories-app .st-dash .st-making > li:last-child {
+  padding-bottom: 0;
+}
+.stories-app .st-dash .st-making__row {
+  margin: 0 -12px;
+  padding: 10px 12px;
+  border-radius: var(--st-r-control);
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-dash .st-making__row:hover {
+  background: var(--st-hover-light);
+}
+.stories-app .st-dash .st-making__thumb {
+  background: #f0f2f7;
+}
+
+/* Connected accounts: a row each; the state is a dot in its colour and its word. */
+.stories-app .st-dash .st-accounts {
+  gap: 0;
+}
+.stories-app .st-dash .st-accounts__row {
+  position: relative;
+  min-height: 56px;
+}
+.stories-app .st-dash .st-accounts__row > .st-chip {
+  gap: 8px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: var(--st-fs-chip);
+}
+.stories-app .st-dash .st-accounts__row > .st-chip::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* How the videos do: three numbers side by side, a thin line between. */
+.stories-app .st-dash .st-perf {
+  gap: 0;
+}
+.stories-app .st-dash .st-perf__item {
+  position: relative;
+  padding: 0 16px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-dash .st-perf__item:first-child {
+  padding-left: 0;
+}
+.stories-app .st-dash .st-perf__item + .st-perf__item::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: #e3e6ee;
+}
+.stories-app .st-dash .st-perf__icon {
+  background: none;
+  box-shadow: none;
+  justify-content: start;
+}
+
+/* The next video: white like its neighbours. */
+.stories-app .st-dash .st-dash-next {
+  padding: clamp(20px, 2.2vw, 28px);
+  background: var(--st-tint-card);
+  box-shadow: var(--st-depth-1);
+}
+
+/* What happened lately: one soft bar, the chosen kind a white pill that slides to it; the list without boxes. */
+.stories-app .st-dash .st-dash-pills .st-pick {
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--st-r-surface);
+  background: rgb(40 50 90 / 0.06);
+}
+.stories-app .st-dash .st-dash-pills .st-pick__opt {
+  border-radius: var(--st-r-round);
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-dash .st-dash-pills .st-pick__opt:not(.is-on):hover {
+  background: rgb(255 255 255 / 0.6);
+}
+.stories-app .st-dash .st-dash-pills .st-pick__opt.is-on {
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-dash .st-dash-pills .has-glide > .st-pick__opt.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-dash .st-dash-pills .glide--st {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-dash .st-dash-pills .st-pick__opt:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-dash .st-activity {
+  gap: 2px;
+}
+.stories-app .st-dash .st-activity__row {
+  margin: 0 -12px;
+  padding: 6px 12px;
+  border-radius: var(--st-r-control);
+}
+.stories-app .st-dash .st-activity__row:hover {
+  box-shadow: none;
+}
+.stories-app .st-dash .st-activity__icon {
+  background: #f0f2f7;
+  box-shadow: none;
+}
+.stories-app .st-dash .st-activity__icon--mint {
+  color: var(--st-mint-ink);
+  background: rgb(var(--st-mint-rgb) / 0.1);
+}
+.stories-app .st-dash .st-activity__icon--coral {
+  color: var(--st-coral-ink);
+  background: rgb(var(--st-coral-rgb) / 0.1);
+}
+
+/* The setup's card: the black pill, the steps left as quiet chips. */
+.stories-app .st-dash .st-setupcard {
+  padding: clamp(20px, 2.6vw, 32px);
+}
+.stories-app .st-dash .st-setupcard__go.st-btn--main {
+  background-color: var(--st-action);
+  box-shadow: var(--st-glow-action);
+}
+.stories-app .st-dash .st-setupcard__go.st-btn--main:hover {
+  background-color: var(--st-action-hover);
+  box-shadow: var(--st-glow-action-hover);
+}
+.stories-app .st-dash .st-setupcard__go.st-btn--main:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-dash .st-setupcard__list > li {
+  background: rgb(40 50 90 / 0.06);
+  box-shadow: none;
+}
+
+/* Continue: the whole card is the way in; a nudge of the chevron says so. */
+.stories-app .st-dash .st-continue:hover {
+  background-color: #fff;
+  box-shadow: var(--st-depth-2);
+}
+.stories-app .st-dash .st-dash-continue__go {
+  transition: translate 200ms var(--st-ease-out);
+}
+.stories-app .st-dash .st-continue:hover .st-dash-continue__go {
+  translate: 3px 0;
+  box-shadow: var(--st-depth-1);
+}
+
+@container st-dash (max-width: 399px) {
+  .stories-app .st-dash .st-tile,
+  .stories-app .st-dash .st-dash-next {
+    padding: 18px;
+  }
+  .stories-app .st-dash .st-dash-stat {
+    padding: 14px;
+  }
+  .stories-app .st-dash .st-perf__item {
+    padding: 0 10px;
+  }
+  .stories-app .st-dash .st-perf__item:first-child {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-dash .st-needs-list__more[open] > .st-needs-list__why {
+    animation: none;
+  }
+  .stories-app .st-dash .st-dash-continue__go {
+    transition: none;
+  }
+}
+.reduce-motion .stories-app .st-dash .st-needs-list__more[open] > .st-needs-list__why {
+  animation: none;
+}
+.reduce-motion .stories-app .st-dash .st-dash-continue__go {
+  transition: none;
+}

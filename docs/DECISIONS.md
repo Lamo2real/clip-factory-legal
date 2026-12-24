@@ -4139,3 +4139,26 @@ the dark system through `test/lightSplit.ts`; `test/lightLook.test.ts` holds the
   residuals; under 14 days says "not enough".
 - **Why not a model service.** One person's few points; a small fit is honest and free.
 - **Known limit.** Snapshots last 90 days; TikTok has no watch data.
+
+## ADR-183 Offer Opus 5.6 for clips
+
+Use the [global inference profile](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html)
+from Stockholm through the existing clip model list. Keep Ask and Clips Funded independent.
+
+## ADR-185 Offer GPT 6.3 Astra for clips
+
+[AWS's card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-3-astra.html): from
+Stockholm only the global profile; no PDF blocks or cache points on Converse; tool use is not promised, so there is a
+plain JSON way round. The image has no PDF library, so words and JPEGs are read with the standard library. The agent
+gets no `aws-marketplace` permission: subscribing is the owner's step.
+
+## ADR-186 Calm look
+For both apps (§121).
+
+The second recording (§121) asks for the same look in both apps and soft effects on the main buttons. Clips Funded keeps
+its own `--st-*` names and takes light values, so its screens change without renaming anything. The motion is one file
+both apps share (`lib/press.tsx`, `styles/press.css`): a delegated `data-press` listener, a label that goes idle, busy,
+done or error, and a send-off drawn on its own layer over the page. It only moves transform and opacity, reads one calm
+check (`calmNow`), and never owns the action: the handler runs on the tap and the picture follows. "Done" follows the
+server's answer, never a timer. The one hold is Review's card, about 0.4 s after the server said yes, because the card
+would otherwise leave with its tick.

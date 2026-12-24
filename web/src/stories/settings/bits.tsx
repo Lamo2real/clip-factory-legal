@@ -7,6 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Glide } from "../../components/Glide.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 import { IconTile } from "../glass/reel/index.ts";
 import { useDrawIn } from "../../lib/drawIn.tsx";
 import { storiesReduceMotion, storiesSound } from "../prefs.ts";
@@ -120,6 +121,7 @@ export function Btn({
   className = "",
   type = "button",
   small = false,
+  busy,
 }: {
   main?: boolean;
   quiet?: boolean;
@@ -132,12 +134,15 @@ export function Btn({
   className?: string;
   type?: "button" | "submit";
   small?: boolean;
+  /** The work behind this button is running: a thin ring turns beside its words. */
+  busy?: boolean;
 }) {
   const cls = ["st-btn", "st-stg-btn", main ? "st-btn--main st-stg-btn--main" : "", quiet ? "st-stg-btn--quiet" : "", danger ? "st-stg-btn--danger" : "", small ? "st-stg-btn--small" : "", className].filter(Boolean).join(" ");
   return (
     <button
       type={type}
       className={cls}
+      data-press={main ? "strong" : ""}
       aria-disabled={off ? true : undefined}
       aria-label={label}
       title={typeof off === "string" ? off : undefined}
@@ -149,7 +154,7 @@ export function Btn({
         onClick?.(e);
       }}
     >
-      {children}
+      {busy === undefined ? children : <PressLabel state={busy ? "busy" : "idle"}>{children}</PressLabel>}
     </button>
   );
 }
@@ -214,6 +219,8 @@ export function SetPick<T extends string>({
             role="radio"
             aria-checked={on}
             aria-disabled={o.off ? true : undefined}
+            // A small option in a bar dips under the finger; a full-width row only takes its colour.
+            data-press={stack ? undefined : ""}
             tabIndex={i === focusAt ? 0 : -1}
             className={`st-stg-pick__opt${on ? " is-on" : ""}${o.off ? " is-off" : ""}`}
             onKeyDown={(e) => move(e, i)}

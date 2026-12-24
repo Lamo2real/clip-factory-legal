@@ -75,7 +75,7 @@ export function SoundsPart({
       {samples.state === "off" ? (
         <div className="st-sd-hint" role="status">
           <span className="st-sd-hint__text">{SAMPLE_WORDS.soundsOff}</span>
-          <button type="button" className="st-btn st-sd-hint__btn" onClick={turnSoundsOn}>
+          <button data-press="" type="button" className="st-btn st-sd-hint__btn" onClick={turnSoundsOn}>
             {SAMPLE_WORDS.turnOn}
           </button>
         </div>
@@ -105,7 +105,7 @@ export function SoundsPart({
           </span>
           <div className="st-s-chips st-sd-chips">{CAR_SFX.map(sfxChip)}</div>
         </div>
-        <button type="button" className="st-btn st-sd-more" aria-expanded={more} aria-controls="st-sd-more" onClick={() => setMore(!more)}>
+        <button data-press="" type="button" className="st-btn st-sd-more" aria-expanded={more} aria-controls="st-sd-more" onClick={() => setMore(!more)}>
           {more ? "Fewer sounds" : "More sounds"}
         </button>
         {more ? (

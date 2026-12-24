@@ -20,6 +20,7 @@ import { crPart } from "../../setup/contentrewards.ts";
 import type { CrStep } from "../../setup/types.ts";
 import { Rich } from "../settings/setup/bits.tsx";
 import { CrStepCard } from "../campaigns/bits.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 
 const MOVED_KEY = "cf-cr-on-its-way";
 /** The part's id: /money#content-rewards, All your money's "See it all" and Settings › Money's link land here. */
@@ -152,6 +153,7 @@ export function CrMoneyPart() {
   const [opened, setOpened] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const checkPress = usePressState();
   const [justMoved, setJustMoved] = useState(false);
   const [memo, setMemo] = useState<MovedMemo>(() => {
     try {
@@ -361,8 +363,10 @@ export function CrMoneyPart() {
       ) : null}
       {money?.asOf ? <p className="dash-grey">Checked {relative(money.asOf)}</p> : null}
       {conn && conn.status !== "not_connected" ? (
-        <Button variant="glass" size="sm" icon="retry" act="retry" loading={checking} onClick={checkNow}>
-          Check now
+        <Button variant="glass" size="sm" icon="retry" act="retry" loading={checking} onClick={() => checkPress.run(checkNow)}>
+          <PressLabel state={checkPress.state === "busy" ? "idle" : checkPress.state} done="Checked">
+            Check now
+          </PressLabel>
         </Button>
       ) : null}
 

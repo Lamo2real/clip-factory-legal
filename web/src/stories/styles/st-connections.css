@@ -457,3 +457,194 @@
 .st-setupback__dots .st-reel-dot--now {
   background: var(--st-dot-done);
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): a platform's card ----------
+   One white card; the account, the warnings and the folds are lines inside it, never boxes in a box. A warning keeps a
+   soft wash of its colour so it cannot be missed; a status is a dot and a word. */
+
+.stories-app .st-conn {
+  gap: var(--s5);
+}
+.stories-app .st-conn__mark {
+  border-radius: var(--st-r-inner);
+  background: #f0f2f7;
+}
+.stories-app .st-conn .st-conn__name {
+  font-size: var(--st-fs-h3);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.stories-app .st-conn__head .st-chip:is(.st-chip--sun, .st-chip--coral, .st-chip--mint, .st-chip--sky) {
+  gap: var(--s6);
+  padding: 0;
+  background: none;
+  font-weight: 600;
+}
+.stories-app .st-conn__head .st-chip:is(.st-chip--sun, .st-chip--coral, .st-chip--mint, .st-chip--sky)::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* The account: picture, name and handle between two thin lines, the name bold. */
+.stories-app .st-who {
+  position: relative;
+  padding: var(--s9) 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-who::before,
+.stories-app .st-who::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--st-track);
+}
+.stories-app .st-who::before {
+  top: 0;
+}
+.stories-app .st-who::after {
+  bottom: 0;
+}
+.stories-app .st-who__name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.stories-app .st-who__avatar--none {
+  background: #f0f2f7;
+}
+.stories-app .st-who__id code {
+  color: var(--st-text-soft);
+}
+
+/* Notes: a line with its icon; a warning keeps a soft wash of its colour. */
+.stories-app .st-note {
+  gap: var(--s3);
+  padding: 0;
+  border-radius: var(--st-r-inner);
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.stories-app .st-note:is(.st-note--coral, .st-note--sun) {
+  padding: var(--s2) var(--s5);
+}
+.stories-app .st-note--coral {
+  color: var(--st-coral-ink);
+  background: rgb(var(--st-coral-rgb) / 0.08);
+}
+.stories-app .st-note--sun {
+  color: var(--st-chip-amber);
+  background: rgb(var(--st-amber-rgb) / 0.1);
+}
+.stories-app .st-note--sky {
+  color: var(--st-sky-ink);
+}
+.stories-app .st-note--mint {
+  color: var(--st-mint-ink);
+}
+/* A note on its own on the page is its own card. */
+.stories-app .st-note--wide,
+.stories-app .st-social-one > .st-note {
+  padding: var(--s3) var(--s1);
+  border-radius: var(--st-r-control);
+  background: var(--st-tint-card);
+  box-shadow: var(--st-depth-1);
+}
+.stories-app .st-note__close {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-note__close:hover {
+  background: var(--st-hover-light);
+}
+
+/* Folds: a quiet line, no box. */
+.stories-app .st-tech-fold {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.stories-app .st-tech-fold__sum {
+  border-radius: var(--st-r-tiny);
+  color: var(--st-text-muted);
+}
+.stories-app .st-tech-fold__sum:hover,
+.stories-app .st-tech-fold[open] > .st-tech-fold__sum {
+  color: var(--st-text-strong);
+}
+.stories-app .st-tech-fold__body code {
+  color: var(--st-accent-light);
+}
+.stories-app .st-conn__before {
+  color: var(--st-chip-amber);
+}
+
+/* What the platform allows: a short list under a thin line. */
+.stories-app .st-limits {
+  position: relative;
+  padding: var(--s9) 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-limits::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--st-track);
+}
+.stories-app .st-conn .st-limits__title {
+  color: var(--st-text-strong);
+}
+
+/* Pick the account: rows on the card, parted by thin lines; the one under the finger pale blue. */
+.stories-app .st-choose__list {
+  gap: 0;
+}
+.stories-app .st-choose__list > li + li {
+  background: linear-gradient(#e3e6ee, #e3e6ee) top / 100% 1px no-repeat;
+  padding-top: 1px;
+}
+.stories-app .st-choice {
+  border-radius: var(--st-r-inner);
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-choice:hover {
+  background: #dce4f5;
+  box-shadow: none;
+}
+.stories-app .st-choice__go {
+  color: var(--st-accent-light);
+}
+.stories-app .st-choice:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+
+/* "Are you sure?": a soft step inside the card. */
+.stories-app .st-sure {
+  border-radius: var(--st-r-control);
+  background: #f3f4f8;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* The way back to the setup: one slim card. */
+.stories-app .st-setupback {
+  padding: var(--s5) var(--s1);
+}
+.stories-app .st-setupback__fig {
+  font-weight: 500;
+}

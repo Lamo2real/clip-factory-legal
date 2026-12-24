@@ -702,3 +702,131 @@ div.st-needs__text {
 .st-meta-part {
   white-space: nowrap;
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): titles, buttons, chips ---------- */
+
+.stories-app .st-page {
+  gap: clamp(24px, 3vw, 40px);
+}
+.stories-app .st-head__title {
+  font-weight: var(--st-weight-display);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.stories-app .st-head__lede {
+  color: var(--st-text-muted);
+}
+.stories-app .st-empty__title {
+  font-weight: 500;
+}
+
+/* One black pill for the main thing, white pills for the rest; nothing bevelled, nothing glowing. */
+.stories-app .st-btn {
+  border-radius: var(--st-r-round);
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+}
+.stories-app .st-btn--main {
+  min-height: 50px;
+  padding: 0 var(--s11);
+  color: #fff;
+  background-color: var(--st-action);
+  background-image: none;
+  box-shadow: var(--st-glow-action);
+}
+.stories-app .st-btn--main:hover {
+  background-color: var(--st-action-hover);
+  box-shadow: var(--st-glow-action-hover);
+}
+.stories-app .st-btn--quiet {
+  background-color: transparent;
+  box-shadow: none;
+}
+.stories-app .st-btn--quiet:hover {
+  background-color: var(--st-hover-light);
+}
+.stories-app:is([data-look="window"], [data-look="picture"]) .st-btn--quiet {
+  background-color: #fff;
+}
+.stories-app .st-btn--coral {
+  color: #fff;
+  background-color: var(--st-coral);
+  background-image: none;
+}
+.stories-app .st-btn--coral:hover {
+  background-color: #9d1f17;
+}
+.stories-app .st-btn--cream {
+  color: var(--st-text-strong);
+  background-color: #fff;
+  box-shadow: var(--st-sheen-control);
+}
+.stories-app .st-btn--cream:hover {
+  background-color: var(--st-fill-control-hover);
+}
+/* Not ready yet: a flat grey pill (a tap still plays the deny sound). */
+.stories-app .st-btn:disabled,
+.stories-app .st-btn[aria-disabled="true"] {
+  color: var(--st-text-muted);
+  background-color: #e9ebf1;
+  background-image: none;
+  box-shadow: none;
+}
+.stories-app .st-btn--main:disabled,
+.stories-app .st-btn--main[aria-disabled="true"] {
+  color: #fff;
+  background-color: #8b8e92;
+}
+.stories-app .st-btn:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+@media (max-width: 767px) {
+  .stories-app .st-btn--main {
+    min-height: 54px;
+  }
+}
+
+/* A plain chip is a faint step on white; a toned one keeps its tone's wash. */
+.stories-app .st-chip,
+.stories-app:is([data-look="window"], [data-look="picture"]) .st-chip {
+  font-weight: 500;
+}
+.stories-app .st-chip:not(.st-chip--sun, .st-chip--coral, .st-chip--mint, .st-chip--sky) {
+  background: rgb(40 50 90 / 0.06);
+}
+
+.stories-app .st-back {
+  border-radius: var(--st-r-round);
+}
+.stories-app .st-needs__mark .st-reel-tile {
+  background: none;
+}
+
+/* Over a picture or the desktop an off button on a card is the same grey pill as everywhere (the dark system's smoke
+   above would leave the black button's white words on white). */
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn),
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn):hover {
+  color: var(--st-text-muted);
+  background-color: #e9ebf1;
+}
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn.st-btn--main:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn),
+.stories-app:is([data-look="window"], [data-look="picture"]) :is(.st-glass, .st-plate) .st-btn.st-btn--main:is(:disabled, [aria-disabled="true"]):not(.st-cream .st-btn):hover {
+  color: #fff;
+  background-color: #8b8e92;
+}
+
+/* While its work runs (and while its tick shows) the main button stays black: it is working, not off. One rule for
+   every main button of Clips Funded. */
+.stories-app .st-btn.st-btn--main:has(.press-label.is-busy),
+.stories-app .st-btn.st-btn--main:has(.press-label.is-done),
+.stories-app .st-chat-btn.st-chat-btn--main:has(.press-label.is-busy),
+.stories-app .st-chat-btn.st-chat-btn--main:has(.press-label.is-done),
+.stories-app[data-look="window"] :is(.st-glass, .st-plate) .st-btn.st-btn--main:has(.press-label.is-busy):not(.st-cream .st-btn),
+.stories-app[data-look="window"] :is(.st-glass, .st-plate) .st-btn.st-btn--main:has(.press-label.is-done):not(.st-cream .st-btn),
+.stories-app[data-look="picture"] :is(.st-glass, .st-plate) .st-btn.st-btn--main:has(.press-label.is-busy):not(.st-cream .st-btn),
+.stories-app[data-look="picture"] :is(.st-glass, .st-plate) .st-btn.st-btn--main:has(.press-label.is-done):not(.st-cream .st-btn) {
+  color: #fff;
+  background: var(--st-action);
+  box-shadow: var(--st-glow-action);
+}

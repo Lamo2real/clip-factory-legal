@@ -107,7 +107,8 @@ export function SetupTodo() {
   const isMember = me?.role === "member";
   const rows = useMemo(() => (ready && data && !isMember ? todoRows(data.platforms, skipped) : null), [ready, data, skipped, isMember]);
   const visible = todoVisible(rows);
-  const [collapsed, setCollapsed] = useState(() => store.get(TODO_COLLAPSED_KEY) === "1");
+  // The column starts folded to its slim pill, so it never squeezes the page; opening it is remembered (21 Dec 2026).
+  const [collapsed, setCollapsed] = useState(() => store.get(TODO_COLLAPSED_KEY) !== "0");
   // The page the panel was opened on. It is open only there, so a page change closes it in that same render
   // (Set up just went to the platform's page) and the page's own focus move is not held back.
   const page = JSON.stringify(route);
@@ -230,7 +231,7 @@ export function SetupTodo() {
 
   const toggleCollapsed = useCallback((next: boolean) => {
     setCollapsed(next);
-    store.set(TODO_COLLAPSED_KEY, next ? "1" : null);
+    store.set(TODO_COLLAPSED_KEY, next ? "1" : "0");
   }, []);
 
   const closePanel = useCallback(() => {

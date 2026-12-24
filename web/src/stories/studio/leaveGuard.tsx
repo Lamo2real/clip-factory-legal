@@ -83,7 +83,7 @@ export function useLeaveGuard(dirty: boolean, options: LeaveOptions = {}): React
       onClose={() => setLeaving(null)}
       actions={
         <>
-          <button
+          <button data-press=""
             type="button"
             className="st-btn"
             onClick={() => {
@@ -94,11 +94,11 @@ export function useLeaveGuard(dirty: boolean, options: LeaveOptions = {}): React
           >
             Leave
           </button>
-          <button type="button" className={onSave ? "st-btn" : "st-btn st-btn--main"} onClick={() => setLeaving(null)}>
+          <button data-press="" type="button" className={onSave ? "st-btn" : "st-btn st-btn--main"} onClick={() => setLeaving(null)}>
             Keep editing
           </button>
           {onSave ? (
-            <button
+            <button data-press="strong"
               type="button"
               className="st-btn st-btn--main"
               aria-disabled={saving || undefined}

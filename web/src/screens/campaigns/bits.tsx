@@ -296,7 +296,7 @@ export function CrStepCard({
       data-help={`step-${step.id}`}
       data-done={done || undefined}
     >
-      <button type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+      <button type="button" className="gstep__head" data-press="" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         {/* An unnumbered card ("Content Rewards said no?") wears its own mark once, in the number's place. */}
         <span className="gstep__num" aria-hidden="true">
           {done ? justDone ? <DrawIcon name="check" size={22} /> : <Icon name="check" size={22} /> : number !== null ? number : <Icon name={step.icon} size={20} />}

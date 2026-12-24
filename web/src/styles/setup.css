@@ -1171,3 +1171,281 @@
   flex-wrap: wrap;
   gap: var(--s2);
 }
+
+/*@light-look*/
+/* ---------- Calm: one level of cards on posting setup (owner's recording, 2026-12-21) ---------- */
+html .settings .ring__track {
+  stroke: #dbe0ea;
+}
+html .settings .ring__case {
+  stroke: transparent;
+}
+html .settings :is(.ring__fill, .ring.is-full .ring__fill) {
+  stroke: var(--accent);
+}
+
+/* The five places are rows of one card, like a list of connected accounts. */
+html .settings .setup-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 4px var(--s1);
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
+html .settings .setup-card-wrap {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html .settings .setup-card-wrap + .setup-card-wrap {
+  border-top: 1px solid var(--lt-line);
+}
+/* Your bank stands alone (no list card around it): it is its own white card. */
+html .settings .setup-card-wrap.gp-bank-wrap {
+  padding: 4px var(--s1);
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
+html .settings .setup-card {
+  min-height: 80px;
+  gap: 16px;
+  padding: 14px 0;
+  border-radius: 16px;
+}
+@media (hover: hover) {
+  html .settings a.setup-card:hover:not(:focus-visible) {
+    background: rgb(21 22 27 / 0.035);
+    box-shadow:
+      12px 0 0 rgb(21 22 27 / 0.035),
+      -12px 0 0 rgb(21 22 27 / 0.035);
+  }
+}
+html .settings .setup-card__mark {
+  width: 44px;
+  height: 44px;
+  background: none;
+  box-shadow: none;
+  --mark-cut: #fff;
+}
+html .settings .setup-card__text {
+  gap: 2px;
+}
+html .settings .setup-card__name {
+  font-weight: 600;
+  font-size: var(--fs-body);
+}
+html .settings .setup-card__state {
+  font-weight: 500;
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+html .settings .setup-card.is-ready .setup-card__state {
+  color: var(--green-ink);
+}
+html .settings .setup-card__time {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+html .settings .setup-card__skip {
+  justify-content: flex-start;
+  gap: 4px 12px;
+  margin-top: -8px;
+  padding: 0 0 8px 60px;
+  border-top: 0;
+  color: var(--ink-2);
+}
+html .settings .setup-card__skip > span {
+  flex: 0 1 auto;
+}
+html .settings .setup-card-skel {
+  border-radius: 16px;
+}
+
+/* A platform's page: the title stands on the page; each part's steps are rows of one card. */
+html .settings .setup-head.glass {
+  padding: 0 var(--s1);
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]) .settings .setup-head.glass {
+  padding: 16px var(--s1);
+  border-radius: var(--r-card);
+  background: rgb(255 255 255 / 0.92);
+}
+html .settings .setup-head__mark {
+  background: none;
+  box-shadow: none;
+  --mark-cut: #fff;
+}
+html .settings .guide-steps {
+  gap: 0;
+  padding: 4px 0;
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
+html .settings .guide-steps > .gstep {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html .settings .guide-steps > .gstep + .gstep {
+  background: linear-gradient(var(--lt-line), var(--lt-line)) top center / calc(100% - 2 * var(--s1)) 1px no-repeat;
+}
+html .settings .gstep__head {
+  padding-inline: var(--s1);
+  border-radius: 16px;
+}
+html .settings .gstep__num {
+  width: 32px;
+  height: 32px;
+  background: #eceef3;
+  box-shadow: none;
+  font-weight: 600;
+  font-size: var(--fs-small);
+}
+html .settings .gstep.is-current .gstep__num {
+  background: var(--btn-black);
+  color: #fff;
+}
+html .settings .gstep.is-done .gstep__num {
+  background: var(--tint-leaf);
+  color: var(--green-ink);
+}
+html .settings .gstep__icon {
+  width: 24px;
+  height: 24px;
+  background: none;
+  color: var(--ink-2);
+}
+html .settings .gstep__title {
+  font-weight: 500;
+  font-size: var(--fs-body);
+}
+html .settings .gstep.is-current .gstep__title {
+  font-weight: 600;
+}
+html .settings .gstep__body {
+  padding-inline: var(--s1);
+}
+@media (min-width: 600px) {
+  html .settings .gstep__body {
+    padding-left: calc(var(--s1) + 32px + var(--s2));
+  }
+}
+html .settings .gstep__say {
+  font-size: var(--fs-body);
+}
+html .settings .gstep__say li::before {
+  width: 6px;
+  height: 6px;
+  background: #c3c7d1;
+}
+html .settings :is(.gstep__hint, .gate-line) {
+  padding-inline: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html .settings .key-form {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+html .settings .key-form.is-dragging {
+  background: var(--accent-tint);
+  border-radius: 16px;
+  box-shadow: 0 0 0 8px var(--accent-tint);
+}
+html .settings .copy-chip:not(.is-copied) {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+}
+html .settings .upload-box__zone {
+  border-color: #d5d9e3;
+  background: none;
+}
+html .settings .upload-box__zone.is-over {
+  background: var(--accent-tint);
+}
+html .settings .choose__list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+html .settings .choose__list > li + li {
+  border-top: 1px solid var(--lt-line);
+}
+html .settings .choose__card {
+  padding-inline: 8px;
+  border-radius: 16px;
+  background: none;
+  box-shadow: none;
+}
+html .settings .choose__card:hover {
+  background: rgb(21 22 27 / 0.035);
+}
+
+/* A value just pasted: its box lights once. */
+.key-field__row,
+.welcome__code {
+  position: relative;
+}
+.paste-flash {
+  position: absolute;
+  border-radius: var(--r-field, 23px);
+  background: rgb(43 85 214 / 0.08);
+  box-shadow: inset 0 0 0 2px var(--accent, #2b55d6);
+  opacity: 0;
+  pointer-events: none;
+  animation: paste-flash 760ms var(--press-ease-out, ease-out) both;
+}
+@keyframes paste-flash {
+  0% {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+html.reduce-motion .paste-flash {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paste-flash {
+    display: none;
+  }
+}
+/* The smallest phones: the name and its words keep a readable column, and Set up goes under them. */
+@media (max-width: 359px) {
+  html .settings .setup-card-wrap > a.setup-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: 12px;
+    column-gap: 12px;
+    row-gap: 4px;
+  }
+  html .settings a.setup-card > .setup-card__go {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}

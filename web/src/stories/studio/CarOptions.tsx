@@ -58,11 +58,11 @@ export function CarOptions({
       {full ? <p className="st-s-field__hint">That&apos;s plenty. Pick one{onPhotos ? ", or change the photos" : ""}.</p> : null}
       <div className="st-s-actionbar st-s-caropts__bar">
         {onPhotos ? (
-          <button type="button" className="st-btn" onClick={onPhotos}>
+          <button data-press="" type="button" className="st-btn" onClick={onPhotos}>
             Change photos
           </button>
         ) : null}
-        <button type="button" className="st-btn" aria-disabled={busy || full || undefined} onClick={() => !busy && !full && onMore()}>
+        <button data-press="" type="button" className="st-btn" aria-disabled={busy || full || undefined} onClick={() => !busy && !full && onMore()}>
           Make more
         </button>
       </div>

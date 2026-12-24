@@ -101,7 +101,7 @@ export function BankPicker({ view, onClose, onPick }: { view: BankView; onClose:
                   const have = already(b.name);
                   return (
                     <li key={b.name}>
-                      <button type="button" className="bank-pick" data-bank={b.name} disabled={busy !== null} aria-busy={busy === b.name || undefined} onClick={() => void pick(b)}>
+                      <button type="button" className="bank-pick" data-press="" data-bank={b.name} disabled={busy !== null} aria-busy={busy === b.name || undefined} onClick={() => void pick(b)}>
                         <Icon name="card" size={22} />
                         <span className="bank-pick__text">
                           <span className="bank-pick__name">{b.name}</span>

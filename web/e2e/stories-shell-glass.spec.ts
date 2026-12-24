@@ -3,20 +3,18 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { asMacWindow } from "./desktopWindow.ts";
 
-// Clip Factory Stories' shell on the liquid-glass contract (web/src/stories/styles/GLASS-CONTRACT.md), measured in the
-// mock app: the shell's own parts (the Needs you bar, the page head, the rail, the phone top bar and tab bar) keep every
-// word at 4.5:1 over a white picture and a white desktop; inside glass their controls are the lighter grey glass of a
-// row (one grey glass, CONTRACTS §63 G14; never a second smoke, a dark hole) and so are the Needs you bar's actions, with
-// light words, so the orange stays the screen's one main
-// action; the phone top bar keeps the shell's workspace menu above the page in every look; the waiting state keeps its
-// room in every look; the page head's actions line up with its title on a phone; and the orange toggle (StToggle) reads
-// on the highlighted (lighter grey) card and on glass, with a hover even when it is not available yet. Pictures under
-// test-results.
+// Clips Funded's shell in the light look (CONTRACTS §115), measured in the mock app: the shell's own parts (the Needs
+// you bar, the page head, the rail, the phone top bar and tab bar) keep every word at 4.5:1 over a white picture and a
+// white desktop; its quiet controls are light fills (never a dark hole) and so are the Needs you bar's actions, with dark
+// words, so the black pill stays the screen's one main action; the phone top bar keeps the shell's workspace menu above
+// the page in every look; the waiting state keeps its room in every look; the page head's actions line up with its title
+// on a phone; and the blue toggle (StToggle) reads on the card and on glass, with a hover even when it is not available
+// yet. Pictures under test-results.
 // Stories is switched on with cf.storiesPreview = 1.
 
 const SHOTS = join(import.meta.dirname, "..", "test-results", "stories-shell-glass");
-/** The lighter grey glass of a row inside glass (glass-tokens.css --st-cream: smoke 0.34 of rgb 44 and bone 0.13, folded). */
-const ROW = /^rgba\(104, 101, 97, 0\.42[67]\)$/;
+/** A light control fill: white or the pale blue-white of a row, opaque (glass-tokens.css, the light look). */
+const ROW = /^rgb\((2[1-5][0-9]), (2[2-5][0-9]), (2[3-5][0-9])\)$/;
 type Look = "colours" | "picture" | "window";
 
 async function open(page: Page, look: Look, { width = 1440, studios = 0, path = "/stories" } = {}) {
@@ -132,21 +130,23 @@ const SHELL_PARTS = ".st-needs, .st-head, .st-rail, .st-top, .st-tabbar";
 test.describe("the shell's parts over a white picture and a white desktop", () => {
   for (const look of ["picture", "window"] as const)
     for (const width of [375, 1440])
-      test(`every word at 4.5:1, its controls light glass inside glass (${look}, ${width} px)`, async ({ page }) => {
+      test(`every word at 4.5:1, its controls light fills (${look}, ${width} px)`, async ({ page }) => {
         mkdirSync(SHOTS, { recursive: true });
         await open(page, look, { width });
         await page.screenshot({ path: join(SHOTS, `${look}-${width}.png`) });
         const { worst, low, count } = await worstContrast(page, SHELL_PARTS);
         expect(count, "words measured").toBeGreaterThan(width < 768 ? 4 : 12);
         expect(low, `worst ${worst.toFixed(2)}`).toEqual([]);
-        // Inside glass the shell's glass controls are the lighter grey of a row (§63 G14), never the smoke a second time.
+        // The shell's quiet controls are light fills, never a dark hole.
         expect(await bg(page, ".st-head__actions .st-btn:not(.st-btn--main)")).toMatch(ROW);
         // Hover still shows itself, and its words keep 4.5:1 (test/storiesShellGlass.test.tsx works out every fill).
         const quiet = page.locator(".st-head__actions .st-btn:not(.st-btn--main)").first();
+        const rest = await quiet.evaluate((e) => getComputedStyle(e).backgroundColor);
         await quiet.hover();
-        // The hover's fill eases in (--st-dur-hover); a slow frame (a busy CI machine) left it at its first step, the
-        // resting 0.12, 300 ms after the hover. Waited for, it must still end on exactly the light lift.
-        await expect(quiet, "hovered: the row's lift at 0.15").toHaveCSS("background-color", "rgba(111, 108, 103, 0.44)", { timeout: 3000 });
+        // The hover's fill eases in (--st-dur-hover); a slow frame (a busy CI machine) must not read it at its first
+        // step. It shows itself and stays light.
+        await expect(quiet, "hovered: the fill changes").not.toHaveCSS("background-color", rest, { timeout: 3000 });
+        await expect.poll(() => quiet.evaluate((e) => getComputedStyle(e).backgroundColor), { timeout: 3000 }).toMatch(ROW);
         await page.mouse.move(0, 0);
         // The Needs you bar is on every page but the Dashboard (§96, its first tile there): measured on Ideas.
         await openNeeds(page);
@@ -154,22 +154,22 @@ test.describe("the shell's parts over a white picture and a white desktop", () =
         expect(bar.count, "the bar's words measured").toBeGreaterThan(0);
         expect(bar.low, `the bar's worst ${bar.worst.toFixed(2)}`).toEqual([]);
         expect(await bg(page, ".st-needs .st-needs__hide")).toMatch(ROW);
-        // The Needs you bar's action is the same grey with light words: the orange stays the page's one main action.
+        // The Needs you bar's action is the same light fill with dark words: the black pill stays the page's one main action.
         const go = page.locator(".st-needs .st-needs__go").first();
         await expect(go).not.toHaveClass(/st-btn--main/);
         const [goBg, goInk] = await go.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
         expect(goBg).toMatch(ROW);
-        expect(goInk).toBe("rgb(255, 250, 242)");
+        expect(goInk).toBe("rgb(21, 22, 27)");
       });
 });
 
-test("Colours › Ember: the same controls keep the contract's control fill, and Needs you's action is the same grey there too", async ({ page }) => {
+test("the light page: the same controls keep the light control fill, and Needs you's action is the same there too", async ({ page }) => {
   await open(page, "colours");
   expect(await bg(page, ".st-head__actions .st-btn:not(.st-btn--main)")).toMatch(ROW);
   // The bar is on every page but the Dashboard (§96): measured on Ideas.
   await openNeeds(page);
   expect(await bg(page, ".st-needs .st-needs__go")).toMatch(ROW);
-  // None of the orange main action in the shell's Needs you bar.
+  // No main action in the shell's Needs you bar.
   await expect(page.locator(".st-needs .st-btn--main")).toHaveCount(0);
 });
 
@@ -229,7 +229,7 @@ test("on a phone the page head's actions line up with its title", async ({ page 
   }
 });
 
-test("the orange toggle reads on the cream card and on glass, and shows a hover even when it is not available yet; so do chips and links", async ({ page }) => {
+test("the blue toggle reads on the card and on glass, and shows a hover even when it is not available yet; so do chips and links", async ({ page }) => {
   mkdirSync(SHOTS, { recursive: true });
   await open(page, "colours");
   await page.evaluate(() => {
@@ -248,21 +248,21 @@ test("the orange toggle reads on the cream card and on glass, and shows a hover 
   });
   await page.waitForTimeout(300);
   await page.locator(".st-e2e-toggles").screenshot({ path: join(SHOTS, "toggles.png") });
-  // Its words read on both (light words on the lighter grey and on the glass), and so do the shell's chips and links.
+  // Its words read on both, and so do the shell's chips and links.
   const { worst, low, count } = await worstContrast(page, ".st-e2e-toggles");
   expect(count, "words measured").toBe(20);
   expect(low, `worst ${worst.toFixed(2)}`).toEqual([]);
   for (const on of ["cream", "glass"]) {
     const sw = page.locator(`[data-on="${on}"] .st-switch`);
     const track = (i: number) => sw.nth(i).locator(".st-toggle__track").evaluate((e) => getComputedStyle(e).backgroundColor);
-    // On: the orange accent with its white knob, moved to the end.
-    expect(await track(0), `${on}: on`).toBe("rgb(255, 138, 61)");
+    // On: the blue accent with its white knob, moved to the end.
+    expect(await track(0), `${on}: on`).toBe("rgb(43, 85, 214)");
     const knob = await sw.nth(0).locator(".st-toggle__knob").evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).transform]);
-    expect(knob[0], `${on}: knob`).toBe("rgb(255, 250, 243)");
+    expect(knob[0], `${on}: knob`).toBe("rgb(255, 255, 255)");
     expect(knob[1], `${on}: knob moved`).not.toBe("none");
-    // Off and not available yet: never the orange; not available yet has the quieter knob.
-    expect(await track(1)).not.toBe("rgb(255, 138, 61)");
-    expect(await track(2)).not.toBe("rgb(255, 138, 61)");
+    // Off and not available yet: never the blue; not available yet has the quieter knob.
+    expect(await track(1)).not.toBe("rgb(43, 85, 214)");
+    expect(await track(2)).not.toBe("rgb(43, 85, 214)");
     const knobOf = (i: number) => sw.nth(i).locator(".st-toggle__knob").evaluate((e) => getComputedStyle(e).backgroundColor);
     expect(await knobOf(2), `${on}: not available yet`).not.toBe(await knobOf(1));
     // Every one shows itself on hover.

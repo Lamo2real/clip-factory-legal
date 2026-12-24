@@ -623,7 +623,7 @@ export function ConversationView({
           <p className="st-chat-start__hello">Hi! I'm your creative director. What shall we make?</p>
           <div className="st-chat-start__ideas">
             {SUGGESTIONS.map((s) => (
-              <GlassPill key={s} className="st-chat-suggest" onClick={() => void send(s, [], override)}>
+              <GlassPill key={s} data-press="" className="st-chat-suggest" onClick={() => void send(s, [], override)}>
                 {s}
               </GlassPill>
             ))}
@@ -698,7 +698,7 @@ export function ConversationView({
                 <>
                   {" "}
                   {models.problem}{" "}
-                  <button type="button" className="st-chat-linkbtn" onClick={models.reload}>
+                  <button type="button" className="st-chat-linkbtn" data-press="" onClick={models.reload}>
                     Try again
                   </button>
                 </>
@@ -739,7 +739,7 @@ export function ConversationView({
               <span className="st-chat-send__word">Stop</span>
             </Btn>
           ) : (
-            <button type="button" className="st-chat-btn st-chat-btn--main st-chat-send" aria-label="Send" aria-disabled={blocked ? true : undefined} onClick={tapSend}>
+            <button type="button" className="st-chat-btn st-chat-btn--main st-chat-send" data-press="strong" aria-label="Send" aria-disabled={blocked ? true : undefined} onClick={tapSend}>
               <Icon name="send" size={20} />
               <span className="st-chat-send__word">Send</span>
             </button>

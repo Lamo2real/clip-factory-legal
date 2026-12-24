@@ -202,3 +202,41 @@
 .reduce-motion .welcome__tick {
   transition: none;
 }
+
+/*@light-look*/
+/* ---------- Calm: people are rows of the card, not boxes (owner's recording, 2026-12-21) ---------- */
+html .settings .people {
+  gap: 0;
+}
+html .settings .people > li:not(.glide) + li:not(.glide) {
+  border-top: 1px solid var(--lt-line);
+}
+html .settings .person {
+  width: 100%;
+  padding: 10px 8px;
+  border-radius: 16px;
+  background: none;
+  box-shadow: none;
+}
+html .settings .person:not(:disabled):hover {
+  background: rgb(21 22 27 / 0.035);
+  box-shadow: none;
+}
+html .settings .person:focus-visible {
+  box-shadow: var(--focus);
+}
+html .settings .people .glide {
+  border-radius: 16px;
+  background: var(--accent-tint);
+  box-shadow: none;
+}
+html .settings .person__face {
+  background: #eceef3;
+  box-shadow: none;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: var(--fs-body);
+}
+html .settings .person__name {
+  font-weight: 600;
+}

@@ -3,13 +3,13 @@ import { settle } from "./helpers.ts";
 
 // The light look (CONTRACTS §115, ADR-181) took the lens out of Clip Factory: its cards are flat white, with no copy of
 // the backdrop drawn inside them (no `.lg-mirror` canvas, no `data-lens`), no adaptive ink, and the only blur anywhere is
-// the one on the bars the page scrolls under (the sidebar and tab bar, the Live chip, sheets, toasts, the Ask panel,
-// dropdowns, the update bar). Run in WebKit too (playwright.config.ts), where the old lens used to differ.
+// the one on the bars the page scrolls under (the sidebar and tab bar of both apps, the setup pill's bar, the Live chip,
+// sheets, toasts, the Ask panel, dropdowns, the update bar). Run in WebKit too (playwright.config.ts), where the old lens used to differ.
 
 test.use({ reducedMotion: "reduce" });
 
 /** What may blur: the bars the page scrolls under, as one selector matched against the element or its ancestors. */
-const BARS = ".sidebar, .tabbar, .live-dot, .ws-switch-host, .update-bar, .sheet, .toast, .help-panel, .dropdown__list, .select-bar, .topbar, .ws-menu";
+const BARS = ".sidebar, .tabbar, .live-dot, .ws-switch-host, .update-bar, .sheet, .toast, .help-panel, .dropdown__list, .select-bar, .topbar, .ws-menu, .setup-todo-bar, .st-rail, .st-tabbar";
 
 /** Every computed filter and backdrop-filter that blurs outside the bars (the living backdrop's own glows excepted). */
 const blursOutsideBars = (bars: string) =>
@@ -47,7 +47,7 @@ test("/library: every card is the same flat white, and no word is inked", async 
   await page.goto("/library");
   await settle(page);
   const cards = await page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>(".glass:not(.tabbar):not(.sidebar):not(.update-bar):not(.sheet):not(.toast):not(.help-panel):not(.dropdown__list):not(.live-dot)")).map((el) => {
+    Array.from(document.querySelectorAll<HTMLElement>(".glass:not(.tabbar):not(.sidebar):not(.update-bar):not(.sheet):not(.toast):not(.help-panel):not(.dropdown__list):not(.live-dot):not(.setup-todo-bar__glass)")).map((el) => {
       const cs = getComputedStyle(el);
       return { name: el.className.split(" ")[0], filter: cs.backdropFilter || cs.getPropertyValue("-webkit-backdrop-filter") };
     }),

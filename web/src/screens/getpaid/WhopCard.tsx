@@ -16,6 +16,7 @@ import { useAction } from "../../lib/motion.ts";
 import { Hints, Lines, OpenButton } from "../campaigns/bits.tsx";
 import { CopyChip } from "../settings/setup/bits.tsx";
 import { readClipboard } from "../../lib/clipboard.ts";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 
 export const WHOP_DEVELOPER = "https://whop.com/dashboard/developer";
 export const WHOP_SOON = "Coming soon: your Whop payouts here.";
@@ -48,6 +49,7 @@ export function WhopCard({ conn, main, result }: { conn: PayConn | null; main: b
   const [key, setKey] = useState("");
   const [bad, setBad] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "connect" | null>(null);
+  const savePress = usePressState();
   const [stopping, setStopping] = useState(false);
   const [change, setChange] = useState(false);
   const [forgetting, setForgetting] = useState<"ask" | "busy" | null>(null);
@@ -202,7 +204,7 @@ export function WhopCard({ conn, main, result }: { conn: PayConn | null; main: b
             className="gp-whop__form"
             onSubmit={(e) => {
               e.preventDefault();
-              void save();
+              void savePress.run(save);
             }}
           >
             <label className="field__label" htmlFor="whop-key">
@@ -232,7 +234,9 @@ export function WhopCard({ conn, main, result }: { conn: PayConn | null; main: b
               </p>
             ) : null}
             <Button type="submit" variant={saveMain ? "primary" : "glass"} size="lg" icon="check" act="tick" loading={busy === "save"} data-help-clear={saveMain ? "" : undefined}>
-              Save key
+              <PressLabel state={savePress.state === "busy" ? "idle" : savePress.state} done="Saved">
+                Save key
+              </PressLabel>
             </Button>
           </form>
         </div>

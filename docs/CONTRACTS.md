@@ -5578,6 +5578,8 @@ for the picker) next to `modelId`. `agentModel` is the default and must be in th
 |---|---|---|---|
 | `fable-5-2` | Claude Fable 5.2 | Smartest. Best at finding moments. | `global.anthropic.claude-fable-5-2` |
 | `fable-5-1` (default) | Claude Fable 5.1 | Very smart. The usual one. | `global.anthropic.claude-fable-5-1` |
+| `opus-5-6` | Claude Opus 5.6 | For detailed picks and captions. | `global.anthropic.claude-opus-5-6` |
+| `gpt-6-3-astra` | GPT 6.3 Astra | From OpenAI. A different kind of smart. | `global.openai.gpt-6.3-astra` (§120) |
 | `opus-5-5` | Claude Opus 5.5 | Smart and quicker. | `global.anthropic.claude-opus-5-5` |
 | `sonnet-5-5` | Claude Sonnet 5.5 | Good and fast. Costs less. | `global.anthropic.claude-sonnet-5-5` |
 | `haiku-5-5` | Claude Haiku 5.5 | Cheapest, fastest. Simpler picks. | `eu.anthropic.claude-haiku-5-5` (its own `profilePrefix`) |
@@ -5611,7 +5613,7 @@ existed keeps every other choice. The field is additive: nothing is renamed or d
   pick. A model that answered once is not asked again.
 * The Job item gains `model` (the key actually used, written in `resolve`) and `modelWanted` (the pick, only after a
   fallback; removed again when a retry uses the pick).
-* Requests stay valid on all five models: no `thinking` (each runs adaptive thinking when it is left out; a thinking
+* Requests stay valid on every Claude model (Astra: §120): no `thinking` (each runs adaptive thinking when it is left out; a thinking
   budget or `thinking: disabled` is refused), no `temperature`/`top_p`/`top_k`, `maxTokens` only. A refused forced
   `toolChoice` or cache point is switched off per client and the call sent again, as before. The Agent SDK keeps
   `effort: "high"` (every model takes it).
@@ -26259,3 +26261,64 @@ likes they will get, forecasted, and on what it is based.
   journey, forecast cards with a band and a folded "Based on". Words: "per 1,000 views", never "CPM"; status in one word.
 * **S9. Not done.** Results by market (no platform gives country data), link clicks beyond X, audiences or personas (the
   creator is the closest segment).
+
+## 118. Opus 5.6 for clip jobs (2026-12-22)
+
+Settings offers Claude Opus 5.6 above Opus 5.5 (§23.1). Picking it affects the next job only.
+Existing picks and the Fable 5.1 default stay unchanged.
+
+## 120. GPT 6.3 Astra for clip jobs (2026-12-23)
+
+Settings offers it after Opus 5.6 (§23.1), on Converse. Its `requestShape` in `config/models.json` sets: no cache
+points or forced `toolChoice`; tools refused at any turn become a plain JSON request, and a JSON text answer then
+counts (Claude is held to its tool call); retries send no reasoning block or toolResult `status`; no Agent SDK; every
+call asks for at least 16,000 output tokens. Its first call carries a nested schema and a picture, and any failure of
+it (not only an unavailable model) gives way to the default model (`modelWanted`). The moment search asks for enough
+moments for the owner's clip target and names the video's language. Refused pictures or documents are dropped before
+any words, and the captions step says so. A refused captions request or a full answer gives the template captions. The
+API reads "GPT couldn't check the campaign's rules" as unchecked, like Claude's (§38.13). A PDF goes as its words and JPEG pictures, after
+the owner's images, and the job says when part is unread. A missing Marketplace subscription falls back like any
+unavailable model. A call above 272,000 input tokens is priced on its own `-long` line. Step words say GPT.
+
+## 121. Calm look (2026-12-21)
+
+Both apps turn light.
+
+The owner sent a second recording and said: "i need you to make clip factory's entire UI like this but include cool yet
+suttle animations and elegant effects when clicking some of the most process hitting buttons, same goes for clips
+funded". His newest words win: this replaces §115's "Clips Funded is not changed", §115.9's "Clips Funded keeps its dark
+glass inside its own pane" and the icons-only phone bar of §106 F2. Every page, button, count and flow stays.
+
+**121.1 Both apps are light.** Clips Funded takes §115's page, cards, words, pill buttons, fields and one-level lists
+inside its own pane (its own `--st-*` names). Its phone tabs show a word under each icon again. The workspace switch is
+in the same place, size and look in both apps. Its colour choices stay: `look.picked` marks a colour the person chose,
+and a stored old default without it draws Light.
+
+**121.2 The press.** Every button and menu row with `data-press` dips a little (0.97) and lets a soft light spread from
+the tap (`web/src/lib/press.tsx`, `styles/press.css`). A main button that asks the server shows a thin ring, then a tick
+only after the server said yes, or one short nudge when it did not. Where the work moved somewhere else, small cards fly
+from the button to that place in the menu, after the celebration has had its beat. Rules: subtle, once per tap, never
+looping, never delaying the action, never blocking a second tap, only transform and opacity, none of it under calm
+motion (the app's switch or the device's). Click sounds stay on taps only.
+
+**121.3 Review's two buttons.** Upload: the chosen places' marks above it light up one after another, it shows a ring,
+then a tick, and the card stays about 0.4 s so the tick is seen (a card that left at the tap, with Undo, is as before).
+A failed Upload nudges "Try again" and the page holds the button where it was. Throw away: the next card starts up while
+the last blocks of this one still fade.
+
+**121.4 Set up posting.** On computers the floating list starts folded to its slim pill (opening it is remembered,
+`cf-setup-todo-collapsed`). No band lies across the top of a scrolled page, on a computer or a phone: only the white
+pill floats (this replaces the frosted bar of §17.13 and §11.1 on computers). A page that opens on a card starts below
+the pill where the two would meet.
+
+**121.5 Computer layout.** Every page's title starts the same way, 28 px inside the top line, on the cards' left edge,
+in one heading style. On a narrow computer (about 1024 px) Home stacks in one column, "Next to check" under the form as a wide
+card. The accent blue marks the chosen row, counts, "working", "Best this week" and the picked sound; red is left for
+failures and delete. Confetti uses the light colours.
+
+**121.6 Kept (conflicts reported to the owner).** On phones and on the campaign finder the screen's main button stays
+pinned over the page (§38.1, §41.1). The phone tab labels are 12 px (§115.2), every other word at least 13 px.
+
+**121.7 This week's view pills (owner request, 2026-12-23).** Each app's mark and number sit in the middle of one pill
+with at least 8 px free on both sides. On a phone the pills stand two by two at one width; a pair too wide for the row
+wraps, so a number never leaves its pill. The starred clip's ring is the star's blue.

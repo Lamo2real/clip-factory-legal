@@ -17,7 +17,7 @@ export function NewVehicle({ ws }: { ws: string }) {
     <section className="st-page st-studio st-s-make st-s-newcar">
       <header className="st-s-head">
         <div className="st-plate st-s-head__text">
-          <A href={storiesHref({ name: "cars" })} className="st-s-back st-s-back--orb">
+          <A data-press="" href={storiesHref({ name: "cars" })} className="st-s-back st-s-back--orb">
             <span className="st-s-back__orb">‹</span> Vehicles
           </A>
           <h1 className="st-s-head__title">New vehicle</h1>

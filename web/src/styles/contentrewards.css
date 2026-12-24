@@ -1504,3 +1504,284 @@
 .cr-row-chip__state > .icon {
   flex: none;
 }
+
+/*@light-look*/
+/* Content Rewards in the light look (CONTRACTS §115): one level of card. Inside a card there is space and a thin
+   divider, never a grey box; a status keeps its soft tint only where it warns. Clip Factory only. */
+
+/* ---------- Under 13 px nowhere ---------- */
+.cr-campaigns,
+.cr-campaign,
+.finder-page {
+  --fs-xs: 0.8125rem;
+  --fs-cap: 0.8125rem;
+}
+
+/* ---------- Folds: a plain question row ---------- */
+.cr-fold,
+.cr-fit__fold {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.cr-fold__q {
+  font-weight: 600;
+}
+
+/* ---------- One campaign's card: its parts parted by a divider and air ---------- */
+.cr-card.glass {
+  gap: 24px;
+  padding: 28px;
+}
+.cr-card > :is(.cr-next, .cr-pay, .cr-rules, .cr-logo, .cr-videos, .cr-clips, .cr-foot) {
+  padding-top: 24px;
+  border-top: 1px solid var(--lt-line);
+}
+@media (max-width: 767px) {
+  .cr-card.glass {
+    padding: 20px;
+  }
+}
+.cr-next,
+.cr-next.is-in {
+  padding: 24px 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  gap: 12px;
+}
+.cr-next__text,
+.cr-next__in {
+  font-weight: 600;
+}
+.cr-next__sub,
+.cr-quiet,
+.cr-head__brand {
+  color: var(--lt-grey);
+}
+.cr-next__lines {
+  font-weight: 500;
+}
+.cr-next__n {
+  background: var(--accent-tint);
+  color: var(--lt-ink);
+  font-weight: 600;
+}
+.cr-head__name {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* The brand without a picture: a soft square tile, as every mark sits in. */
+.cr-brand {
+  border-radius: 12px;
+}
+.cr-brand--letter {
+  background: var(--accent-tint);
+  color: var(--accent-chip-ink);
+  font-weight: 600;
+}
+
+/* ---------- Rows: dividers, no boxes ---------- */
+.cr-video-rows,
+.cr-lines,
+.cr-group__list {
+  gap: 0;
+}
+.cr-video-row,
+.cr-line,
+.cr-line.is-ok,
+.cr-line.is-bad,
+.cr-line--send {
+  padding: 12px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.cr-video-rows > * + *,
+.cr-lines > * + * {
+  border-top: 1px solid var(--lt-line);
+}
+.cr-line.is-bad > .cr-line__text {
+  color: var(--bad);
+}
+.cr-sendnow .cr-line {
+  border-radius: 0;
+}
+
+/* Pick one of the group's campaigns: rows in the card; the one under the pointer or finger turns pale blue. */
+.cr-group.glass {
+  padding: 20px;
+}
+.cr-group__list > li + li {
+  border-top: 1px solid var(--lt-line);
+}
+.cr-choice,
+.cr-choice:hover,
+.cr-choice:active {
+  padding: 12px;
+  border-radius: 14px;
+  background: none;
+  box-shadow: none;
+}
+.cr-choice:hover,
+.cr-choice:active {
+  background: var(--accent-tint);
+}
+.cr-choice:focus-visible {
+  box-shadow: var(--focus);
+}
+.cr-choice__name {
+  font-weight: 600;
+}
+.cr-choice__brand,
+.cr-choice__pay {
+  color: var(--lt-grey);
+}
+.cr-card-row__name {
+  font-weight: 600;
+}
+.cr-card-row__brand,
+.cr-card-row__next {
+  color: var(--lt-grey);
+}
+
+/* ---------- The link box and the rules box: white fields with a soft blue ring ---------- */
+.cr-paste.glass,
+.cr-setup-first.glass {
+  padding: 20px;
+}
+.cr-paste .linkbox,
+.cr-logo .linkbox {
+  border: 1px solid var(--lt-field-line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: none;
+}
+.cr-paste .linkbox:focus-within,
+.cr-logo .linkbox:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.2);
+}
+.cr-paste .linkbox__mark,
+.cr-logo .linkbox__mark {
+  background: none;
+  box-shadow: none;
+}
+.cr-paste .linkbox__paste,
+.cr-paste .linkbox__paste:hover,
+.cr-paste .linkbox__paste:active {
+  border: 1px solid var(--lt-field-line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: none;
+}
+.cr-paste .linkbox__paste:hover {
+  background: var(--page-base);
+}
+.cr-paste .linkbox__paste:focus-visible {
+  box-shadow: var(--focus);
+}
+/* A pasted link settles into its field with one soft highlight (only its opacity moves, once). */
+.cr-settle {
+  position: relative;
+}
+.cr-settle::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: rgb(var(--accent-rgb) / 0.14);
+  pointer-events: none;
+  opacity: 0;
+  animation: cr-settle 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 1;
+}
+@keyframes cr-settle {
+  20% {
+    opacity: 1;
+  }
+}
+
+/* The logo's drop area: a dashed card. */
+.cr-logo__drop {
+  padding: 24px;
+  border: 1.5px dashed var(--lt-field-line);
+  border-radius: 20px;
+  background: none;
+  box-shadow: none;
+}
+.cr-logo__drop.is-over {
+  background: var(--accent-tint);
+}
+
+/* A computer reads left to right, so the video buttons start on the card's left edge (phones keep them in reach). */
+@media (min-width: 768px) and (pointer: fine) {
+  .cr-videos {
+    justify-items: start;
+  }
+  .cr-videos > ul {
+    justify-self: stretch;
+  }
+}
+
+/* ---------- Money › Content Rewards, Home and Review: the same flat rows ---------- */
+.cr-strip,
+.cr-way,
+.cr-fit,
+.cr-waiting,
+.cr-calm {
+  border-radius: 16px;
+}
+.cr-strip,
+.cr-way,
+.cr-fit {
+  padding-inline: 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--lt-line);
+}
+/* (A warning keeps its tint: it says the clip doesn't fit, or needs a fix or a wait.) */
+.cr-fit.is-doesnt_fit,
+.cr-fit.is-fixable,
+.cr-fit.is-wait {
+  padding-inline: 16px;
+  border-bottom: 0;
+  border-radius: 16px;
+  background: var(--tint-amber);
+}
+.cr-fit__checks {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.cr-fit__fold > .cr-fit__lines {
+  padding-inline: 4px;
+}
+.cr-places__unlinked {
+  padding: 12px 16px;
+  border-radius: 16px;
+}
+
+/* ---------- A fold opens softly ---------- */
+.cr-fold[open] > .cr-fold__body,
+.cr-fit__fold[open] > .cr-fit__lines {
+  animation: cr-unfold 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes cr-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-fold[open] > .cr-fold__body,
+  .cr-fit__fold[open] > .cr-fit__lines,
+  .cr-settle::after {
+    animation: none;
+  }
+}
+.reduce-motion :is(.cr-fold[open] > .cr-fold__body, .cr-fit__fold[open] > .cr-fit__lines, .cr-settle::after) {
+  animation: none;
+}

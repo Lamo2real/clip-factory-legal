@@ -531,7 +531,8 @@ h1.getapp__title {
   flex: 1 1 100%;
 }
 .getapp-banner__actions .btn {
-  flex: 1 1 120px;
+  flex: 1 1 auto; /* each as wide as its words at least: a narrow phone wraps the buttons, never the words */
+  white-space: nowrap;
 }
 @media (min-width: 768px) {
   .getapp-banner {

@@ -4,11 +4,14 @@
 // radii from Stories' own --st-r-* scale only (never Clip Factory's --r-*, styles/GLASS-CONTRACT.md), no type below
 // 0.78rem, light only (no dark-scheme rules), nothing outside .stories-app
 // (or an st- class), and AA contrast: every --st-* text colour on the stage and the panels, words on the sunshine
-// and on each tinted chip, and the status fills at 3:1 where they are icons and marks.
+// and on each tinted chip, and the status fills at 3:1 where they are icons and marks. The structural rules (cursor,
+// borders, radii, sizes, scope) are read over the whole of every sheet; the dark system's tokens, fonts and contrast
+// without the light look's marked block (test/lightSplit.ts; test/storiesLightLook.test.ts holds that block).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { legacy } from "./lightSplit.ts";
 
 const DIR = join(import.meta.dirname, "..", "src", "stories", "styles");
 // The faces both apps use (CONTRACTS §59): in the main stylesheet, read here on their own.
@@ -16,6 +19,8 @@ const FACES_CSS = join(import.meta.dirname, "..", "src", "styles", "fonts.css");
 const files = readdirSync(DIR)
   .filter((f) => f.endsWith(".css"))
   .map((f) => [f, readFileSync(join(DIR, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")] as const);
+/** The same sheets as the dark system wrote them (the light block cut before the comments go). */
+const darkFiles = files.map(([f]) => [f, legacy(f, readFileSync(join(DIR, f), "utf8")).replace(/\/\*[\s\S]*?\*\//g, "")] as const);
 
 /** Every innermost `selector { declarations }` of a file (rules inside @media included). */
 function rules(text: string): { selector: string; body: string }[] {
@@ -54,7 +59,7 @@ const contrast = (a: Rgb, b: Rgb) => {
 /** The --st-* tokens declared on .stories-app, with var() references resolved. */
 function tokens(): Map<string, string> {
   const out = new Map<string, string>();
-  for (const [, text] of files) for (const r of rules(text)) if (r.selector === ".stories-app") for (const [k, v] of decls(r.body)) if (k.startsWith("--st-")) out.set(k, v);
+  for (const [, text] of darkFiles) for (const r of rules(text)) if (r.selector === ".stories-app") for (const [k, v] of decls(r.body)) if (k.startsWith("--st-")) out.set(k, v);
   for (const [k, v] of out) {
     const ref = /^var\((--st-[a-z0-9-]+)\)$/.exec(v);
     if (ref && out.has(ref[1]!)) out.set(k, out.get(ref[1]!)!);
@@ -88,6 +93,12 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
     expect(bad).toEqual([]);
   });
 
+  // The one exception (the calm light look): a text field on a white card is white itself, so it is told apart by the
+  // one thin field line, the token and nothing else, on fields only. Cards, buttons and glass stay without it.
+  const FIELD_LINE = "inset 0 0 0 1px var(--st-field-line)";
+  const FIELD = /\.st-(s-input|s-select|stg-input|stg-select|stg-textarea|chat-input|chat-box)(?![-\w])/;
+  const isFieldLine = (selector: string, shadow: string) => shadow === FIELD_LINE && selector.split(/,(?![^(]*\))/).every((s) => FIELD.test(s));
+
   it("fake no border with a thin inset shadow either (a hairline ring reads as an edge)", () => {
     const rings: string[] = [];
     for (const [f, text] of files)
@@ -96,7 +107,7 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
           if (k !== "box-shadow") continue;
           // Split on commas outside parentheses: each shadow on its own.
           for (const one of v.split(/,(?![^(]*\))/).map((x) => x.trim())) {
-            if (!/\binset\b/.test(one)) continue;
+            if (!/\binset\b/.test(one) || isFieldLine(r.selector, one)) continue;
             const lengths = one.replace(/rgba?\([^)]*\)|var\([^)]*\)|#[0-9a-f]+/gi, "").match(/-?\d*\.?\d+(px)?/g) ?? [];
             const [, , blur = "0", spread = "0"] = lengths.map((n) => n.replace("px", ""));
             if (Number(blur) <= 1 && Math.abs(Number(spread)) <= 2) rings.push(`${f}: ${r.selector} { box-shadow: ${one} }`);
@@ -211,7 +222,7 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
 
 
   it("set Clips Funded' toasts in Fraunces: the shell draws them outside .stories-app, so .toasts .st-toast gets --st-font's very stack", () => {
-    const toast = files.flatMap(([, text]) => rules(text).filter((r) => r.selector === ".toasts .st-toast").flatMap((r) => decls(r.body)));
+    const toast = darkFiles.flatMap(([, text]) => rules(text).filter((r) => r.selector === ".toasts .st-toast").flatMap((r) => decls(r.body)));
     const d = new Map(toast);
     expect(d.get("--st-font")).toBe(tokens().get("--st-font"));
     expect(d.get("font-family")).toBe("var(--st-font)");
@@ -226,7 +237,8 @@ describe("the owner's rules hold in Lamo Stories' styles", () => {
   it("give every number that ticks a box as wide as its widest value, end-aligned (neither face has tabular figures)", () => {
     const body = (f: string, selector: string) => new Map(rules(files.find(([n]) => n === f)![1]).filter((r) => r.selector === selector).flatMap((r) => decls(r.body)));
     for (const [f, selector, width] of [
-      ["glass-figures.css", ".st-media__time", "4ch"],
+      // (Inter since §115: its percent sign is wider than a digit, so "100%" needs five)
+      ["glass-figures.css", ".st-media__time", "5ch"],
       ["settings.css", ".st-stg-length__value strong", "2ch"],
       // §67: a design job's percent, big on its page and small on its card
       ["sd-vdrafts.css", ".st-vdp__pct", "4ch"],

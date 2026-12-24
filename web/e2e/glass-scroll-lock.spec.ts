@@ -216,7 +216,7 @@ test.use({ reducedMotion: "reduce" });
 test.describe.configure({ mode: "default" });
 
 for (const { path, app } of PAGES)
-  test(`${path}: the glass slides over the fixed backdrop while the page scrolls, and every frame is on time`, async ({ page }) => {
+  test(`${path}: the glass slides over the fixed backdrop while the page scrolls, and every frame is on time`, async ({ page, browser, baseURL }) => {
     await page.addInitScript(
       ({ data, app }) => {
         localStorage.setItem("cf.storiesPreview", "1");
@@ -231,9 +231,22 @@ for (const { path, app } of PAGES)
       { data: PICTURE, app },
     );
     await page.setViewportSize({ width: 1440, height: 900 });
+    // Both apps draw flat cards since the light look (§115.3): nothing bends anywhere.
+    const flat = app === "clip";
+    // Flat cards probe no lens, so ask the app's own check (lib/lensGL.ts) on a page that has one: is there a GPU here?
+    let realGpu = false;
+    if (flat) {
+      // (in a browser session of its own: the app remembers which of its two halves was open last)
+      const probe = await browser.newContext({ baseURL });
+      const other = await probe.newPage();
+      await other.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
+      await other.goto("/stories");
+      await expect.poll(() => other.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+      realGpu = await other.evaluate(() => document.documentElement.dataset.lens === "gpu");
+      await probe.close();
+    }
     await page.goto(path);
     await settle(page);
-    const flat = app === "clip";
     if (flat) {
       await waitLensReady(page, 8000);
       expect(await page.evaluate(() => document.documentElement.dataset.lens)).toBeUndefined();
@@ -241,20 +254,19 @@ for (const { path, app } of PAGES)
       await expect(page.locator(".backdrop.has-image:not(.backdrop--cover)")).toHaveCSS("position", "fixed");
     } else {
       await expect.poll(() => page.evaluate(() => document.documentElement.dataset.lens ?? ""), { timeout: 8000 }).not.toBe("");
+      await expect(page.locator(BENDS)).toHaveCount(0);
     }
     const max = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight);
     expect(max, "the page scrolls").toBeGreaterThan(300);
 
     const gpu = (await page.evaluate(() => document.documentElement.dataset.lens)) === "gpu";
-    // (where a lens runs, its panes bend before anything is timed or measured)
-    if (gpu) await expect.poll(async () => (await panes(page)).length, { timeout: 6000 }).toBeGreaterThan(0);
     await page.waitForTimeout(500);
 
     // Every frame of a smooth scroll down and back, timed by the page's own frames. What this machine does while
     // nothing happens is the floor (as nav-smooth.spec.ts). A frame is late past about 20 ms (or a fifth over this
     // machine's own idle frames): the typical frame must be on time, at most half may come late (a test worker beside
-    // it), and none may stall. Asserted on flat cards and where the GPU draws the lenses. For a software lens
-    // (Chromium can take 300 ms a frame painting SVG filters) the times are only reported.
+    // it), and none may stall. Asserted where a GPU draws the page. Without one (a CI runner repaints the whole
+    // window on the CPU, 250 ms a frame and more) the times are only reported.
     const run = () =>
       page.evaluate(
       (max) =>
@@ -307,16 +319,27 @@ for (const { path, app } of PAGES)
     const report = `idle p90 ${idleP90.toFixed(1)} ms, scroll p50 ${sorted(frameGaps)[frameGaps.length >> 1]!.toFixed(1)} ms, worst ${worst.toFixed(1)} ms, ${late.length} of ${frameGaps.length} over ${limit.toFixed(0)} ms`;
     test.info().annotations.push({ type: "frames", description: report });
     const onGpu = await page.evaluate(() => !!document.querySelector(".lg-mirror__canvas"));
-    if (flat || onGpu) {
+    if (realGpu || onGpu) {
       expect(sorted(frameGaps)[frameGaps.length >> 1]!, `the typical frame during the scroll (${report})`).toBeLessThanOrEqual(limit);
       expect(late.length, `frames during the scroll that came late (${report})`).toBeLessThanOrEqual(Math.ceil(frameGaps.length * 0.5));
       expect(worst, `the latest frame during the scroll (${report})`).toBeLessThanOrEqual(Math.max(120, limit * 5));
     }
     await page.evaluate(() => scrollTo(0, 0));
 
-    // Flat cards can always be measured, including on software renderers.
-    test.skip(!flat && !gpu, "this test browser draws WebGL without a GPU: the glass keeps its tint and bevel, nothing bends");
-    const surfaces = flat ? CARDS : BENDS;
+    // Clips Funded has no pane to measure through: its picture is read directly, with the page's content hidden. It is
+    // the same picture at the top and scrolled down, so it stays fixed behind the cards.
+    if (!flat) {
+      await page.addStyleTag({ content: ".st-main { visibility: hidden !important; } * { caret-color: transparent !important; }" });
+      await page.mouse.move(1430, 450);
+      await page.waitForTimeout(600);
+      const top = await page.screenshot({ scale: "css" });
+      await page.evaluate(() => scrollTo(0, 400));
+      await frames(page);
+      expect(await page.evaluate(() => scrollY), "the page scrolled").toBeGreaterThan(300);
+      expect(Buffer.compare(await page.screenshot({ scale: "css" }), top), "the picture stays fixed behind the cards").toBe(0);
+      return;
+    }
+    const surfaces = CARDS;
 
     // The fixed backdrop alone, from a second page of the same app with every glass pane hidden (the backdrop does not
     // scroll, so one picture serves; hiding the panes on this page would make WebKit drop the pictures its canvases

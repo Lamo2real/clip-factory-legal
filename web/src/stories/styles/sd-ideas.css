@@ -464,3 +464,236 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115, the calm pass): the make screens ----------
+   One white card for each thing. Inside it: air and thin lines, never a second box. A warning is its words in coral
+   with a dot, a pick is a row that turns pale blue. */
+
+.stories-app .st-s-make :is(.st-s-make-panel, .st-s-drafts, .st-s-make-empty).st-glass {
+  border-radius: var(--st-r-surface);
+  box-shadow: var(--st-depth-1);
+}
+.stories-app .st-s-make :is(.st-s-make-panel, .st-s-drafts) {
+  gap: 16px;
+  padding: clamp(20px, 2.6vw, 32px);
+}
+.stories-app .st-s-make :is(.st-s-panel__title, .st-s-drafts__title) {
+  font-size: var(--st-fs-h2);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.stories-app .st-s-make .st-s-make-empty.st-glass {
+  padding: 56px 24px;
+  background: var(--st-tint-card);
+}
+
+/* The board: more air between cards and inside them. */
+.stories-app .st-s-make .st-s-board {
+  gap: clamp(16px, 2vw, 24px);
+}
+.stories-app .st-s-make .st-s-idea {
+  gap: 14px;
+  padding: 24px;
+}
+.stories-app .st-s-make .st-s-idea__title {
+  font-size: var(--st-fs-h3);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+/* Edit, Delete and Move: quiet marks in the card's corner, a faint round wash under the pointer. */
+.stories-app .st-s-make .st-s-idea__tools {
+  gap: 0;
+  margin: -6px -10px 0 0;
+}
+.stories-app .st-s-make .st-s-idea__tools > :is(.st-pill, .st-series-move) {
+  color: var(--st-text-soft);
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-s-make .st-s-idea__tools > :is(.st-pill, .st-series-move):hover {
+  color: var(--st-text-strong);
+  background: var(--st-hover-light);
+}
+.stories-app .st-s-make .st-s-idea__tools > :is(.st-pill, .st-series-move):focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-s-make :is(.st-s-idea__tags, .st-s-draft) .st-reel-tag {
+  background: rgb(40 50 90 / 0.06);
+  box-shadow: none;
+}
+/* A warning is a status: its dot and its words, no pill. */
+.stories-app .st-s-make :is(.st-s-idea__tags, .st-s-draft) .st-s-tag--coral {
+  gap: 8px;
+  padding-inline: 2px;
+  color: var(--st-coral-ink);
+  background: none;
+  font-weight: 500;
+}
+.stories-app .st-s-make :is(.st-s-idea__tags, .st-s-draft) .st-s-tag--coral::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* The checked advice, or why it can't be made: words on the card, not a box in it. */
+.stories-app .st-s-make .st-s-idea__advice,
+.stories-app .st-s-make .st-s-idea__advice.is-bad {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-s-make .st-s-idea__fix {
+  align-self: flex-start;
+}
+
+/* The full idea: under a thin line, or beside one when the card spans the row. */
+.stories-app .st-s-make .st-s-concept {
+  position: relative;
+  padding: 16px 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-s-make .st-s-concept::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: #e3e6ee;
+}
+.stories-app .st-s-make .st-s-concept strong {
+  color: var(--st-text-strong);
+}
+.stories-app .st-s-make .st-s-concept__beats > li::before {
+  color: var(--st-text-strong);
+  background: #f0f2f7;
+  box-shadow: none;
+}
+@container (min-width: 700px) {
+  .stories-app .st-s-make .st-s-idea.is-hero:not(.is-editing) > .st-s-concept {
+    align-self: stretch;
+    padding: 0 0 0 28px;
+  }
+  .stories-app .st-s-make .st-s-idea.is-hero:not(.is-editing) > .st-s-concept::before {
+    inset: 0 auto 0 0;
+    width: 1px;
+    height: auto;
+  }
+}
+
+/* The drafts: columns under thin lines. */
+.stories-app .st-s-make .st-s-drafts__list {
+  gap: 24px;
+}
+.stories-app .st-s-make .st-s-draft,
+.stories-app .st-s-make .st-s-draft:hover,
+.stories-app .st-s-make .st-s-draft.is-saved {
+  position: relative;
+  gap: 10px;
+  padding: 18px 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-s-make .st-s-draft::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: #e3e6ee;
+}
+.stories-app .st-s-make .st-s-draft .st-btn {
+  justify-self: start;
+}
+
+/* What kind: rows in the card, the chosen one pale blue with its ring and a white dot in blue. */
+.stories-app .st-s-kinds__grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__opt {
+  border-radius: var(--st-r-control);
+  background: transparent;
+  box-shadow: none;
+  transition: background-color 180ms var(--st-ease-out);
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__opt:hover {
+  background: var(--st-hover-light);
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__opt + .st-reel-pick__opt::after {
+  content: "";
+  position: absolute;
+  inset: -2px 12px auto;
+  height: 1px;
+  background: #e3e6ee;
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__opt[aria-checked="true"] {
+  background: var(--st-cream-hover);
+  box-shadow: var(--st-glow-pick);
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__opt[aria-checked="true"]::after,
+.stories-app .st-s-kinds__grid .st-reel-pick__opt[aria-checked="true"] + .st-reel-pick__opt::after {
+  opacity: 0;
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__opt:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__cover {
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: none;
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__opt[aria-checked="false"] .st-reel-pick__cover {
+  background: #f0f2f7;
+}
+.stories-app .st-s-kinds__grid .st-s-kind {
+  padding-right: 56px;
+}
+.stories-app .st-s-kinds__grid .st-s-kind__name {
+  font-weight: 500;
+}
+.stories-app .st-s-kinds__grid .st-reel-pick__dot {
+  top: calc(50% - 10px);
+  right: 18px;
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle, #fff 0 3.5px, var(--st-accent) 4.5px);
+  box-shadow: none;
+  animation: st-s-kind-dot 220ms var(--st-ease-out);
+}
+@keyframes st-s-kind-dot {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@media (max-width: 767px) {
+  .stories-app .st-s-make .st-s-idea {
+    padding: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-s-kinds__grid .st-reel-pick__dot {
+    animation: none;
+  }
+  .stories-app .st-s-kinds__grid .st-reel-pick__opt {
+    transition: none;
+  }
+}
+.reduce-motion .stories-app .st-s-kinds__grid .st-reel-pick__dot {
+  animation: none;
+}
+.reduce-motion .stories-app .st-s-kinds__grid .st-reel-pick__opt {
+  transition: none;
+}
+/* The full idea's feel and length: two quiet chips. */
+.stories-app .st-s-make .st-s-concept__meta .st-s-tag--sky {
+  color: var(--st-sky-ink);
+  background: rgb(var(--st-sky-rgb) / 0.1);
+  box-shadow: none;
+}

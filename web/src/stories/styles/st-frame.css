@@ -256,8 +256,9 @@
   height: var(--st-nav-bar-h);
   border-radius: 0;
 }
-.st-tabbar__item > *,
-.st-circle > * {
+/* (never the tap's light, press.css: it lies over the whole tab) */
+.st-tabbar__item > :where(:not(.press-light)),
+.st-circle > :where(:not(.press-light)) {
   position: relative;
 }
 .st-tabbar__item svg,
@@ -780,4 +781,314 @@
 /* While the tablet's sheet is open the rail under it shows only its glass: its words would read through the sheet. */
 .stories-app:has(> .st-railsheet) > .st-rail > :not(.st-rail__foot) {
   visibility: hidden;
+}
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the frame ---------- */
+
+.stories-app {
+  -webkit-font-smoothing: antialiased;
+}
+.stories-app h1,
+.stories-app h2,
+.stories-app h3 {
+  letter-spacing: -0.02em;
+}
+:where(.stories-app) h1,
+:where(.stories-app) h2,
+:where(.stories-app) h3 {
+  font-weight: var(--st-weight-display);
+}
+.stories-app ::selection {
+  background: var(--st-cream-hover);
+}
+.stories-app .st-skip {
+  border-radius: var(--st-r-round);
+  background: #fff;
+}
+
+/* The wordmark in ink: cream words cannot be read on a light page. Its faces and the mark keep their own look. */
+.stories-app .ws-wordmark.ws-wordmark {
+  color: var(--st-text-strong);
+}
+.stories-app .st-brand:hover {
+  text-shadow: none;
+}
+.stories-app .st-brand__mark {
+  filter: none;
+}
+.stories-app .st-brand__name {
+  font-weight: 400;
+}
+.stories-app .st-brand__name em {
+  font-style: italic;
+  color: inherit;
+}
+
+/* Cards do not rise in one by one on a page change: the whole page sharpens (lib/pageIn.ts). Sheets, toasts and
+   celebrations keep theirs. */
+.stories-app .st-main .lift-in,
+.stories-app .st-main .lift-stagger > *,
+.stories-app .st-main .page-lift {
+  animation: none;
+}
+
+/* ---------- Tablets and computers: the floating white column ---------- */
+.stories-app:where([data-st-nav="rail"], [data-st-nav="sidebar"]) .st-frame {
+  padding-left: calc(var(--w8) + var(--v1) + clamp(24px, 10vw - 40px, 112px));
+  padding-right: max(clamp(24px, 4vw, 56px), env(safe-area-inset-right));
+}
+.stories-app:where([data-st-fold]) .st-frame {
+  padding-left: calc(var(--w9) + var(--v1) + clamp(24px, 6vw - 24px, 72px));
+}
+.stories-app:is([data-st-nav="rail"], [data-st-nav="sidebar"]) .st-rail.st-glass,
+.stories-app .st-railsheet .st-rail.st-glass {
+  border-radius: calc(var(--st-r-surface) + 4px);
+  background: rgb(246 247 250 / 0.72);
+  box-shadow: var(--st-depth-1);
+  -webkit-backdrop-filter: var(--st-filter-bar);
+  backdrop-filter: var(--st-filter-bar);
+}
+.stories-app[data-look="window"] .st-rail.st-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Over the desktop or the owner's picture the column is nearly white, as Clip Factory's sidebar there. */
+.stories-app:not([data-look="colours"]) .st-rail.st-glass {
+  background: rgb(244 244 244 / 0.94);
+}
+.stories-app .st-rail__list {
+  gap: var(--s8);
+}
+.stories-app .st-rail__group {
+  color: var(--st-text-muted);
+}
+/* A row: an outline icon and its word, no box round the icon. The chosen one is a raised white pill, its icon blue. */
+.stories-app .st-rail__item {
+  gap: 12px;
+  padding: 0 var(--s9) 0 14px;
+  border-radius: var(--st-r-round);
+  color: var(--st-text);
+  font-size: var(--st-fs-body);
+  font-weight: 500;
+}
+.stories-app .st-rail__item::before {
+  background: rgb(255 255 255 / 0.65);
+}
+.stories-app .st-rail__item.is-active {
+  font-weight: 500;
+  color: var(--st-text-strong);
+}
+.stories-app .st-rail__item .st-reel-tile {
+  width: 20px;
+  height: 20px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.stories-app .st-rail__item .st-reel-tile > svg {
+  width: 19px;
+  height: 19px;
+}
+.stories-app .st-rail__item.is-active .st-reel-tile {
+  color: var(--st-accent);
+}
+.stories-app .st-rail__dot {
+  display: none;
+}
+.stories-app .glide--st-rail {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .has-glide .st-rail__item.is-active,
+.stories-app .st-rail__list.has-glide .st-rail__item.is-active {
+  background-color: transparent;
+}
+.stories-app .st-rail.is-folded .st-rail__item {
+  gap: 4px;
+  padding: 0;
+  border-radius: var(--st-r-inner);
+  font-size: var(--st-fs-tab);
+}
+.stories-app .st-rail.is-folded .glide--st-rail {
+  border-radius: var(--st-r-inner);
+}
+.stories-app .st-rail__fold {
+  border-radius: var(--st-r-round);
+}
+.stories-app .st-rail__fold:hover {
+  background-color: #fff;
+}
+
+/* Counts: a small blue pill. */
+.stories-app .st-count {
+  background: var(--st-accent);
+  font-weight: 600;
+}
+
+/* ---------- The phone: Clip Factory's floating white pill (§115.6). Six cells (the four tabs, More, Chat), each an
+   outline icon over its word; the chosen one a raised white pill that slides, its icon blue. ---------- */
+.stories-app[data-st-nav="tabbar"] .st-tabbar {
+  left: calc(env(safe-area-inset-left, 0px) + var(--st-nav-bar-side));
+  right: calc(env(safe-area-inset-right, 0px) + var(--st-nav-bar-side));
+  bottom: var(--st-nav-bar-bottom);
+  height: var(--st-nav-bar-h);
+  padding: 4px calc(var(--st-nav-cell) + 4px) 4px 4px;
+  border-radius: var(--st-r-round);
+  box-shadow: var(--st-depth-2);
+}
+.stories-app[data-st-nav="tabbar"] .st-tabbar.st-glass {
+  background-color: rgb(246 247 250 / 0.72);
+}
+.stories-app[data-st-nav="tabbar"] .st-tabbar__item,
+.stories-app[data-st-nav="tabbar"] .st-circle {
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  height: calc(var(--st-nav-bar-h) - 8px);
+  border-radius: var(--st-r-round);
+  color: var(--st-text);
+  font-weight: 500;
+}
+.stories-app .st-tabbar__item > svg,
+.stories-app .st-circle > svg {
+  width: 21px;
+  height: 21px;
+}
+.stories-app .st-tabbar__item.is-active > svg,
+.stories-app .st-tabbar__item.is-open > svg,
+.stories-app .st-circle.is-active > svg {
+  color: var(--st-accent);
+  stroke-width: 2.1;
+}
+.st-tabbar__word {
+  font-size: var(--st-fs-min);
+  line-height: 1;
+  white-space: nowrap;
+}
+.stories-app[data-st-nav="tabbar"] .st-circle {
+  right: calc(env(safe-area-inset-right, 0px) + var(--st-nav-bar-side) + 4px);
+  bottom: calc(var(--st-nav-bar-bottom) + 4px);
+  width: var(--st-nav-cell);
+}
+.stories-app .st-tabbar__item.is-active > .st-tabbar__lens::before,
+.stories-app .st-tabbar__item.is-open > .st-tabbar__lens::before,
+.stories-app .st-circle.is-active::before,
+.stories-app .glide--st-tab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-circle.is-active::before {
+  z-index: -1;
+}
+.stories-app[data-st-nav="tabbar"] .st-circle.is-active {
+  isolation: isolate;
+}
+.stories-app .has-glide .st-tabbar__item.is-active > .st-tabbar__lens::before {
+  display: none;
+}
+.stories-app .glide--st-tab {
+  height: calc(var(--st-nav-bar-h) - 8px);
+  border-radius: var(--st-r-round);
+}
+.stories-app .st-tabbar__item > .st-count {
+  top: 1px;
+  left: calc(50% + 4px); /* inside its tab at 320 px too */
+}
+@media (max-height: 500px) {
+  .stories-app[data-st-nav="tabbar"] {
+    --st-nav-bar-h: 56px;
+  }
+}
+
+/* More: a white menu, its tiles without boxes of their own. */
+.stories-app .st-more__sheet.st-glass {
+  background-color: rgb(255 255 255 / 0.9);
+}
+.stories-app .st-more__shade,
+.stories-app .st-railsheet__shade {
+  background: var(--st-scrim);
+}
+.stories-app .st-more__sheet {
+  bottom: calc(var(--st-nav-bar-bottom) + var(--st-nav-bar-h) + var(--s4));
+  left: calc(env(safe-area-inset-left, 0px) + var(--st-nav-bar-side));
+  right: calc(env(safe-area-inset-right, 0px) + var(--st-nav-bar-side));
+}
+.stories-app .st-more__item .st-reel-tile {
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-more__item.is-active {
+  background-color: var(--st-cream-hover);
+}
+.stories-app .st-more__item.is-active .st-reel-tile {
+  color: var(--st-accent);
+}
+.stories-app .st-more__label,
+.stories-app .st-more__item.is-active .st-more__label {
+  font-weight: 500;
+}
+
+/* The page's parts breathe. */
+.stories-app .st-main > .st-needs {
+  margin-bottom: var(--s12);
+}
+
+/* ---------- A short window (1024 x 768): every row stays 44 px ----------
+   First the sections give up their air (the twelve then fit in 528 px of room); below that the pages scroll and Social
+   accounts and Settings stay put at the foot, over them, just above the switch. */
+.stories-app .st-rail:not(.is-folded) .st-rail__list {
+  margin-block: -7px; /* a hair more box and a little less padding than the sides: the twelve rows then fit from 846 px high */
+  padding-block: 4px; /* (528 px of room; the focus ring is 4 px) */
+  scroll-padding-bottom: 92px; /* the two pinned rows and the padding: a page scrolled into view lands above them */
+}
+@container st-rail-list (height < 566px) {
+  .stories-app .st-rail .st-rail__item {
+    min-height: 44px;
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__group {
+    display: none;
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:not(.glide) ~ li {
+    margin-top: calc(-1 * var(--s8));
+  }
+}
+@container st-rail-list (height < 528px) {
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:nth-last-child(-n + 2) {
+    position: sticky;
+    z-index: 2;
+    background: var(--st-rail-pin, #f2f4f7); /* the column's own colour, so the pages pass under them unseen */
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:nth-last-child(2) {
+    bottom: 44px;
+    box-shadow: 0 -1px 0 #e3e6ee;
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:last-child {
+    bottom: 0;
+    box-shadow: 0 var(--s6) 0 var(--st-rail-pin, #f2f4f7);
+  }
+  /* A pinned row carries its own white pill: the sliding one stays with the scrolled pages. */
+  .stories-app .st-rail:not(.is-folded) .st-rail__list > li:nth-last-child(-n + 2) > .st-rail__item.is-active {
+    background: #fff;
+    box-shadow: var(--st-sheen-cream);
+  }
+  .stories-app .st-rail:not(.is-folded) .st-rail__list:has(> li:nth-last-child(-n + 2) > .is-active) > .glide {
+    visibility: hidden;
+  }
+}
+/* The fade that says "more below" ends above the pinned rows. */
+.stories-app .st-rail:not(.is-folded) .st-rail__list.has-more {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 93px - var(--h3)), transparent calc(100% - 93px), #000 calc(100% - 93px));
+}
+.stories-app:not([data-look="colours"]) .st-rail {
+  --st-rail-pin: #ececec; /* the column is 94% #f4f4f4: halfway between what it shows over black and over white */
 }

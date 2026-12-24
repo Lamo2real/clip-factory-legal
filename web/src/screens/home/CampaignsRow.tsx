@@ -86,7 +86,7 @@ export function CampaignsRow() {
       <ul className="cr-row__list" aria-label="Your campaigns">
         {fresh > 0 ? (
           <li>
-            <A href={FIND_PATH} className={`cr-row-chip glass tap is-add is-find${lift(arriving, at)}`} style={liftAt(at++)} data-help="cr-finder-entry">
+            <A href={FIND_PATH} data-press="" className={`cr-row-chip glass tap is-add is-find${lift(arriving, at)}`} style={liftAt(at++)} data-help="cr-finder-entry">
               <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="search" size={20} />
               </span>
@@ -104,6 +104,7 @@ export function CampaignsRow() {
             <li key={c.campaignId}>
               <A
                 href={ready ? makeClipsPath(c.campaignId) : campaignPath(c.campaignId)}
+                data-press=""
                 className={`cr-row-chip glass tap${c.membership === "in" || c.membership === "manual" ? " is-in" : ""}${ready ? " is-ready" : ""}${ready && nudging && c === shown.find(readyForClips) ? " is-nudging" : ""}${lift(arriving, at)}`}
                 style={liftAt(at++)}
                 data-campaign={c.campaignId}
@@ -131,7 +132,7 @@ export function CampaignsRow() {
         })}
         {!campaigns.length && signedIn(connection) ? (
           <li>
-            <A href={CAMPAIGNS_PATH} className={`cr-row-chip glass tap is-add${lift(arriving, at)}`} style={liftAt(at++)}>
+            <A href={CAMPAIGNS_PATH} data-press="" className={`cr-row-chip glass tap is-add${lift(arriving, at)}`} style={liftAt(at++)}>
               <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="plus" size={20} />
               </span>
@@ -143,7 +144,7 @@ export function CampaignsRow() {
         ) : null}
         {finderOn && !fresh && campaigns.length ? (
           <li>
-            <A href={FIND_PATH} className={`cr-row-chip glass tap is-add is-find${lift(arriving, at)}`} style={liftAt(at++)}>
+            <A href={FIND_PATH} data-press="" className={`cr-row-chip glass tap is-add is-find${lift(arriving, at)}`} style={liftAt(at++)}>
               <span className="cr-brand cr-brand--letter" aria-hidden="true" style={TILE_MARK}>
                 <Icon name="search" size={20} />
               </span>

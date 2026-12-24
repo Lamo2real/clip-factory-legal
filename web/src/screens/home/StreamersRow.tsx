@@ -50,7 +50,7 @@ export function StreamersRow() {
           const watching = f.live?.isLive ? watchingLine(f.live.viewers) : null;
           return (
             <li key={f.followId} className={lift(arriving, i).trim() || undefined} style={liftAt(i)}>
-              <A href={STREAMERS_PATH} className={`streamer-chip${f.live?.isLive ? " is-live" : ""}`} data-follow={f.followId}>
+              <A href={STREAMERS_PATH} data-press="" className={`streamer-chip${f.live?.isLive ? " is-live" : ""}`} data-follow={f.followId}>
                 <span className="streamer-chip__pic">
                   <Avatar name={f.name} url={f.avatarUrl} live={!!f.live?.isLive} size={64} />
                   <span className="streamer-chip__mark" aria-hidden="true">

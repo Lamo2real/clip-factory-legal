@@ -712,6 +712,16 @@ export async function scanText(page: Page, skip = ""): Promise<TextScan> {
 // ---------- The floating setup to-do list (§17.13, e2e/setup-todo.spec.ts) ----------
 
 /**
+ * The setup list's column starts folded to its pill (21 Dec 2026). A spec about the open column calls this first: the
+ * device has it open, as if the owner had opened it. What the test folds afterwards stays folded, reload included.
+ */
+export async function openColumn(page: Page) {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("cf-setup-todo-collapsed") === null) localStorage.setItem("cf-setup-todo-collapsed", "0");
+  });
+}
+
+/**
  * Opens the floating setup to-do list (§17.13) the way the owner does: on wide screens it is already open (or the
  * pill unfolds it), on smaller ones the pill opens the panel. Returns the list's box.
  */

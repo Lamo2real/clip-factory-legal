@@ -36,6 +36,7 @@ import type { KeyName } from "../../api/types.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { config } from "../../lib/config.ts";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { relative, shortDate } from "../../lib/format.ts";
 import { useStoriesLoad } from "../load.ts";
 import { KEY_LABEL, keyNames, keyProblem, normaliseKey } from "../../lib/keyFormats.ts";
@@ -465,8 +466,10 @@ function KeysForm({ p, saving, onSave, onCancel }: { p: Platform; saving: boolea
           </StButton>
         ) : null}
         <StButton main type="submit" disabled={saving} aria-disabled={!ok || undefined}>
-          <StIcon name="key" size={18} />
-          {saving ? "Saving…" : "Save the keys"}
+          <PressLabel state={saving ? "busy" : "idle"} busy="Saving…">
+            <StIcon name="key" size={18} />
+            Save the keys
+          </PressLabel>
         </StButton>
       </div>
       <p className="st-keys__safe">The keys are kept safe. They never show here again.</p>
@@ -491,6 +494,7 @@ function AppPart({
   busy: Busy;
   run: (what: string, fn: () => Promise<unknown>, done?: { text: string; cheer?: HTMLElement | null }) => Promise<boolean>;
 }) {
+  const appCheck = usePressState();
   const p = a.platform;
   const name = PLATFORM_NAME[p];
   const shared = SHARED_APP_PLATFORMS.includes(p);
@@ -624,14 +628,20 @@ function AppPart({
                   disabled={busy !== null}
                   onClick={(e) => {
                     const el = e.currentTarget;
-                    void run("check-app", async () => {
-                      const check = await storiesApi().checkSocialApp(ws, p);
-                      if (check.ok) celebrate(centerOf(el));
-                    });
+                    let good = false;
+                    void appCheck.run(() =>
+                      run("check-app", async () => {
+                        const check = await storiesApi().checkSocialApp(ws, p);
+                        good = check.ok;
+                        if (check.ok) celebrate(centerOf(el));
+                      }).then((ok) => ok && good),
+                    );
                   }}
                 >
-                  <StIcon name="check" size={18} />
-                  {busy === "check-app" ? "Checking…" : "Check it"}
+                  <PressLabel state={busy === "check-app" ? "busy" : appCheck.state} busy="Checking…" done="Checked">
+                    <StIcon name="check" size={18} />
+                    Check it
+                  </PressLabel>
                 </StButton>
               ) : null}
               {shared || choice === "own" ? (
@@ -801,6 +811,8 @@ export function PlatformCard({
   const status = STATUS[a.connectionStatus];
   const otherMeta = isMeta(p) ? all.find((x) => x.platform === (p === "instagram" ? "facebook" : "instagram")) : undefined;
 
+  // Check now turns a ring while it runs and draws a tick only when the platform really answered well.
+  const nowCheck = usePressState();
   const run = async (what: string, fn: () => Promise<unknown>, done?: { text: string; cheer?: HTMLElement | null }): Promise<boolean> => {
     setBusy(what);
     try {
@@ -1040,8 +1052,10 @@ export function PlatformCard({
       ) : (
         <div className="st-conn__actions">
           <StButton main={connectIsMain} disabled={busy !== null} onClick={() => void connect()}>
-            <StIcon name={a.connectionStatus === "not_connected" ? "plug" : "retry"} size={18} />
-            {busy === "connect" ? "Opening…" : connectLabel}
+            <PressLabel state={busy === "connect" ? "busy" : "idle"} busy="Opening…">
+              <StIcon name={a.connectionStatus === "not_connected" ? "plug" : "retry"} size={18} />
+              {connectLabel}
+            </PressLabel>
           </StButton>
         </div>
       )}
@@ -1124,18 +1138,23 @@ export function PlatformCard({
                   disabled={busy !== null}
                   onClick={(e) => {
                     const el = e.currentTarget;
-                    void run("check", async () => {
+                    let good = false;
+                    const work = async () => {
                       const after = await storiesApi().checkSocial(ws, p);
+                      good = after.connectionStatus === "connected";
                       if (after.connectionStatus === "connected") {
                         celebrate(centerOf(el));
                         toast.success(`${name} answered. All good.`);
                       } else if (after.connectionStatus === "needs_reconnect") toast.error(reasonSentence(after.reason, p));
                       else toast.info(`${name} answered. Check the card for what is next.`);
-                    });
+                    };
+                    void nowCheck.run(() => run("check", work).then((ok) => ok && good));
                   }}
                 >
-                  <StIcon name="retry" size={18} />
-                  {busy === "check" ? "Checking…" : "Check now"}
+                  <PressLabel state={busy === "check" ? "busy" : nowCheck.state} busy="Checking…" done="Checked">
+                    <StIcon name="retry" size={18} />
+                    Check now
+                  </PressLabel>
                 </StButton>
               ) : null}
               {canDisconnect ? (

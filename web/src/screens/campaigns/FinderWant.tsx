@@ -52,6 +52,7 @@ function Chip({ on, disabled, describedBy, onToggle, children }: { on: boolean; 
       type="button"
       className={`check-chip upload-chip finder-chip${on ? " is-on" : ""}`}
       aria-pressed={on}
+      data-press=""
       aria-disabled={disabled || undefined}
       aria-describedby={describedBy}
       onClick={() => {

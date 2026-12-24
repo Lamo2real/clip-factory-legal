@@ -11,6 +11,7 @@ import { useCallback, useRef, useState } from "react";
 import { ApiError } from "../../api/errors.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { usePoll } from "../../lib/hooks.ts";
 import { useStoriesLoad } from "../load.ts";
 import { storiesApi } from "../api/client.ts";
@@ -76,8 +77,13 @@ export function CheckModels({ ws, count, onDone, only, makers, quiet = false }: 
   const started = useRef(0);
   const misses = useRef(0);
   const running = !!task && (task.status === "queued" || task.status === "running");
+  // The button turns a ring from the tap until the check itself is over, then draws its tick (or shakes).
+  const press = usePressState();
+  const finish = useRef<((ok: boolean) => void) | null>(null);
+  const checking = running || press.state === "busy";
   const stop = useCallback(
     async (message: string) => {
+      finish.current?.(false);
       setTask(null);
       await onDone();
       toast.error(message);
@@ -107,6 +113,7 @@ export function CheckModels({ ws, count, onDone, only, makers, quiet = false }: 
       const results = ((makers ? next.result?.makers : next.result?.models) as { status: string }[] | undefined) ?? [];
       const works = results.filter((r) => r.status === "ok").length;
       const no = results.length - works;
+      finish.current?.(true);
       cheer(anchor);
       toast.success(
         results.length === 1
@@ -120,6 +127,7 @@ export function CheckModels({ ws, count, onDone, only, makers, quiet = false }: 
             : "All checked.",
       );
     } else if (next.status === "failed") {
+      finish.current?.(false);
       await onDone();
       toast.error(next.error ?? CHECK_STOPPED);
     }
@@ -129,21 +137,32 @@ export function CheckModels({ ws, count, onDone, only, makers, quiet = false }: 
     <div className="st-stg-check">
       <Btn
         main={!quiet}
-        off={running ? "Checking…" : undefined}
+        off={checking ? "Checking…" : undefined}
         onClick={(e) => {
           const el = e.currentTarget;
           setAnchor(el);
           started.current = Date.now();
           misses.current = 0;
           const api = storiesApi();
-          // The AI models' check is sent as before; the makers' models go in `makers` (§45.37 G2).
-          void (makers ? api.checkModels(ws, undefined, makers) : api.checkModels(ws, only))
-            .then(setTask)
-            .catch((err: unknown) => toast.error(friendlyMessage(err)));
+          void press.run(
+            () =>
+              new Promise<boolean>((done) => {
+                finish.current = done;
+                // The AI models' check is sent as before; the makers' models go in `makers` (§45.37 G2).
+                void (makers ? api.checkModels(ws, undefined, makers) : api.checkModels(ws, only))
+                  .then(setTask)
+                  .catch((err: unknown) => {
+                    done(false);
+                    toast.error(friendlyMessage(err));
+                  });
+              }),
+          );
         }}
       >
-        <SIcon name="retry" size={20} />
-        {running ? "Checking…" : "Check models"}
+        <PressLabel state={checking ? "busy" : press.state} busy="Checking…" done="Checked">
+          <SIcon name="retry" size={20} />
+          Check models
+        </PressLabel>
       </Btn>
       {running ? <Progress value={null} label={(makers ?? only) ? `Checking ${(makers ?? only)!.length === 1 ? "the model" : `${(makers ?? only)!.length} models`}` : `Checking ${count} models`} /> : null}
       {running ? <span className="st-stg-small">{makers ? "A free check. Nothing is made." : "One tiny test call to each model. A few seconds."}</span> : null}
@@ -560,7 +579,7 @@ function PriceRow({ ws, m, onSaved }: { ws: string; m: ModelInfo; onSaved: (m: M
           </span>
           <SetSelect label="Currency" value={currency} onChange={setCurrency} options={["USD", "EUR", "GBP"].map((c) => ({ value: c, label: c }))} />
           <div className="st-stg-actions">
-            <Btn main type="submit" off={busy ? "Saving…" : undefined}>
+            <Btn main type="submit" busy={busy} off={busy ? "Saving…" : undefined}>
               Save the price
             </Btn>
             <Btn quiet onClick={() => setOpen(false)}>

@@ -438,7 +438,7 @@ a.st-pill.is-on:hover {
 /* The percent ticks while a video is being made. Neither Fugaz One nor Fraunces has tabular figures, so the box is as
    wide as "100%" (0 is the widest digit; 4ch holds 100% with room) and the track beside it never changes length. */
 .st-media__time {
-  min-width: 4ch;
+  min-width: 5ch; /* "100%": Inter's percent sign is wider than a digit, and the box must not grow at the end */
   color: var(--st-text-soft);
   font-size: var(--st-fs-chip);
   font-variant-numeric: lining-nums tabular-nums;
@@ -545,4 +545,85 @@ a.st-pill.is-on:hover {
   .st-toggle {
     height: var(--t2);
   }
+}
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the figures ---------- */
+
+.stories-app .st-pill {
+  font-weight: 500;
+}
+.stories-app .st-pill.is-on {
+  background: var(--st-cream-hover);
+  color: var(--st-text-strong);
+  box-shadow: none;
+}
+.stories-app .st-round-btn--accent {
+  color: #fff;
+  box-shadow: var(--st-depth-1);
+}
+.stories-app .st-round-btn__dot {
+  box-shadow: none;
+}
+.stories-app .st-stat__value,
+.stories-app .st-dial__value,
+.stories-app .st-stepper__value {
+  font-weight: var(--st-weight-num);
+  letter-spacing: -0.02em;
+}
+.stories-app .st-stat__hint {
+  color: var(--st-text-muted);
+}
+.stories-app .st-dial__groove {
+  stroke: var(--st-track);
+}
+.stories-app .st-dial__stop-a,
+.stories-app .st-dial__stop-b {
+  stop-color: var(--st-accent);
+}
+.stories-app .st-stepper__btn {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  color: var(--st-text-strong);
+  box-shadow: var(--st-sheen-control);
+}
+.stories-app .st-stepper__btn:hover {
+  background: var(--st-fill-control-hover);
+  box-shadow: var(--st-sheen-control);
+}
+.stories-app .st-stepper__btn[aria-disabled="true"] {
+  color: var(--st-text-muted);
+  background: #e9ebf1;
+  box-shadow: none;
+}
+/* Off is a flat grey track, on is blue; the knob is white. */
+.stories-app .st-toggle__track,
+.stories-app .st-cream .st-toggle__track {
+  background: #d3d8e4;
+  box-shadow: none;
+}
+.stories-app .st-toggle:hover .st-toggle__track {
+  background: #c5cbda;
+}
+.stories-app .st-toggle[aria-checked="true"] .st-toggle__track {
+  background: var(--st-accent);
+  box-shadow: none;
+}
+.stories-app .st-toggle[aria-checked="true"]:hover .st-toggle__track {
+  background: var(--st-accent-hover);
+}
+.stories-app .st-toggle__knob {
+  box-shadow: 0 1px 3px rgb(21 22 27 / 0.24);
+}
+.stories-app .st-switch[aria-disabled="true"] .st-toggle__track {
+  background: #e9ebf1;
+}
+.stories-app .st-media__title {
+  font-weight: 500;
+}
+.stories-app .st-cream-card__title {
+  font-weight: 500;
+}
+.stories-app .st-cream-card__eyebrow {
+  color: var(--st-text-muted);
 }

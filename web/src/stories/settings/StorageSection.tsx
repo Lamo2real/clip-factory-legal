@@ -171,7 +171,7 @@ function Cleanup({ ws, onDone }: { ws: string; onDone: () => Promise<void> }) {
             <strong>Clear old files now?</strong> Files older than your choices above are deleted. Clip Factory's files are never touched.
           </p>
           <div className="st-stg-actions">
-            <Btn main danger off={busy ? "Clearing…" : undefined} onClick={(e) => void run(e.currentTarget)}>
+            <Btn main danger busy={busy} off={busy ? "Clearing…" : undefined} onClick={(e) => void run(e.currentTarget)}>
               {busy ? "Clearing…" : "Yes, clear them"}
             </Btn>
             <Btn quiet onClick={() => setSure(false)}>

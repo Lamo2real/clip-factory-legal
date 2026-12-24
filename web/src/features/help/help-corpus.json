@@ -1,5 +1,5 @@
 {
-  "version": "828263529fec",
+  "version": "ae095616d23f",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -97,6 +97,7 @@
     "src/screens/settings/MoneyBranch.tsx",
     "src/screens/settings/NotifyBranch.tsx",
     "src/screens/settings/TikTokMacBranch.tsx",
+    "src/screens/settings/flickAway.ts",
     "src/screens/settings/parts.tsx",
     "src/screens/settings/setup/bits.tsx",
     "src/screens/settings/setup/useSetup.ts",
@@ -5212,6 +5213,9 @@
         "Opus",
         "Sonnet",
         "Haiku",
+        "GPT",
+        "Astra",
+        "OpenAI",
         "brain",
         "smart",
         "smarter",

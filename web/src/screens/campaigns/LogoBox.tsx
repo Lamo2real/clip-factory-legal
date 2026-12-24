@@ -49,6 +49,8 @@ export function LogoBox({
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [link, setLink] = useState("");
+  // A pasted link settles into its field with one highlight (.cr-settle).
+  const [settle, setSettle] = useState(false);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [changing, setChanging] = useState(false);
@@ -155,6 +157,7 @@ export function LogoBox({
         return;
       }
       setLink(text);
+      setSettle(true);
       void fromLink(text);
     } catch {
       document.getElementById(`${id}-link`)?.focus();
@@ -252,7 +255,7 @@ export function LogoBox({
             <label className="field__label" htmlFor={`${id}-link`}>
               Or type the logo&apos;s link
             </label>
-            <div className="linkbox">
+            <div className={settle ? "linkbox cr-settle" : "linkbox"} onAnimationEnd={(e) => e.animationName === "cr-settle" && setSettle(false)}>
               <span className="linkbox__mark" aria-hidden="true">
                 <Icon name="link" />
               </span>
