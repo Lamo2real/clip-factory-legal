@@ -83,6 +83,29 @@ describe("buildStats owner", () => {
   });
 });
 
+describe("buildStats if monetized", () => {
+  for (const days of [7, 28, 90] as StatsDays[]) {
+    it(`counts the same views as the page for ${days} days`, () => {
+      const s = buildStats("owner", days, NOW);
+      const m = s.ifMonetized!;
+      expect(m.rows.map((r) => r.platform)).toEqual(ORDER);
+      for (const r of m.rows) {
+        expect(r.views).toBe(s.daily.reduce((a, d) => a + (d.byPlatform[r.platform] ?? 0), 0));
+        expect(r.paidViews + r.tooShortViews).toBe(r.views);
+        expect(r.ifLongerUsd === null).toBe(r.tooShortViews === 0);
+      }
+      expect(m.total.typical).toBeCloseTo(m.rows.reduce((a, r) => a + r.typical, 0), 4);
+      expect(m.total.low).toBeLessThan(m.total.typical);
+      expect(m.total.high).toBeGreaterThan(m.total.typical);
+      expect(m.allTime!.typical).toBeGreaterThanOrEqual(m.total.typical);
+    });
+  }
+
+  it("has nothing to say without views", () => {
+    expect(buildStats("start", 28, NOW).ifMonetized).toMatchObject({ rows: [], allTime: null, total: { low: 0, typical: 0, high: 0 } });
+  });
+});
+
 describe("buildStats start and error", () => {
   it("a new account is zeros, nulls and not enough data", () => {
     const s = buildStats("start", 28, NOW);

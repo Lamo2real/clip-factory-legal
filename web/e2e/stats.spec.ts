@@ -74,6 +74,13 @@ test("opens from the menu with its tiles and its chart, and the tab says Statist
   await expect(main.locator("[data-kpi]")).toHaveCount(9);
   await expect(main.locator('[data-kpi="views"]')).toContainText(/\d/);
   await expect(main.locator(".sx-chart__plot svg .sx-chart__line")).toBeVisible();
+  // §122: the estimate, with its own title, and its sources folded away until asked for.
+  const monetized = main.locator(".sx-if");
+  await expect(monetized.getByRole("heading", { name: "If you were monetized" })).toBeVisible();
+  await expect(monetized.locator(".sx-if__row")).toHaveCount(5);
+  await monetized.getByText("How we work it out").click();
+  await expect(monetized.getByRole("link", { name: /support\.google\.com/ })).toHaveAttribute("target", "_blank");
+  await expect(monetized.getByRole("link", { name: "Money you really earned is on Money" })).toBeVisible();
   // Never the ads word on screen (§117: "per 1,000 views").
   expect(await main.innerText()).not.toMatch(/\bCPM\b/);
 });
@@ -113,7 +120,8 @@ test("the printed handout is the page alone, with every word", async ({ page }) 
   await expect(main.getByRole("button", { name: "Save PDF" })).toBeHidden();
   await expect(main.getByRole("radiogroup", { name: "Period" })).toBeHidden();
   await expect(main.getByText("Those same views, divided by 1,000, times the ads price you set.")).toBeVisible();
-  await expect(main.getByText(/^Last 28 days, /)).toBeVisible();
+  await expect(main.getByText(/^Last 28 days, /).filter({ visible: true })).toBeVisible();
+  await expect(main.locator(".sx-if")).toBeHidden();
 });
 
 test("the period switch changes the period and keeps one choice lit", async ({
@@ -189,6 +197,13 @@ test("a phone finds Statistics in More", async ({ browser }) => {
   await ctx.close();
 });
 
+test("on a phone the what-if stays smaller than the real views", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  await open(page);
+  const size = (s: string) => page.locator(`${PAGE} ${s}`).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size(".sx-hero .count-stat__fig")).toBeGreaterThan(await size(".sx-if__total"));
+});
+
 test("beside the setup pill the title stays on one line and the focused choice shows its ring", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await open(page);
@@ -208,6 +223,7 @@ for (const v of VIEWPORTS) {
     const ctx = await context(browser, v);
     const page = await ctx.newPage();
     await open(page);
+    await page.locator(`${PAGE} .sx-if__fold summary`).click();
     const over = await findOverflow(page);
     expect(
       over.page,

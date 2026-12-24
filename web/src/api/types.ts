@@ -671,6 +671,43 @@ export interface StatsForecast {
   future: { day: string; value: number; low: number; high: number }[];
 }
 
+/** US dollars, a low, a usual and a high case. A hypothetical, never money a platform reported (§122). */
+export interface StatsIfRange {
+  low: number;
+  typical: number;
+  high: number;
+}
+
+/** One platform's part of "If you were monetized" (§122). */
+export interface StatsIfRow extends StatsIfRange {
+  platform: Platform;
+  /** The window's views gained there. */
+  views: number;
+  /** The views that would count (long enough clips). */
+  paidViews: number;
+  /** The usual amount per 1,000 views. */
+  ratePer1000: number;
+  /** null or 0: no shortest clip length. */
+  minClipSeconds: number | null;
+  tooShortViews: number;
+  /** What the too-short views would have made at the usual rate; not in any total. Only when there are some. */
+  ifLongerUsd: number | null;
+  program: string;
+  note: "invite_only" | "not_in_country" | null;
+  sources: string[];
+}
+
+export interface StatsIfMonetized {
+  /** The day the rates were checked (YYYY-MM-DD). */
+  asOf: string;
+  currency: "USD";
+  total: StatsIfRange;
+  /** Lifetime views of every post still stored, same rules; null when that would not be an honest total. */
+  allTime: StatsIfRange | null;
+  /** Platforms with views in the window, in the usual order. */
+  rows: StatsIfRow[];
+}
+
 /** GET /v1/stats?days= */
 export interface StatsView {
   generatedAt: string;
@@ -686,6 +723,8 @@ export interface StatsView {
   forecast: StatsForecast[];
   /** null until YouTube has given country numbers. */
   markets: StatsMarkets | null;
+  /** §122; absent from an older server. */
+  ifMonetized?: StatsIfMonetized;
 }
 
 /** What the Mac is doing with a TikTok post right now (§47.1). */

@@ -1,6 +1,6 @@
 // The Statistics page (GET /v1/stats?days=, owner only): proof that the clips work, what the system learns and where
 // each platform is heading. Simple first, more on the way down: views (the hero), three big figures and five small
-// ones; views per day; cost and value; what works; the journey; markets; the forecast; what the words mean. "Save
+// ones; if you were monetized; views per day; cost and value; what works; the journey; markets; the forecast; what the words mean. "Save
 // PDF" prints it as a handout (stats.css @media print). Live: a new post reads the numbers again; otherwise it looks
 // again every minute. One small celebration when a journey step turns on track. Money is never converted: USD.
 import "../../styles/stats.css";
@@ -17,6 +17,7 @@ import { audienceLine, longDay, summaryLine, turnedOnTrack } from "../../lib/sta
 import { CostValue } from "./CostValue.tsx";
 import { Definitions } from "./Definitions.tsx";
 import { ForecastCards } from "./ForecastCards.tsx";
+import { IfMonetized } from "./IfMonetized.tsx";
 import { JourneySteps } from "./JourneySteps.tsx";
 import { LearnSection } from "./LearnSection.tsx";
 import { Markets } from "./Markets.tsx";
@@ -189,6 +190,7 @@ function OwnerStats() {
           <Hero view={data} printing={printing} />
           <BigNumbers view={data} printing={printing} />
           <SmallNumbers view={data} printing={printing} />
+          {data.ifMonetized ? <IfMonetized data={data.ifMonetized} days={data.days} /> : null}
           <section className="sx-card glass sx-views" aria-labelledby="sx-views-h" data-help="stats-views">
             <SectionHead id="sx-views-h" title="Views per day" note={data.cadence.on && !data.cadence.practice && data.cadence.places.length ? `Posts every ${data.cadence.everyHours} h` : undefined} />
             <ViewsChart daily={data.daily} printing={printing} />

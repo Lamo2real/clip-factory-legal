@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buildStats } from "../src/api/mock/kpis.ts";
 import type { StatsDays } from "../src/api/types.ts";
 import { forgetLoaded } from "../src/lib/hooks.ts";
+import { fmtWould } from "../src/screens/stats/IfMonetized.tsx";
 import { StatsPage } from "../src/screens/stats/StatsPage.tsx";
 import { countryName, fmtAgainst, fmtPerClip, fmtRate, fmtUsd, heroLine, journeyNumber, timesCheaper, turnedOnTrack, viewsChange } from "../src/lib/statsView.ts";
 
@@ -139,4 +140,50 @@ it("writes per-clip views in full, floors times cheaper and never rounds a misse
   expect(journeyNumber({ ...step, key: "grow", value: 0.2, target: 50, better: "lower", state: "on_track" }, 0.0025)).toBe("0.3%");
   expect(fmtRate(0.0004)).toBe("<0.1%");
   expect(journeyNumber({ ...step, key: "grow", value: 50.2, target: 50, better: "lower" })).toBe("50.2%");
+});
+
+it("shows what the views would have made, as an estimate, apart from real money and left out of the handout", async () => {
+  await act(async () => root.render(<StatsPage />));
+  const card = host.querySelector<HTMLElement>(".sx-if")!;
+  expect(card.querySelector("h2")?.textContent).toBe("If you were monetized");
+  expect(card.textContent).toContain("An estimate, in US dollars");
+  expect(card.querySelector(".sx-if__about")?.textContent).toBe("Last 28 days, about ");
+  expect(card.textContent).toContain("Reused clips may earn nothing.");
+  expect(card.classList.contains("sx-noprint")).toBe(true);
+  // Right after the five small figures, before the chart.
+  expect(card.previousElementSibling?.classList.contains("sx-strip")).toBe(true);
+  expect(card.nextElementSibling?.classList.contains("sx-views")).toBe(true);
+  expect([...card.querySelectorAll(".sx-if__row")].map((r) => r.getAttribute("data-platform"))).toEqual(["youtube", "tiktok", "instagram", "facebook", "x"]);
+  const tiktok = card.querySelector('[data-platform="tiktok"]')!;
+  expect(tiktok.querySelector(".sx-if__num")?.textContent).toBe("$0.00");
+  expect(tiktok.textContent).toMatch(/Only clips of 1 minute or more count\. At that length: about \$[\d.,]+, not counted\./);
+  expect(card.querySelector(".sx-if__all")?.textContent).toMatch(/^All posts still in the app: about \$/);
+  expect(card.querySelector('a[href="/money"]')?.textContent).toContain("Money you really earned is on Money");
+  const sources = [...card.querySelectorAll('a[target="_blank"]')];
+  expect(sources).toHaveLength(10);
+  expect(card.textContent).toContain("Checked 24 Dec 2026");
+  expect(card.textContent).not.toMatch(/\bRPM\b|\bCPM\b|NaN/);
+});
+
+it("leaves the estimate out when the server sends none", async () => {
+  const { ifMonetized: _gone, ...old } = buildStats("owner", 28, Date.now());
+  getStats.mockResolvedValueOnce(old);
+  await act(async () => root.render(<StatsPage />));
+  expect(host.querySelector(".sx-if")).toBeNull();
+  expect(host.textContent).toContain("Views per day");
+});
+
+it("writes small amounts plainly", () => {
+  expect([0, 0.004, 0.5, 99.999, 1234.4].map(fmtWould)).toEqual(["$0.00", "less than 1¢", "$0.50", "$100.00", "$1,234"]);
+});
+
+it("never says about less than a cent for clips that are too short", async () => {
+  const data = buildStats("owner", 28, Date.now());
+  const tiktok = data.ifMonetized!.rows.find((r) => r.platform === "tiktok")!;
+  tiktok.ifLongerUsd = 0.0068;
+  getStats.mockResolvedValueOnce(data);
+  await act(async () => root.render(<StatsPage />));
+  expect(host.querySelector('.sx-if__row[data-platform="tiktok"] .sx-if__why')?.textContent).toBe(
+    "Only clips of 1 minute or more count. At that length: less than 1¢, not counted.",
+  );
 });

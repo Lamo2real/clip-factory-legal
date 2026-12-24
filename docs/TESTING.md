@@ -766,7 +766,8 @@ scenario per state (`window.__cfMock.money.setScenario(name)`, kept in sessionSt
 
 - pytest: `api/tests/test_kpis.py` (the answer's shape, rates with their coverage, finish from watch curves only,
   previous period and milestone, audiences, markets, zero days kept, owner only, the settings) and `api/tests/test_forecast.py` (the pure fit: linear against exponential, damping, the band,
-  under 14 days is "not enough").
+  under 14 days is "not enough"), and `api/tests/test_ifmonetized.py` (§122: the rates, minimum lengths, views equal to
+  the chart's).
 - vitest: `web/test/stats.test.tsx` (the page against the mock scenarios owner, start and error; never "CPM").
 - Playwright: `web/e2e/stats.spec.ts`, modelled on `money-dashboard.spec.ts`.
 
