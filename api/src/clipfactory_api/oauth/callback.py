@@ -3,7 +3,8 @@
 1. Verify the signed state (format, HMAC in constant time, expiry, platform) and consume it once: a conditional
    DeleteItem of ``OAUTH#{nonce}``/``STATE``. Any failure → ``expired``.
 2. ``error`` in the query → ``denied`` (the owner pressed cancel) or ``error``.
-3. Exchange the code server side with the stored redirect URI and the app keys (``providers.exchange``).
+3. Exchange the code server side with the stored redirect URI and the keys of the app the state item names
+   (``appkeys``, §124); the token is stamped with that app.
 4. Write the token secret (or the ``pending`` secret and the choices), then the Account and SETUP items.
 5. ``connected``: the clips whose posts wait for this place go out (``release.release_waiting``, §17.6). A failure
    there is logged; the owner still lands on ``result=connected``.
@@ -35,15 +36,28 @@ from collections.abc import Callable, Mapping
 from datetime import timedelta
 from typing import Any
 
-from .. import db, release, tenant
+from .. import db, release, tenant, tiktok_account
 from ..bank import PLATFORM as BANK
 from ..bank import RESULTS as BANK_RESULTS
 from ..bank import ROUTE_SECONDS as BANK_SECONDS
 from ..clock import iso
 from ..getpaid import grants
 from ..log import log
-from . import META, MONEY_GRANT, PAYMENTS_GRANT, PKCE, SETUP_ORDER, OAuthEnv, providers, setup, state, state_label
-from .providers import AppKeys, Linked
+from ..tiktok_self import HELPER_SK
+from . import (
+    META,
+    MONEY_GRANT,
+    PAYMENTS_GRANT,
+    PKCE,
+    SETUP_ORDER,
+    OAuthEnv,
+    appkeys,
+    providers,
+    setup,
+    state,
+    state_label,
+)
+from .providers import Linked
 
 RESULTS = (
     "connected",
@@ -179,6 +193,7 @@ def handle_callback(
             nonce=nonce,
             key=key,
             redirect_uri=str(saved.get("redirectUri") or ""),
+            app=saved,
         )
         log("info", "oauth.callback", platform=platform, result=money)
         return money
@@ -191,6 +206,7 @@ def handle_callback(
         nonce=nonce,
         key=key,
         redirect_uri=str(saved.get("redirectUri") or ""),
+        app=saved,
     )
     try:
         setup.record(store, user_id, platform, env.clock(), {"lastResult": result})
@@ -230,6 +246,7 @@ def _result(
     nonce: str,
     key: bytes,
     redirect_uri: str,
+    app: Mapping[str, Any] | None = None,
 ) -> str:
     error = str(query.get("error") or query.get("error_code") or "")
     if error:
@@ -240,7 +257,9 @@ def _result(
     # The redirect URI saved at Connect is the one the authorize URL carried (the token request must repeat it).
     if not redirect_uri.startswith("https://") or (env.hooks_url and redirect_uri != env.redirect_uri(platform)):
         return "redirect_wrong"
-    keys = AppKeys.from_secret(env.secrets.read(env.secrets.name(platform, "app"), fresh=True))
+    # §124: the app the Connect started with (from the single-use state item), and only if it is still that app.
+    scope, app = tenant.secret_scope(store, user_id), app or {}
+    keys = appkeys.for_token(env, platform, scope, app)
     if keys is None:
         return "keys_wrong"
     verifier = state.pkce(key, nonce)[0] if PKCE.get(platform) else None
@@ -250,6 +269,10 @@ def _result(
         if e.code == "missing_permissions":
             setup.mark_account(store, user_id, platform, env.clock(), missing=e.detail.split(",") if e.detail else [])
         return e.code if e.code in RESULTS else "error"
+    if scope:  # the owner's tokens are written as they always were (no stamp means the shared app)
+        appkeys.stamp(linked, appkeys.choice_of(app), keys.client_id)
+    if _no_handle(platform, app, linked):
+        return "no_accounts"
     try:
         save(store, env, user_id, platform, linked)
     except AccountTaken:
@@ -257,28 +280,70 @@ def _result(
     return "connected" if linked.status == "connected" else "choose"
 
 
+def _no_handle(platform: str, app: Mapping[str, Any], linked: Linked) -> bool:
+    """§124: a TikTok connected through a member's own app must say its handle, or we cannot tell whose it is."""
+    own = linked.status == "connected" and appkeys.choice_of(app) == appkeys.OWN
+    return own and platform == "tiktok" and not tiktok_account.clean(linked.token.get("username"))
+
+
 class AccountTaken(Exception):
     """The platform account already belongs to someone else (§109: one account, one person)."""
 
 
+def handle_claim(platform: str, handle: Any) -> str:
+    """The ``ACCTOWNER`` id of an account's public handle, for the platforms whose ids are not enough (§124): TikTok's
+    user id differs per developer app (the bare handle, as the Mac helper claims it) and Instagram's is checked by
+    handle too. "" for the others (a Page's name is not unique; its id is the same under every app)."""
+    if platform == "tiktok":
+        return tiktok_account.clean(handle)
+    text = str(handle or "")
+    return text.lower() if platform == "instagram" and text.startswith("@") else ""
+
+
+def _owner_uses(store: db.Store, owner: str, platform: str, new_id: str, handle: str) -> bool:
+    theirs = setup.account_item(store, owner, platform) or {}
+    if theirs and theirs.get("status") != "not_connected":
+        if str(theirs.get("accountId") or "") == new_id:
+            return True
+        if handle and handle_claim(platform, theirs.get("handle")) == handle:
+            return True
+    if platform != "tiktok" or not handle:
+        return False
+    helper = store.get(db.user_pk(owner), HELPER_SK) or {}
+    return handle in {tiktok_account.clean(h) for h in helper.get("macHandles") or []}
+
+
 def _claim_account(store: db.Store, user_id: str, platform: str, linked: Linked) -> None:
     """The per-user same-account check. A platform account belongs to one person: the ``ACCTOWNER`` item says whose,
-    and the owner's own accounts (from before there were members) count too. A reconnect to another account frees
-    the old one. Raises ``AccountTaken``."""
+    and the owner's own accounts (from before there were members) count too. A member also claims the public handle
+    (§124). A reconnect to another account frees the old one. Raises ``AccountTaken``."""
     new_id = str(linked.account.get("accountId") or "")
     if not new_id:
         return
     owner = tenant.owner_id(store)
-    if owner and owner != user_id:
-        theirs = setup.account_item(store, owner, platform)
-        if theirs and str(theirs.get("accountId") or "") == new_id and theirs.get("status") != "not_connected":
-            raise AccountTaken
+    member = bool(owner) and owner != user_id
+    raw = linked.token.get("username") if platform == "tiktok" else linked.account.get("handle")
+    handle = handle_claim(platform, raw) if member else ""
+    if owner and member and _owner_uses(store, owner, platform, new_id, handle):
+        raise AccountTaken
+    held = tenant.account_holder(store, platform, handle) if handle else None
+    if held and held != user_id:
+        raise AccountTaken
+    had = tenant.account_holder(store, platform, new_id) == user_id  # a reconnect: that claim is not this call's
     if not tenant.claim_account(store, user_id, platform, new_id):
+        raise AccountTaken
+    if handle and not tenant.claim_account(store, user_id, platform, handle):
+        if not had:
+            tenant.release_account(store, user_id, platform, new_id)
         raise AccountTaken
     old = setup.account_item(store, user_id, platform)
     old_id = str((old or {}).get("accountId") or "")
-    if old_id and old_id != new_id:
+    # A Mac TikTok's id is its handle: never free the claim just made.
+    if old_id and old_id not in (new_id, handle):
         tenant.release_account(store, user_id, platform, old_id)
+    old_handle = handle_claim(platform, (old or {}).get("handle")) if member else ""
+    if old_handle and old_handle not in (new_id, handle):
+        tenant.release_account(store, user_id, platform, old_handle)
 
 
 def save(store: db.Store, env: OAuthEnv, user_id: str, platform: str, linked: Linked) -> None:
@@ -288,7 +353,10 @@ def save(store: db.Store, env: OAuthEnv, user_id: str, platform: str, linked: Li
     scope = tenant.secret_scope(store, user_id)
     if linked.status == "choose":
         secrets.write(secrets.name(platform, "pending", scope), linked.pending or {}, platform=platform)
-        setup.put_account(store, user_id, platform, "choose_account", now=now)
+        own = appkeys.choice_of(linked.pending) == appkeys.OWN
+        setup.put_account(
+            store, user_id, platform, "choose_account", now=now, fields={"appChoice": appkeys.OWN if own else None}
+        )
         setup.record(
             store,
             user_id,
@@ -297,8 +365,11 @@ def save(store: db.Store, env: OAuthEnv, user_id: str, platform: str, linked: Li
             {"choices": linked.choices, "choicesExpireAt": iso(now + CHOICES_TTL)},
         )
         return
-    _claim_account(store, user_id, platform, linked)
     fb_user = str(linked.token.get("userId") or "") if platform in META else ""
+    # Asked before anything is claimed or freed: a refusal must leave the person's old connection exactly as it was.
+    if scope and fb_user and tenant.account_holder(store, "meta", fb_user) not in (None, user_id):
+        raise AccountTaken
+    _claim_account(store, user_id, platform, linked)
     # A member's Meta connection is found by Meta's deauthorize through the Facebook user (hooks_process); the row is
     # claimed, never overwritten, so it can't take another person's mapping.
     is_member = bool(fb_user) and bool(tenant.secret_scope(store, user_id))
@@ -306,8 +377,14 @@ def save(store: db.Store, env: OAuthEnv, user_id: str, platform: str, linked: Li
         raise AccountTaken
     secrets.write(secrets.name(platform, "token", scope), linked.token, platform=platform)
     secrets.delete(secrets.name(platform, "pending", scope))
+    own = appkeys.choice_of(linked.token) == appkeys.OWN
     setup.put_account(
-        store, user_id, platform, "connected", now=now, fields={"connectedAt": iso(now), **linked.account}
+        store,
+        user_id,
+        platform,
+        "connected",
+        now=now,
+        fields={"connectedAt": iso(now), **linked.account, "appChoice": appkeys.OWN if own else None},
     )
     current = setup.item(store, user_id, platform).get("gates")
     gates: dict[str, Any] = dict(current) if isinstance(current, Mapping) else {}
@@ -331,6 +408,7 @@ def _money_result(
     nonce: str,
     key: bytes,
     redirect_uri: str,
+    app: Mapping[str, Any] | None = None,
 ) -> str:
     """The money grant's code. Anything short of a clean success writes nothing: the old token and Account stay."""
     error = str(query.get("error") or query.get("error_code") or "")
@@ -342,7 +420,9 @@ def _money_result(
         return "money_error"
     if not redirect_uri.startswith("https://") or (env.hooks_url and redirect_uri != env.redirect_uri(platform)):
         return "money_error"
-    keys = AppKeys.from_secret(env.secrets.read(env.secrets.name(platform, "app"), fresh=True))
+    # §124: the app the Connect started with (from the single-use state item), and only if it is still that app.
+    scope, app = tenant.secret_scope(store, user_id), app or {}
+    keys = appkeys.for_token(env, platform, scope, app)
     if keys is None:
         return "money_error"
     verifier = state.pkce(key, nonce)[0] if PKCE.get(platform) else None
@@ -352,6 +432,8 @@ def _money_result(
         # A Connect scope missing, TikTok refusing a scope it has not approved yet, a dead code: nothing changes.
         log("warning", "oauth.money_grant_refused", platform=platform, code=e.code)
         return "money_missing" if e.code == "missing_permissions" else "money_error"
+    if scope:
+        appkeys.stamp(linked, appkeys.choice_of(app), keys.client_id)
     return save_money_grant(store, env, user_id, platform, linked)
 
 

@@ -8,6 +8,7 @@ import type {
   ConnectResult,
   Gate,
   KeyCheck,
+  KeysMode,
   Platform,
   PlatformSetup,
   ReviewState,
@@ -77,6 +78,12 @@ interface MockPlatform {
   /** Connected on the pretend consent page: the next start releases the posts waiting for it (§17.6). */
   justConnected?: boolean;
   updatedAt?: string;
+  /** A member's stored choice (§124); absent: decided from what is available. */
+  keysMode?: KeysMode;
+  /** Which developer app the connected account came through; absent: the owner's (shared). */
+  app?: KeysMode;
+  /** Test knob: the owner's app can be used for one tap. Absent: everywhere but TikTok (its review word). */
+  shared?: boolean;
 }
 
 type State = Record<Platform, MockPlatform>;
@@ -157,17 +164,30 @@ function gatesOf(p: Platform, s: MockPlatform, member = false): Gate[] {
   }
 }
 
+const sharedAvailable = (p: Platform, s: MockPlatform) => s.shared ?? p !== "tiktok";
+
+/** A member's way for this platform (§124 A2). A TikTok their Mac told us about came through no developer app. */
+function modeOf(p: Platform, s: MockPlatform): KeysMode {
+  if (s.keysMode) return s.keysMode;
+  const viaShared = s.account.status !== "not_connected" && s.account.source !== "mac" && s.app !== "own";
+  return sharedAvailable(p, s) || viaShared ? "shared" : "own";
+}
+
 function publicSetup(p: Platform, s: MockPlatform, member = false): PlatformSetup {
-  const gates = gatesOf(p, s, member);
+  const shared = member && modeOf(p, s) === "shared";
+  // A connected account's gates are those of the app that issued it, whatever way is picked now (§124).
+  const live = s.account.status === "connected" && s.account.source !== "mac";
+  const gates = gatesOf(p, s, member && (live ? s.app !== "own" : shared));
   const account = structuredClone(s.account);
   return {
     platform: p,
     stepsDone: [...s.stepsDone],
     ready: computeReady({ account, gates }),
-    keys: member ? { saved: true } : s.keys ? { saved: true, hints: { ...s.keys.hints }, savedAt: s.keys.savedAt, ...(s.check ? { check: { ...s.check } } : {}) } : { saved: false },
+    keys: shared ? { saved: true } : s.keys ? { saved: true, hints: { ...s.keys.hints }, savedAt: s.keys.savedAt, ...(s.check ? { check: { ...s.check } } : {}) } : { saved: false },
     account,
     gates,
-    ...(p === "tiktok" ? { files: [...s.files] } : {}),
+    ...(p === "tiktok" ? { files: shared ? [] : [...s.files] } : {}),
+    ...(member ? { keysMode: modeOf(p, s), sharedAvailable: sharedAvailable(p, s) } : {}),
     ...(s.updatedAt ? { updatedAt: s.updatedAt } : {}),
   };
 }
@@ -180,7 +200,7 @@ function connectedAccount(p: Platform, name = NAMES[p].handle): Account {
 }
 
 export interface SetupDeps {
-  /** A person the owner invited (§110): the owner's one developer app serves them, so keys read as saved. */
+  /** A person the owner invited (§110, §124): one tap through the owner's app, or their own developer app. */
   member?: () => boolean;
   /** Mirrors account states into the main mock store (the numbers pages read them). */
   onAccounts?: (accounts: Account[]) => void;
@@ -231,7 +251,19 @@ export function setupApi({ onAccounts, publish, onConnected, member = () => fals
     changed(p);
   }
 
+  const sharedMode = (p: Platform) => member() && modeOf(p, state[p]) === "shared";
+  const noSharedWrite = (p: Platform) => {
+    if (sharedMode(p)) throw conflict("This place uses the shared app. Press Use my own keys first.");
+  };
+
   const controls = {
+    /** Whether the owner's app can be used for one tap, for one platform or all (tests, and walking the own-key way). */
+    setShared(on: boolean, p?: Platform) {
+      for (const x of p ? [p] : SETUP_ORDER) {
+        state[x].shared = on;
+        changed(x);
+      }
+    },
     expireToken(p: Platform) {
       state[p].account = { ...state[p].account, status: "needs_reconnect", reason: "token_dead" };
       changed(p);
@@ -280,7 +312,7 @@ export function setupApi({ onAccounts, publish, onConnected, member = () => fals
     },
     overview(): SetupOverview {
       const platforms = SETUP_ORDER.map((p) => publicSetup(p, state[p], member()));
-      return { platforms, ready: platforms.filter((x) => x.ready).length, values: structuredClone(MOCK_VALUES) };
+      return { platforms, ready: platforms.filter((x) => x.ready).length, values: { ...structuredClone(MOCK_VALUES), ...(member() ? { ownerEmail: "member@example.com" } : {}) } };
     },
     get(platform: string): PlatformSetup {
       const p = knownPlatform(platform);
@@ -299,8 +331,16 @@ export function setupApi({ onAccounts, publish, onConnected, member = () => fals
       state.tiktok.reviewState = review;
       return changed("tiktok");
     },
+    setKeysMode(platform: string, keysMode: KeysMode): PlatformSetup {
+      const p = knownPlatform(platform);
+      if (!member()) throw bad("Only people you invite pick this.");
+      if (keysMode !== "shared" && keysMode !== "own") throw bad("Pick shared or own.");
+      state[p].keysMode = keysMode;
+      return changed(p);
+    },
     saveKeys(platform: string, body: SetupKeys): PlatformSetup {
       const p = knownPlatform(platform);
+      noSharedWrite(p);
       const values: Record<string, string> = {};
       for (const name of keyNames(p)) {
         const v = normaliseKey(name, body[name] ?? "");
@@ -322,6 +362,7 @@ export function setupApi({ onAccounts, publish, onConnected, member = () => fals
     },
     deleteKeys(platform: string) {
       const p = knownPlatform(platform);
+      noSharedWrite(p);
       state[p].keys = null;
       delete state[p].check;
       state[p].account = { platform: p, status: "not_connected" };
@@ -351,7 +392,10 @@ export function setupApi({ onAccounts, publish, onConnected, member = () => fals
         throw bad("That is not TikTok's file. Its name starts with tiktok and ends with .txt.");
       if (content.length > 4096 || !/^[\x20-\x7E\r\n\t]*$/.test(content)) throw bad("That file is not TikTok's. Download it again from TikTok.");
       const s = state.tiktok;
-      if (!s.files.includes(filename)) s.files.push(filename);
+      if (!s.files.includes(filename)) {
+        if (member() && s.files.length >= 3) throw conflict("You have 3 files already. Remove one first.");
+        s.files.push(filename);
+      }
       return changed("tiktok");
     },
     deleteFile(filename: string) {
@@ -361,7 +405,8 @@ export function setupApi({ onAccounts, publish, onConnected, member = () => fals
     connect(platform: string): { authorizeUrl: string; expiresAt: string } {
       const p = knownPlatform(platform);
       const s = state[p];
-      if (!s.keys && !member()) throw conflict(`Paste your ${GUIDES[p].name} keys first.`);
+      if (!s.keys && !sharedMode(p)) throw conflict(`Paste your ${GUIDES[p].name} keys first.`);
+      s.app = sharedMode(p) || !member() ? "shared" : "own";
       s.pending = `v1.${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
       save(state);
       return { authorizeUrl: `/mock-oauth/${p}?state=${encodeURIComponent(s.pending)}`, expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() };

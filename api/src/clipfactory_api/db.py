@@ -10,6 +10,8 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import random
+import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
@@ -19,6 +21,7 @@ from .errors import bad_request
 
 Item = dict[str, Any]
 KEY_FIELDS = ("pk", "sk", "gsi1pk", "gsi1sk")
+COUNTED_TRIES = 6  # Store.delete_counted
 MAX_TRANSACT_ITEMS = 100
 MAX_BATCH_GET = 100
 
@@ -104,9 +107,9 @@ def lesson_sk(lesson_id: str) -> str:
     return f"{LESSON_PREFIX}{lesson_id}"
 
 
-def rate_pk(platform: str) -> str:
-    """The app-wide rate budget of one platform (single-owner app, §16.3)."""
-    return f"RATE#{platform}"
+def rate_pk(platform: str, scope: str = "") -> str:
+    """The rate budget of one platform app: the shared one (§16.3), or, with a user id, that person's own (§124)."""
+    return f"RATE#{platform}#{scope}" if scope else f"RATE#{platform}"
 
 
 RATE_SK = "BUDGET"
@@ -314,6 +317,24 @@ def update_request(
     return kwargs
 
 
+def count_request(pk: str, sk: str, item_type: str, amounts: Mapping[str, float]) -> dict[str, Any]:
+    """An Update for ``Store.transact`` that adds numbers to counters, creating the item when it is not there
+    (``update_request`` needs an existing one)."""
+    names = {"#t": "type"}
+    values: dict[str, Any] = {":t": item_type}
+    adds = []
+    for i, (field, amount) in enumerate(amounts.items()):
+        names[f"#n{i}"] = field
+        values[f":n{i}"] = to_dynamo(amount)
+        adds.append(f"#n{i} :n{i}")
+    return {
+        "Key": {"pk": pk, "sk": sk},
+        "UpdateExpression": "SET #t = :t ADD " + ", ".join(adds),
+        "ExpressionAttributeNames": names,
+        "ExpressionAttributeValues": values,
+    }
+
+
 def delete_request(
     pk: str,
     sk: str,
@@ -519,6 +540,22 @@ class Store:
         if len(actions) > MAX_TRANSACT_ITEMS:
             raise ValueError("too many items for one transaction")
         self._call(self._table.meta.client.transact_write_items, TransactItems=actions)
+
+    def delete_counted(self, pk: str, sk: str, updates: list[dict[str, Any]]) -> None:
+        """Deletes one item and applies ``updates`` in one transaction, so nothing is counted twice. A cancelled
+        transaction is not proof that the item is gone (another transaction on the same counter cancels it too): the
+        item is read again, and while it is there the delete is tried again. Gone means an earlier call counted it.
+        ``ConditionFailed`` when it is still there after the last try."""
+        for attempt in range(COUNTED_TRIES):
+            try:
+                self.transact(updates=updates, deletes=[delete_request(pk, sk)])
+                return
+            except ConditionFailed:
+                if self.get(pk, sk) is None:
+                    return
+                if attempt == COUNTED_TRIES - 1:
+                    raise
+                time.sleep(0.05 * 2**attempt * random.uniform(0.5, 1.5))  # noqa: S311  spreads colliding calls
 
     def batch_get(self, keys: Iterable[tuple[str, str]]) -> list[Item]:
         """The items that exist among ``keys`` (BatchGetItem, at most 100 keys per call), in no particular order."""

@@ -1390,3 +1390,20 @@ Statistics shows the viewers' countries ([CONTRACTS §123](CONTRACTS.md#123-wher
 - AC1. The countries with the most viewers over all platforms together, biggest first.
 - AC2. The same for each platform the owner posts to.
 - AC3. A platform that shares no countries says so; nothing is guessed.
+
+## BR-116: Set up like the owner did (2026-12-25)
+
+Anyone with an account can connect every platform ([CONTRACTS §124](CONTRACTS.md#124-own-keys-anyone-sets-up-posting-like-the-owner-did-owner-request-2026-12-25), [§125](CONTRACTS.md#125-clearer-setup-steps-owner-request-2026-12-25)).
+
+- AC1. With their own keys, through the same steps, or in one tap where the owner's app allows it.
+- AC2. Nobody can read, change or use another person's keys, or the owner's. One account belongs to one person.
+- AC3. What was connected before still works. Deleting a person removes their keys.
+- AC4. Steps have one action per line and say what you should see.
+
+## BR-117: Your users (2026-12-25)
+
+A page under Statistics, for the owner only ([CONTRACTS §126](CONTRACTS.md#126-your-users-owner-request-2026-12-25)).
+
+- AC1. How many people use the app, new people per month, how far they get, who comes back and what the AI cost.
+- AC2. No name, email or id. The owner is not counted.
+- AC3. Works with no users and with no earlier data, and never shows a made-up number.

@@ -35,9 +35,8 @@ export const x: SetupGuide = {
           icon: "card",
           title: "Ask a grown-up for a card",
           say: [
-            "X charges a little for every post: about 1.5 cents.",
-            "Ask a grown-up to help with a normal credit or debit card.",
-            "Prepaid cards get no bonus.",
+            "X costs money: about $1.50 for 100 clips.",
+            "Get a normal credit or debit card. Ask a grown-up.",
           ],
           extra: "x-cost",
         },
@@ -54,7 +53,7 @@ export const x: SetupGuide = {
           say: [
             "Open the X Developer Console with the same X account.",
             "Accept the **Developer Agreement and Policy**.",
-            "In the use-case box, paste the text below.",
+            "Asked what you will do with X? Paste the text below.",
           ],
           open: { label: "Open the X Developer Console", url: "https://console.x.com/" },
           copy: [{ label: "Use case", value: { ref: "xUseCase" } }],
@@ -65,8 +64,10 @@ export const x: SetupGuide = {
           title: "Buy a few credits",
           say: [
             "Open **Billing**, then **Credits**. Save the card with your grown-up.",
-            "Buy the smallest amount. Set a spending limit of $10.",
+            "Buy the smallest amount.",
+            "Set a spending limit of $10.",
             "Leave auto-recharge OFF.",
+            "You should see your credit balance.",
             "X may add $20 free after the first purchase.",
           ],
         },
@@ -77,8 +78,9 @@ export const x: SetupGuide = {
           say: [
             "Open **Apps**. Press **Create App** (or **New App**).",
             "Name: paste it (taken? add your name). Description: paste it. Press **Create**.",
-            "Clip Factory does NOT need the API Key, API Secret, Bearer Token or Access Token.",
-            "Press **Close**.",
+            "A box with keys opens.",
+            "See **Client ID** and **Client Secret**? Paste them in step 10 first.",
+            "Then press **Close**. You don't need the other keys.",
           ],
           copy: [
             { label: "App name", value: { ref: "appName" } },
@@ -97,7 +99,8 @@ export const x: SetupGuide = {
           title: "Open the sign-in settings",
           say: [
             "Open your app, then **Keys & Tokens**.",
-            "Next to **User authentication settings**, press **Set up** (or **Edit**).",
+            "You should see **User authentication settings**.",
+            "Next to it, press **Set up** (or **Edit**).",
           ],
         },
         {
@@ -127,7 +130,8 @@ export const x: SetupGuide = {
           icon: "paste",
           title: "Paste Client ID and Secret",
           say: [
-            "Copy the **Client ID** and the **Client Secret**. X shows them only once.",
+            "X shows these only once.",
+            "Copy the **Client ID** and the **Client Secret**.",
             "Paste them below. Press **Save keys**, then **Close** on X.",
           ],
           paste: ["clientId", "clientSecret"],

@@ -1,5 +1,5 @@
 {
-  "version": "ae095616d23f",
+  "version": "a84c83b20517",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
@@ -111,6 +111,7 @@
     "/library?view=week",
     "/money",
     "/stats",
+    "/stats/people",
     "/campaigns",
     "/campaigns/find",
     "/campaigns/{campaignId}",
@@ -1885,7 +1886,7 @@
         "shorts",
         "set up youtube"
       ],
-      "answer": "Open **Set up posting** and tap **YouTube**. Follow its steps one by one: make your key, paste it, then tap **Connect YouTube**. You do it once, then Clip Factory posts there by itself.",
+      "answer": "Open **Set up posting** and tap **YouTube**. Follow its steps one by one: make your key, paste it, then tap **Connect YouTube**. You do it once. You need a YouTube channel. Invited here? Tap **Connect YouTube**, or **Use my own keys**.",
       "steps": [
         "Tap **Settings**.",
         "Tap **Posting**, then **Set up posting**.",
@@ -1929,7 +1930,7 @@
         "reels",
         "set up instagram"
       ],
-      "answer": "Open **Set up posting** and tap **Instagram**. Follow its steps one by one: make your key, paste it, then tap **Connect Instagram**. You do it once, then Clip Factory posts there by itself.",
+      "answer": "Open **Set up posting** and tap **Instagram**. Follow its steps one by one: make your key, paste it, then tap **Connect Instagram**. You do it once. Do Facebook first: Instagram needs a Page. Invited here? Tap **Connect Instagram**, or **Use my own keys**.",
       "steps": [
         "Tap **Settings**.",
         "Tap **Posting**, then **Set up posting**.",
@@ -1972,7 +1973,7 @@
         "post to facebook",
         "set up facebook"
       ],
-      "answer": "Open **Set up posting** and tap **Facebook**. Follow its steps one by one: make your key, paste it, then tap **Connect Facebook**. You do it once, then Clip Factory posts there by itself.",
+      "answer": "Open **Set up posting** and tap **Facebook**. Follow its steps one by one: make your key, paste it, then tap **Connect Facebook**. You do it once. You need a Page you control. Invited here? Tap **Connect Facebook**, or **Use my own keys**.",
       "steps": [
         "Tap **Settings**.",
         "Tap **Posting**, then **Set up posting**.",
@@ -2015,7 +2016,7 @@
         "post to tiktok",
         "set up tiktok"
       ],
-      "answer": "Open **Set up posting** and tap **TikTok**. Follow its steps one by one: make your key, paste it, then tap **Connect TikTok**. You do it once, then Clip Factory posts there by itself.",
+      "answer": "Open **Set up posting** and tap **TikTok**. Follow its steps one by one: make your key, paste it, then tap **Connect TikTok**. You do it once. Invited here? **Set up on my Mac** comes first.",
       "steps": [
         "Tap **Settings**.",
         "Tap **Posting**, then **Set up posting**.",
@@ -2059,7 +2060,7 @@
         "tweet",
         "set up x"
       ],
-      "answer": "Open **Set up posting** and tap **X**. Follow its steps one by one: make your key, paste it, then tap **Connect X**. You do it once, then Clip Factory posts there by itself.",
+      "answer": "Open **Set up posting** and tap **X**. Follow its steps one by one: make your key, paste it, then tap **Connect X**. You do it once. X costs money: about $1.50 for 100 clips. Invited here? Tap **Connect X**, or **Use my own keys**.",
       "steps": [
         "Tap **Settings**.",
         "Tap **Posting**, then **Set up posting**.",
@@ -2103,7 +2104,7 @@
         "set up posting",
         "how many ready"
       ],
-      "answer": "**Set up posting** shows how many of the five places are ready, and a card for each one.",
+      "answer": "**Set up posting** shows how many of the five places are ready, and a card for each one. About 2 hours in all, stop any time: open **Before you start** for what each needs.",
       "steps": [
         "Tap **Settings**.",
         "Tap **Posting**, then **Set up posting**."

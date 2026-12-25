@@ -19,6 +19,7 @@ import { CR_LOAD_FAILED, CR_SETUP_PATH, crCardLine, crSetupCount, crSetupDone, c
 import { crBridge } from "../../../lib/crConnect.ts";
 import { staggerStyle } from "../../../lib/drawIn.tsx";
 import { MemberList } from "./MemberList.tsx";
+import { BeforeYouStart } from "./ownKeys.tsx";
 import { useSetup } from "./useSetup.ts";
 import { useSkips } from "./useSkips.ts";
 import { PressLabel, usePressState } from "../../../lib/press.tsx";
@@ -49,6 +50,7 @@ function OwnerSetupList() {
   const failed = !!error && !data;
   return (
     <>
+      {failed || data?.platforms.every((p) => fullyReady(p)) ? null : <BeforeYouStart />}
       {failed ? null : (
         // One card for the count: the ring, and the floating list's state as its one short line. #setup-todo stays an
         // anchor here, so search, Ask and the settings tree still land on the list's state.

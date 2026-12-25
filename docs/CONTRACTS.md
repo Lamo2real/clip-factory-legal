@@ -26449,3 +26449,76 @@ most, where my viewers are from ... which countries they're from".
 * **123.4 Card.** After "Views per day": "Where your viewers are", the first country large, the top five over all
   platforms, then each platform's top three with its mark and what was counted. "No countries yet" or "TikTok doesn't
   share countries" instead of a guess. The fold says the total is an estimate and how much of the views it covers.
+
+## 124. Own keys: anyone sets up posting like the owner did (owner request, 2026-12-25)
+
+Members bring their own developer app (BR-116, ADR-189).
+
+The owner: "the same process I had setting this up, Clip Factory, for myself ... any other person should be able to do
+it the same". Changes §109 M2 and §110 S1 for posting keys only. The owner's secret names, data, tokens and flow do not
+change, and nothing a person already connected changes.
+
+- K1. A member's app: `cf-prod/platforms/users/{sub}/{platform}/app`. No new AWS grant.
+- K2. Members only: each platform of `GET /v1/setup` and `GET /v1/setup/{p}` adds `keysMode` ("shared"|"own") and `sharedAvailable`.
+- K3. `sharedAvailable`: the owner's keys are saved, no shared gate is "action", and for instagram and facebook (meta) and tiktok the review word is "approved".
+- K4. No stored choice: "own" if the member saved keys; else "shared" if available or already connected through the shared app; else "own".
+- K5. `PATCH /v1/setup/{p} {keysMode}`: members only (owner 400). "shared" with neither availability nor a shared connection: 409. Ticking a step or saving keys in own mode stores "own".
+- K6. Own mode: keys, ticks, gates and files are the member's. Shared mode: `keys` is `{saved}`, and PUT/DELETE keys is 409 `shared_mode`.
+- K7. New or deleted own keys disconnect only an account connected through the own app.
+- K8. A member's tokens carry `appChoice` and `appClientId` from the single-use OAuth state item; no stamp means shared. An own-app Account has `appChoice: "own"`.
+- K9. A token is used, refreshed, revoked and kept alive only with its app. App gone or replaced: `needs_reconnect`, never another app.
+- K10. Own-app budgets are `RATE#{platform}#{sub}`; the shared app stays `RATE#{platform}`.
+- K11. Members also claim the handle (`ACCTOWNER tiktok#{handle}`, `instagram#@{handle}`) and are compared with the owner's, including the Mac helper's. Own-app TikTok with no handle: `no_accounts`.
+- K12. Verification file, members: the one line `tiktok-developers-site-verification=…`, `ACCTOWNER ttfile#{name}`, never the owner's name, at most 3, delete only their own.
+- K13. Deleting a person: revoke, then delete app secrets, their files and their budget items.
+- K14. Ask gives a member in own mode the setup steps.
+- K15. "Allow payment reading" is owner only (403 `owner_only`).
+- K16. A claim that is refused (a handle, or a Facebook login that is someone else's) leaves the person's old connection
+  and its claims exactly as they were. A member never gets the owner's scope: without the owner pointer the keys routes
+  answer 503.
+
+Screens (members):
+
+- W1. Shared mode: one tap **Connect** is the main button, with a quiet "Use my own keys" under it.
+- W2. Own mode, or no one tap yet: "Set up {platform}" opens the owner's guide (same step ids, order and titles, ring,
+  keys, Check it, TikTok's file). No Get paid. "Use one tap instead" shows when it is possible.
+- W3. TikTok: "Set up on my Mac" stays first. A TikTok that posts from the Mac keeps the simple page.
+- W4. The floating list reminds a member only of places they started with their own app. A skipped one can be un-skipped.
+- W5. A member's guide never speaks as the owner and never names Money, campaigns or the owner. `values.ownerEmail` is
+  the member's own.
+
+## 125. Clearer setup steps (owner request, 2026-12-25)
+
+One action per line in every guide.
+
+The owner: "be more clear on what the steps are to set everything up in Clip Factory so that you have Instagram set up,
+Facebook, YouTube, TikTok, and etc." Wins over the sentence count of §17.2; ids, count, order and titles do not change.
+
+- C1. One action per line, the warning first, what you should see at the end. At most 6 lines (it was 4) of 26 words.
+- C2. Set up posting opens with "About 2 hours in all. Stop any time." and one fold "Before you start": YouTube,
+  Facebook, Instagram, TikTok, X, each with minutes, what you need and the cost. Facebook comes before Instagram because
+  Instagram needs a Page. Gone when everything is ready. A member sees only the places they set up step by step, with
+  those minutes added up, and nothing when one tap (or the Mac, for TikTok) is all that is left.
+- C3. A platform's page says "Step N of M" while a counted step is left.
+- C4. The TikTok step about a private account says that the Mac way stays public.
+
+## 126. Your users (owner request, 2026-12-25)
+
+The owner's numbers about members (BR-117, ADR-190).
+
+The owner: "a separate sub page for statistics where I can see how many users I have, how it's performing, how many I'm getting every month".
+
+- Web: `/stats/people`, titled "Your users", opened from "Your users" in the Statistics header (also with no posts), with a way back. Owner only.
+- API: `GET /v1/stats/people` (`owner=True`; members 403 `owner_only`). Aggregates only: no name, email or id.
+- Counted: every person with a PROFILE who is not being deleted. The owner is never counted.
+- Active on a day: started a video (a follow-up only when they pressed "Make one" themselves, `followUp.byHand`), approved a clip or posted by hand. Automatic posts do not count. Opening the app is only "opened".
+- Answer: `{generatedAt, trackedSince, accounts, active {now, before|null}, opened, newThisMonth, newLastMonth, activated {done, of}, aiCost {dollars, perActive|null}, months[12] {month, count}, path[4] {key: signedUp|connected|made|posted, count}, cohorts[<=6] {month, size, cells[]}, results {videos, clips, posts, views, failed}, changes {stopped|null, cameBack|null, leftList, deleted}, unread}`.
+- Windows: the last 28 days including today, and the 28 before. With nobody joined before the current window, `before`, `stopped` and `cameBack` are null ("No earlier data yet").
+- `activated`: of people who joined 7 to 90 days ago, those with a clip posted in their first 7 days.
+- `cameBack` ("Started again" on the page): active now, not in the 28 days before, but used it before that. `stopped`: active then, not now.
+- Path steps are counted each on its own; a posted clip also counts as connected.
+- Cohorts: by join month; `cells[i]` is who made something in month +i. Future months are blank; the current one says "so far". A month also counts when USAGE counted a video.
+- AI cost: an estimate for members' videos in the window; monthly totals of deleted videos and people are spread over the month's days.
+- Counts first; a percent only for groups of 20 or more. Empty: "No users yet" with a button to Settings > People.
+- New data, additive: `PROFILE.activity {"yyyy-mm": day bitmask}` (months older than 24 are dropped when the person next opens the app), written with `lastSeenAt` and when the date changes. Deleting a member's video adds its dollars to `USAGE#{month}.deletedAiUsd` in one transaction. Deleting a person writes `TENANT/METRICS#{yyyy-mm} {deleted, joinedDeleted, aiUsd}` with the profile delete.
+- Cache: `TENANT/METRICS#LATEST`, 15 minutes; a partial answer (`unread > 0`) is not kept. At most 8 people read at once, 20 s budget. No new grant or index. No pages, IPs or devices stored.

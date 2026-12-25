@@ -24,10 +24,9 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 ### Part 1: Get ready
 
 #### 1. Have a YouTube channel
-- Open **youtube.com/account**.
-- No channel yet? Press your profile picture, then **Create a channel**.
-- Shorts are tall videos up to 3 minutes long.
-- A Short over 1 minute with copyrighted music gets blocked. Keep music clips under 60 seconds.
+- Press **Open YouTube**. See your channel name? Press **I did this**.
+- No channel? Click your picture, then **Create a channel**.
+- Shorts are tall videos up to 3 minutes. With music, keep them under 1 minute or they get blocked.
 
 #### 2. Use a computer
 - The developer websites work best on a computer. Use the same browser for every step.
@@ -41,10 +40,9 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 - You do not need a card. Skip any free-trial offer.
 
 #### 4. Make a project
-- Press **Open** (console.cloud.google.com/projectcreate).
-- Project name: press **Copy** next to App name and paste it.
-- Location: **No organization**. Press **Create**.
-- Wait for the bell. Check that "Clip Factory" is picked at the top.
+- Open the new project page. Paste the App name into **Project name**. Location: **No organization**.
+- Press **Create**. Wait until the bell says it is done.
+- Pick **Clip Factory** at the top.
 
 #### 5. Turn on YouTube Data API v3
 - Press **Open** (…/apis/library/youtube.googleapis.com). Press **Enable**.
@@ -55,19 +53,15 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 - If you see **Manage**, it is already on.
 
 #### 7. Start Google Auth Platform
-- Press **Open** (…/auth/overview). Press **Get started**.
-- App name: copy it. User support email: pick yours. Press **Next**.
-- Audience: **External**. Press **Next**.
-- Contact email: copy yours. Press **Next**.
-- Tick the User Data Policy box. Press **Continue**, then **Create**.
+- Press **Get started**. Paste the app name, pick your email, press **Next**.
+- Audience: **External**, **Next**. Contact email: paste it, **Next**.
+- Tick the User Data Policy box. **Continue**, then **Create**. You should see an overview page.
 
 #### 8. Fill in Branding
-- Press **Open** (…/auth/branding).
-- Under **App domain**, copy the Website, Privacy Policy and Terms of Service addresses into the three boxes
-  (home page, privacy policy link, terms of service link).
-- Press **Add domain** two times. Copy in the App domain, then the Return address domain.
-- Developer contact: copy your email. Leave the logo empty. Press **Save**.
-- If you see an error about a domain: tell Clip Factory support. A custom domain fixes it.
+- Paste each link into the **App domain** box with the same name.
+- Under **Authorized domains**, press **Add domain** and paste Domain 1. Do it again for Domain 2.
+- Developer contact: your email. Leave the logo empty. Press **Save**.
+- An error about a domain? Check you pasted only the domain. Still refused? Stop and ask for help.
 
 #### 9. Add the 3 permissions
 - Press **Open** (…/auth/scopes). Press **Add or remove scopes**.
@@ -76,17 +70,15 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 - "Your sensitive scopes" is normal. Do not worry.
 
 #### 10. Publish the app
-- Press **Open** (…/auth/audience). Press **Publish app** and confirm.
-- It must say **In production**. In **Testing**, YouTube stops working after 7 days.
-- Do NOT press **Prepare for verification**. You do not need it.
-- Clip Factory shows a warning on YouTube until you tick this step.
+- Do NOT press **Prepare for verification**.
+- Press **Publish app**, then **Confirm**.
+- You should see **In production**. In **Testing**, YouTube stops after 7 days.
 
 #### 11. Make the key
-- Press **Open** (…/auth/clients). Press **Create client**.
-- Application type: **Web application**. Name: copy the App name.
-- Under **Authorized redirect URIs**, press **Add URI**. Copy the Redirect URI and paste it.
-- Press **Create**.
-- Copy BOTH values now, or press **Download JSON**. Google shows the secret only once.
+- Keep the last window open. The secret shows only once.
+- **Create client**, type **Web application**, name: the App name.
+- **Authorized redirect URIs** › **Add URI**: paste the return address. **Create**.
+- Press **Download JSON**, or copy BOTH values.
 
 #### 12. Paste the key here
 - Paste the **Client ID** and the **Client secret** in the two boxes.
@@ -97,12 +89,11 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 ### Part 3: Connect
 
 #### 13. Connect YouTube
-- Press the big **Connect YouTube** button.
-- Pick your Google account, then your channel.
-- If you see "Google hasn't verified this app": press **Advanced**, then **Go to … (unsafe)**. It is your own app, so this is normal. It may show a web address instead of the name.
+- Press **Connect YouTube**. Pick your account, then your channel.
+- "Google hasn't verified this app"? **Advanced**, then **Go to … (unsafe)**. It is your own app, so it is safe.
 - Tick every box (or **Select all**). Press **Continue**.
-- You come back to Clip Factory with confetti and "Connected as …". This step ticks itself.
-- If you see `redirect_uri_mismatch`: wait 5 minutes and press Connect again. Still wrong? Do step 11 again with the **Copy** button.
+- You see **Connected as** your channel.
+- `redirect_uri_mismatch`? Wait 5 minutes and try again. Still wrong? Do step 11 again with **Copy**.
 
 ### Part 4: Go public
 

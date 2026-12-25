@@ -683,15 +683,18 @@ def chosen(platform: str, pending: dict[str, Any], choice_id: str, scopes: list[
     page_token = (pending.get("tokens") or {}).get(choice_id)
     if not page_token:
         raise Fail("error")
+    app: dict[str, Any] = {
+        str(k): pending[k] for k in ("appChoice", "appClientId") if k in pending
+    }  # §124: the app that issued them
     if platform == "instagram":
         page_id = (pending.get("pages") or {}).get(choice_id)
         if not page_id:
             raise Fail("error")
         token = _ig_token(choice_id, str(page_id), str(page_token), pending.get("userId"), pending.get(USER_TOKEN))
-        return Linked("connected", token=token, account=_meta_account(choice, scopes))
+        return Linked("connected", token={**token, **app}, account=_meta_account(choice, scopes))
     token = {"pageAccessToken": page_token, "pageId": choice_id, "userId": pending.get("userId")}
     token = _with_user_token(token, pending.get(USER_TOKEN))
-    return Linked("connected", token=token, account=_meta_account(choice, scopes))
+    return Linked("connected", token={**token, **app}, account=_meta_account(choice, scopes))
 
 
 def _x(env: OAuthEnv, keys: AppKeys, code: str, *, redirect: str, verifier: str | None, now: datetime) -> Linked:

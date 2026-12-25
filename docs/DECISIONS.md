@@ -4186,3 +4186,27 @@ would otherwise leave with its tick.
   called an estimate and says how much of all views it covers. TikTok is not switched to a Business account for this:
   the owner's paid-programme rules advise against one.
 - **Known limit.** Whether Facebook gives countries for Reels is only known from the first daily run's log.
+
+## ADR-189 A person may bring their own developer app
+
+- **Context.** Anyone should be able to set up like the owner did
+  ([CONTRACTS §124](CONTRACTS.md#124-own-keys-anyone-sets-up-posting-like-the-owner-did-owner-request-2026-12-25)). One
+  shared developer app reaches strangers only after Meta's, Google's and TikTok's reviews.
+- **Decision.** Per platform a person uses the owner's app with one tap where that works, or their own through the same
+  guide. One resolver (`oauth/appkeys.py`) picks keys, and a token stays with the app that issued it, with its own budget.
+  This replaces ADR-177's "no developer-key steps" only for own keys or where one tap is not ready.
+- **Costs.** Secrets Manager bills about $0.40 a month per secret, so about $4 a month for a person with five own apps.
+- **Limits.** Each platform's rules still apply to each app. A person's own app lists our website, Privacy and Terms
+  pages, and TikTok's check file for it sits at our web root (its one-line format only). Whether the platforms accept that is not
+  tested. Deauthorize calls from a person's own Meta app are not verified. The shared X app still spends the owner's
+  X limit.
+
+## ADR-190 User numbers come from stored data
+
+- **Context.** The owner wants to see how many people use the app
+  ([CONTRACTS §126](CONTRACTS.md#126-your-users-owner-request-2026-12-25)).
+- **Decision.** Work them out when asked and keep the answer 15 minutes. Add only the days a person opened the app and
+  monthly counts with no names when someone is deleted. No analytics service. Counts first, percents only from 20 people,
+  because small groups make percents jump.
+- **Limits.** Opened days start on 25 Dec 2026. Deleted videos leave the totals. Past a few thousand people this needs a
+  scheduled job.

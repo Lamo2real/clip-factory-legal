@@ -1,5 +1,8 @@
 ## The setup list
 
+**About 2 hours in all. Stop any time.** Use one computer and one browser. Do Facebook before Instagram: Instagram
+needs a Page. People you invite tap **Connect**, or **Use my own keys** and follow these same steps.
+
 Do each one once. After that Clip Factory posts by itself. You can do them in any order and stop at any time: the app
 remembers where you were and opens the next step for you.
 

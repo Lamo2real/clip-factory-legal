@@ -17,6 +17,8 @@ also gives full ``Credentials`` (the app keys and the token secret) to the publi
   platform. A refused refresh marks the Account ``needs_reconnect`` and never deletes a secret.
 
 Token secrets are read uncached: a reconnect elsewhere must never leave an old token in a warm container.
+The app keys are those of the app that issued the token (``appkeys.for_token``, §124): when that app is gone or
+replaced the Account is ``needs_reconnect``; another app's keys are never tried.
 """
 
 from __future__ import annotations
@@ -28,12 +30,12 @@ from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
 
-from .. import db, tenant
+from .. import db, tenant, tiktok_account
 from ..clock import iso, parse
 from ..log import log
 from ..platforms.base import NotConnectedError, ReconnectNeededError, RetryablePublishError
 from ..together import together
-from . import META, OAuthEnv, label, providers, setup
+from . import META, OAuthEnv, appkeys, label, providers, setup
 from .providers import AppKeys
 
 REFRESH_MARGIN = timedelta(minutes=5)
@@ -112,19 +114,29 @@ class SecretsTokenProvider:
         """The per-user same-account check before every upload (§109): the platform account must still be this
         person's. A legacy account has no ``ACCTOWNER`` item and is fine."""
         holder = tenant.account_holder(self.store, platform, str(account.get("accountId") or ""))
+        if not (holder and holder != _user_id(account)) and platform == "tiktok" and self._scope(account):
+            # §124: the same TikTok has another id under another app, so a member's handle is checked too.
+            holder = tenant.account_holder(self.store, platform, tiktok_account.clean(account.get("handle")))
         if holder and holder != _user_id(account):
             raise NotConnectedError(f"That {label(platform)} account is connected by someone else. Connect your own.")
 
     def credentials(self, platform: str, account: dict[str, Any]) -> Credentials:
         secrets = self.env.secrets
         self._not_someone_elses(platform, account)
-        # The app keys and the token are two Secrets Manager reads that do not depend on each other: at once (§96).
-        app_secret, token = together(
-            partial(secrets.read, secrets.name(platform, "app"), fresh=True),
-            partial(secrets.read, secrets.name(platform, "token", self._scope(account)), fresh=True),
+        scope = self._scope(account)
+        # The shared app's keys and the token are two Secrets Manager reads that do not depend on each other: at once
+        # (§96). A token from the person's own app (§124) reads those keys after.
+        shared, token = together(
+            partial(appkeys.for_choice, self.env, platform, scope, appkeys.SHARED),
+            partial(secrets.read, secrets.name(platform, "token", scope), fresh=True),
         )
-        keys = AppKeys.from_secret(app_secret)
-        if keys is None or token is None:
+        if token is None:
+            raise NotConnectedError(f"Connect {label(platform)} in Settings › Posting › Set up posting.")
+        own = appkeys.choice_of(token) == appkeys.OWN
+        keys = appkeys.for_token(self.env, platform, scope, token) if own else appkeys.issued(shared, token)
+        if keys is None:
+            if own or shared is not None:  # its app was deleted or replaced: never try another one
+                raise self.mark_dead(platform, account)
             raise NotConnectedError(f"Connect {label(platform)} in Settings › Posting › Set up posting.")
         if platform in REFRESHING and self._expiring(token):
             token = self._refresh(platform, account, keys, token)
@@ -148,8 +160,9 @@ class SecretsTokenProvider:
         if platform not in REFRESHING or account.get("status") != "connected":
             return "not_connected"
         secrets = self.env.secrets
-        keys = AppKeys.from_secret(secrets.read(secrets.name(platform, "app"), fresh=True))
-        token = secrets.read(secrets.name(platform, "token", self._scope(account)), fresh=True)
+        scope = self._scope(account)
+        token = secrets.read(secrets.name(platform, "token", scope), fresh=True)
+        keys = None if token is None else appkeys.for_token(self.env, platform, scope, token)
         if keys is None or token is None:
             return "not_connected"
 

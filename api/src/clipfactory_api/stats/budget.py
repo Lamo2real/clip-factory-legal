@@ -16,6 +16,7 @@ Single-owner app: the budget is app-wide, not per user.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -74,8 +75,14 @@ def next_month(now: datetime) -> datetime:
     return datetime(year, month, 1, tzinfo=UTC)
 
 
-def get_budget(store: db.Store, platform: str) -> dict[str, Any]:
-    return store.get(db.rate_pk(platform), db.RATE_SK) or {}
+def scope_of(account: Mapping[str, Any] | None) -> str:
+    """Whose budget an account spends (§124): "" is the shared app's, a user id is that person's own developer app."""
+    own = bool(account) and (account or {}).get("appChoice") == "own"
+    return str((account or {}).get("userId") or "") if own else ""
+
+
+def get_budget(store: db.Store, platform: str, scope: str = "") -> dict[str, Any]:
+    return store.get(db.rate_pk(platform, scope), db.RATE_SK) or {}
 
 
 def blocked_until(item: dict[str, Any], now: datetime) -> datetime | None:
@@ -91,25 +98,26 @@ def reserve(
     *,
     ids: list[str] | tuple[str, ...] = (),
     cfg: config.PlatformsConfig | None = None,
+    scope: str = "",
 ) -> Reservation:
     """Claims ``cost`` (requests, or YouTube quota units) for one platform request. ``ids`` are the stats ids the
     request reads (X bills per post read, free again within the same UTC day)."""
     cfg = cfg or config.load()
     budget = cfg.platform(platform).budget
     for _ in range(CAS_ATTEMPTS):
-        item = get_budget(store, platform)
+        item = get_budget(store, platform, scope)
         until = blocked_until(item, now)
         if until is not None:
             return Blocked(platform, until, str(item.get("blockedReason") or "blocked"))
         planned = _plan(platform=platform, budget=budget, item=item, cost=cost, now=now, ids=ids)
         if isinstance(planned, Blocked):
             if planned.reason == "monthly_cap":
-                _set_block(store, platform, planned.next_allowed_at, planned.reason, now)
+                _set_block(store, platform, planned.next_allowed_at, planned.reason, now, scope=scope)
             return planned
         if planned is None:
             return Reserved(platform, cost)  # Meta: nothing to count, the usage header decides (record)
         try:
-            _write(store, platform, item, planned, now)
+            _write(store, platform, item, planned, now, scope=scope)
         except db.ConditionFailed:
             continue  # someone else reserved meanwhile: read again
         return Reserved(platform, cost)
@@ -167,7 +175,9 @@ def _plan(
     return None  # meta_buc
 
 
-def _write(store: db.Store, platform: str, item: dict[str, Any], fields: dict[str, Any], now: datetime) -> None:
+def _write(
+    store: db.Store, platform: str, item: dict[str, Any], fields: dict[str, Any], now: datetime, *, scope: str = ""
+) -> None:
     version = int(item.get("version") or 0)
     sets = {"type": "rate", "platform": platform, "updatedAt": iso(now), "version": version + 1, **fields}
     names = {f"#f{i}": k for i, k in enumerate(sets)}
@@ -185,10 +195,12 @@ def _write(store: db.Store, platform: str, item: dict[str, Any], fields: dict[st
     else:
         condition = "attribute_not_exists(pk)"
         names.pop("#ver")
-    store.update_expr(db.rate_pk(platform), db.RATE_SK, update, condition=condition, names=names, values=values)
+    store.update_expr(db.rate_pk(platform, scope), db.RATE_SK, update, condition=condition, names=names, values=values)
 
 
-def _set_block(store: db.Store, platform: str, until: datetime, reason: str, now: datetime, **extra: Any) -> None:
+def _set_block(
+    store: db.Store, platform: str, until: datetime, reason: str, now: datetime, *, scope: str = "", **extra: Any
+) -> None:
     fields: dict[str, Any] = {
         "type": "rate",
         "platform": platform,
@@ -197,15 +209,15 @@ def _set_block(store: db.Store, platform: str, until: datetime, reason: str, now
         "blockedReason": reason,
         **extra,
     }
-    _set(store, platform, fields)
+    _set(store, platform, fields, scope)
     log("warning", "stats.blocked", platform=platform, reason=reason, until=iso(until))
 
 
-def _set(store: db.Store, platform: str, fields: dict[str, Any]) -> None:
+def _set(store: db.Store, platform: str, fields: dict[str, Any], scope: str = "") -> None:
     names = {f"#f{i}": k for i, k in enumerate(fields)}
     values = {f":f{i}": v for i, v in enumerate(fields.values())}
     update = "SET " + ", ".join(f"#f{i} = :f{i}" for i in range(len(fields)))
-    store.update_expr(db.rate_pk(platform), db.RATE_SK, update, names=names, values=values)
+    store.update_expr(db.rate_pk(platform, scope), db.RATE_SK, update, names=names, values=values)
 
 
 def parse_buc(headers: dict[str, str]) -> dict[str, Any] | None:
@@ -250,6 +262,7 @@ def record(
     now: datetime,
     *,
     cfg: config.PlatformsConfig | None = None,
+    scope: str = "",
 ) -> datetime | None:
     """Stores what the platform's answer said about our usage; returns ``blockedUntil`` when it set one."""
     cfg = cfg or config.load()
@@ -258,13 +271,13 @@ def record(
     if kind == "daily_units":
         if meta.status == 403 and meta.error_code in set(budget.get("blockOn") or []):
             until = youtube_next_reset(now)
-            _set_block(store, platform, until, str(meta.error_code), now)
+            _set_block(store, platform, until, str(meta.error_code), now, scope=scope)
             return until
         return None
     if kind == "per_minute":
         if meta.status == 429 or (meta.error_code and meta.error_code in set(budget.get("blockOn") or [])):
             until = now + TIKTOK_BLOCK
-            _set_block(store, platform, until, str(meta.error_code or "rate_limit_exceeded"), now)
+            _set_block(store, platform, until, str(meta.error_code or "rate_limit_exceeded"), now, scope=scope)
             return until
         return None
     if kind == "meta_buc":
@@ -276,32 +289,33 @@ def record(
         throttle = {str(c) for c in budget.get("throttleCodes") or []}
         if meta.error_code is not None and meta.error_code in throttle:
             until = now + timedelta(minutes=max(eta, int(budget["minBlockMinutes"])))
-            _set_block(store, platform, until, f"throttled_{meta.error_code}", now, **fields)
+            _set_block(store, platform, until, f"throttled_{meta.error_code}", now, scope=scope, **fields)
             return until
         level = max((float(buc[k]) for k in ("callCount", "totalCputime", "totalTime")), default=0) if buc else 0
         if level >= float(budget["stopAtPercent"]):
             until = now + timedelta(minutes=max(eta, META_MIN_STOP_BLOCK_MINUTES))
-            _set_block(store, platform, until, "usage_high", now, **fields)
+            _set_block(store, platform, until, "usage_high", now, scope=scope, **fields)
             return until
         if fields:
-            _set(store, platform, {"type": "rate", "platform": platform, "updatedAt": iso(now), **fields})
+            _set(store, platform, {"type": "rate", "platform": platform, "updatedAt": iso(now), **fields}, scope)
         return None
     # x
     reset = datetime.fromtimestamp(meta.retry_after, UTC) if meta.retry_after else None
     remaining = to_int(meta.headers.get("x-rate-limit-remaining"))
     if meta.status == 429 or remaining == 0:
         until = reset if reset is not None and reset > now else now + timedelta(minutes=X_WINDOW_MINUTES)
-        _set_block(store, platform, until, "rate_limited", now, resetAt=iso(until))
+        _set_block(store, platform, until, "rate_limited", now, resetAt=iso(until), scope=scope)
         return until
     if reset is not None:
-        _set(store, platform, {"type": "rate", "platform": platform, "updatedAt": iso(now), "resetAt": iso(reset)})
+        fields = {"type": "rate", "platform": platform, "updatedAt": iso(now), "resetAt": iso(reset)}
+        _set(store, platform, fields, scope)
     return None
 
 
 X_POST_CAP_TEXT = "Clip Factory stopped X at your $10 limit this month."
 
 
-def charge_post(store: db.Store, now: datetime, *, cfg: config.PlatformsConfig | None = None) -> bool:
+def charge_post(store: db.Store, now: datetime, *, cfg: config.PlatformsConfig | None = None, scope: str = "") -> bool:
     """Counts one X post (``budget.usdPerPost``, §17.7) into ``monthUsd`` before it is sent. False when that would
     go over ``monthlyUsd`` (nothing is counted then). Same compare-and-swap as ``reserve``."""
     cfg = cfg or config.load()
@@ -311,7 +325,7 @@ def charge_post(store: db.Store, now: datetime, *, cfg: config.PlatformsConfig |
         return True
     month_key = now.astimezone(UTC).strftime("%Y-%m")
     for _ in range(CAS_ATTEMPTS):
-        item = get_budget(store, "x")
+        item = get_budget(store, "x", scope)
         spent = float(item.get("monthUsd") or 0) if item.get("monthKey") == month_key else 0.0
         if spent + price > float(budget["monthlyUsd"]) + 1e-9:
             log("warning", "stats.x_post_cap", monthUsd=spent)
@@ -320,7 +334,7 @@ def charge_post(store: db.Store, now: datetime, *, cfg: config.PlatformsConfig |
         if "dayPostIds" in item:
             fields["dayPostIds"] = set(item["dayPostIds"])
         try:
-            _write(store, "x", item, fields, now)
+            _write(store, "x", item, fields, now, scope=scope)
         except db.ConditionFailed:
             continue
         return True

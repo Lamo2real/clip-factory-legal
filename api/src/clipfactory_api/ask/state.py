@@ -125,7 +125,7 @@ class Reader:
             counted = [st for st in self.steps.get(platform, []) if not st.get("optional")]
             done = [st for st in counted if _step_done(st, s, done_ids)]
             nxt = next((st for st in counted if not _step_done(st, s, done_ids)), None)
-            if member:  # a member has no developer steps (§110): connecting is one button
+            if member and s.get("keysMode") != "own":  # one tap has no developer steps (§124)
                 nxt = None
             connected = account.get("status") == "connected"
             if s.get("ready"):
@@ -154,6 +154,8 @@ class Reader:
                 "keysSaved": bool((s.get("keys") or {}).get("saved")),
                 "gates": [{"gate": g.get("key"), "state": g.get("state")} for g in gates],
             }
+            if member:
+                row["keysMode"] = s.get("keysMode")
             if words:
                 row["accountName"] = account.get("displayName") or account.get("name")
             out.append(row)
