@@ -140,7 +140,8 @@ describe("planFor", () => {
 
   it("shows the steps this iPhone browser really has, and says to open Safari first elsewhere", () => {
     expect(planFor("ios", manifest, false, UA.iphone)).toEqual({ kind: "ios-steps", way: "safari-share" });
-    expect(planFor("ios", manifest, false, UA.iphone.replace("Version/18.1", "Version/27.2"))).toEqual({ kind: "ios-steps", way: "safari-menu" });
+    expect(planFor("ios", manifest, false, UA.iphone.replace("Version/18.1", "Version/27.2"))).toEqual({ kind: "ios-steps", way: "safari-lines" });
+    expect(iosWay(UA.iphone.replace("Version/18.1", "Version/26.1"))).toBe("safari-dots");
     expect(planFor("ios", manifest, false, UA.iphoneChrome)).toEqual({ kind: "ios-steps", way: "chrome" });
     expect(iosWay(UA.iphoneInstagram)).toBe("elsewhere");
     // An iPad (it says Macintosh) keeps Share in its toolbar.

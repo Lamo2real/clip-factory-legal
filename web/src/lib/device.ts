@@ -33,17 +33,18 @@ export function isIosSafari(userAgent: string): boolean {
 }
 
 /**
- * How this iPhone or iPad gets the app (§127): Safari keeps Share behind a menu button on iPhones since version 26
- * (iPads and older iPhones show Share itself), Chrome has its own Share, and anything else (a page inside Instagram,
+ * How this iPhone or iPad gets the app (§127): Safari keeps Share behind a menu button on iPhones: three dots at
+ * the right of the address in version 26, lines at its left since 27 (iPads and older iPhones show Share itself), Chrome has its own Share, and anything else (a page inside Instagram,
  * another browser, or a computer looking at the phone's steps) starts in Safari.
  */
-export type IosWay = "safari-menu" | "safari-share" | "chrome" | "elsewhere";
+export type IosWay = "safari-lines" | "safari-dots" | "safari-share" | "chrome" | "elsewhere";
 export function iosWay(userAgent: string): IosWay {
   if (/CriOS/i.test(userAgent)) return "chrome";
   if (!isIosSafari(userAgent)) return "elsewhere";
-  // The "OS 18_6" part is frozen on newer iPhones; Safari's own version is not.
+  // The "OS 18_7" part is frozen on newer iPhones; Safari's own version is not.
   const version = Number(/Version\/(\d+)/i.exec(userAgent)?.[1] ?? 0);
-  return /iPhone|iPod/i.test(userAgent) && version >= 26 ? "safari-menu" : "safari-share";
+  if (!/iPhone|iPod/i.test(userAgent) || version < 26) return "safari-share";
+  return version >= 27 ? "safari-lines" : "safari-dots";
 }
 
 export interface InstalledInput {

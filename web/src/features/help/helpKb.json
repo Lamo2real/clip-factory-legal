@@ -2314,11 +2314,11 @@
         "put on my phone",
         "put on my ipad"
       ],
-      "answer": "On iPhone and iPad, you add Clip Factory to your Home Screen from Safari.",
+      "answer": "Add Clip Factory to your Home Screen from Safari.",
       "steps": [
         "Open Clip Factory in **Safari**.",
-        "Tap the three dots, then **Share**. No dots? Tap **Share**.",
-        "Scroll down and tap **Add to Home Screen**.",
+        "Tap the button beside the address, then **Share**.",
+        "Tap **View More**, then **Add to Home Screen**.",
         "Tap **Add**."
       ],
       "actions": [
@@ -2355,7 +2355,7 @@
         "install app",
         "android app"
       ],
-      "answer": "On Android, your browser can install Clip Factory like any other app.",
+      "answer": "Your browser can install Clip Factory.",
       "steps": [
         "Tap the browser menu.",
         "Tap **Install app**. Some phones say **Add to Home screen**.",

@@ -345,26 +345,35 @@ function Steps({ list }: { list: PhoneStep[] }) {
   );
 }
 
-/** The taps on an iPhone or iPad, exactly as this browser shows them (§127). */
+/**
+ * The taps on an iPhone or iPad, as this browser shows them (§127). The lines, View More and the switch were tapped
+ * through on iOS 27.2.
+ */
 function IosSteps({ way }: { way: IosWay }) {
+  const behindMenu = way === "safari-lines" || way === "safari-dots";
   const share: Record<IosWay, string> = {
-    "safari-menu": "The square with an arrow pointing up.",
+    "safari-lines": "The first line in the menu.",
+    "safari-dots": "The square with an arrow pointing up.",
     "safari-share": "The square with an arrow pointing up. On an iPhone it is at the bottom, on an iPad at the top.",
     chrome: "The square with an arrow pointing up, at the right of the address.",
     elsewhere: "The square with an arrow pointing up. No Share? Tap the button beside the address first.",
   };
   const list: PhoneStep[] = [
-    { title: "Tap Share", art: way === "safari-menu" ? <MenuArt icon="shareIos" label="Share" /> : <ShareArt />, say: share[way] },
+    { title: "Tap Share", art: behindMenu ? <MenuArt icon="shareIos" label="Share" /> : <ShareArt />, say: share[way] },
     {
       title: "Tap Add to Home Screen",
       art: <MenuArt icon="plusSquare" label="Add to Home Screen" />,
-      say: "Scroll down to find it. Not there? Scroll to the end, tap Edit Actions and add it.",
+      say: way === "safari-lines" ? "Scroll down a little to find it." : "Scroll down to find it. Not there? Tap View More.",
     },
     { title: "Tap Add", art: <AddArt />, say: way === "chrome" ? "At the top right." : "At the top right. Leave Open as Web App on." },
     { title: "Open Clip Factory", art: <AppArt />, say: "It is on your Home Screen now. Sign in there one time." },
   ];
-  if (way === "safari-menu") {
-    list.unshift({ title: "Tap the three dots", art: <PageMenuArt />, say: "Beside the address, at the bottom. See Share already? Go to step 2." });
+  if (way === "safari-lines") {
+    list.splice(1, 0, { title: "Tap View More", art: <MenuArt icon="chevronDown" label="View More" />, say: "The arrow pointing down, at the right." });
+    list.unshift({ title: "Tap the lines", art: <PageMenuArt side="left" />, say: "At the left of the address, at the bottom." });
+  }
+  if (way === "safari-dots") {
+    list.unshift({ title: "Tap the three dots", art: <PageMenuArt side="right" />, say: "At the right of the address. See Share already? Go to step 2." });
   }
   return <Steps list={list} />;
 }
@@ -469,15 +478,18 @@ function MenuDotsArt() {
   );
 }
 
-/** Safari on a new iPhone: the address in the middle, the menu button at its right. */
-function PageMenuArt() {
+/** Safari on a new iPhone: the address, with the menu button at its left (27) or right (26). */
+function PageMenuArt({ side }: { side: "left" | "right" }) {
+  const hit = (
+    <span className="art__hit">
+      <Icon name={side === "left" ? "menu" : "more"} size={22} />
+    </span>
+  );
   return (
     <span className="art art--bar">
-      <Icon name="chevronLeft" size={16} />
+      {side === "left" ? hit : null}
       <span className="art__url" />
-      <span className="art__hit">
-        <Icon name="more" size={22} strokeWidth={3} />
-      </span>
+      {side === "right" ? hit : null}
     </span>
   );
 }

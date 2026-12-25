@@ -7,9 +7,9 @@ const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 
 const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const IPHONE_SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
-/** A new iPhone: Safari 26 and later keep Share behind the three dots (the "OS 18_6" part is frozen). */
+/** A new iPhone: Safari 27 keeps Share behind the lines (the "OS 18_7" part is frozen, as on iOS 27.2). */
 const IPHONE_NEW =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
 const IPHONE_INSTAGRAM =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 357.0.0.25.101";
 const IPHONE_CHROME =
@@ -179,13 +179,15 @@ test.describe("iPhone", () => {
 
 test.describe("a new iPhone", () => {
   test.use({ userAgent: IPHONE_NEW, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("starts with the three dots, where Safari keeps Share (§127)", async ({ page }) => {
+  test("starts with the lines, where Safari keeps Share (§127)", async ({ page }) => {
     await page.goto("/get-app");
     await settle(page);
     const steps = page.locator(".steps .step");
-    await expect(steps).toHaveCount(5);
-    await expect(steps.nth(0)).toContainText("Tap the three dots");
+    await expect(steps).toHaveCount(6);
+    await expect(steps.nth(0)).toContainText("Tap the lines");
     await expect(steps.nth(1)).toContainText("Tap Share");
+    await expect(steps.nth(2)).toContainText("Tap View More");
+    await expect(steps.nth(3)).toContainText("Tap Add to Home Screen");
   });
 });
 

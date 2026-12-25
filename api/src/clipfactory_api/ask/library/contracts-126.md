@@ -1,4 +1,4 @@
-## 126. Your users (owner request, 2026-12-25)
+## 126. Your users (2026-12-25)
 
 The owner's numbers about members (BR-117, ADR-190).
 
