@@ -744,6 +744,8 @@ def start_follow_up(
         for key in ("views", "multiple"):
             if reserved.get(key) is not None:
                 follow[key] = reserved[key]
+        if by_owner:
+            follow["byHand"] = True  # §126: a tap counts as using the app, an automatic follow-up does not
         extra: Item = {"followUpOf": follow_of, "followUp": follow}
         if original.get("sourceLanguage"):
             extra["sourceLanguage"] = original["sourceLanguage"]

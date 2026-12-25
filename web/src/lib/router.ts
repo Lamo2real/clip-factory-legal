@@ -24,7 +24,7 @@ export type Route =
   /** The money dashboard (§27.4). Its apps, period and sort live in the query, read by the page itself. */
   | { name: "money" }
   /** The stats page (§117): reach, views per day, what works and the forecast. Its period is read by the page itself. */
-  | { name: "stats" }
+  | { name: "stats"; page?: "people" }
   /**
    * Settings is a tree (docs/CONTRACTS.md §15.1): the field, a tree, or one of its branches. Posting › Set up
    * posting has one page per platform (`platform`, §17.1).
@@ -84,6 +84,7 @@ export function match(pathname: string, search = ""): Route {
   }
   if (path === "/money") return { name: "money" };
   if (path === "/stats") return { name: "stats" };
+  if (path === "/stats/people") return { name: "stats", page: "people" };
   if (path === "/campaigns") return { name: "campaigns" };
   if (path === "/campaigns/find") return { name: "campaigns_find" };
   const campaign = /^\/campaigns\/([0-9A-Za-z-]{1,64})$/.exec(path);

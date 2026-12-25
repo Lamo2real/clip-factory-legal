@@ -261,3 +261,23 @@ for (const v of VIEWPORTS) {
     await ctx.close();
   });
 }
+
+// "Your users" (§126): the owner's sub page of Statistics.
+for (const v of VIEWPORTS.filter((x) => x.w === 320 || x.w === 1280)) {
+  test(`Your users opens from Statistics and fits: ${label(v)}`, async ({ browser }) => {
+    const ctx = await context(browser, v);
+    const page = await ctx.newPage();
+    await open(page);
+    const main = page.locator(PAGE);
+    await main.getByRole("link", { name: "Your users" }).click();
+    await expect(page).toHaveURL(/\/stats\/people$/);
+    await expect(main.getByRole("heading", { level: 1, name: "Your users" })).toBeVisible();
+    await expect(main.locator('[data-users="quick"]')).toContainText("Posted within 7 days");
+    const over = await findOverflow(page);
+    expect(over.page, `${label(v)}: sideways scroll ${JSON.stringify(over.items.slice(0, 3))}`).toBeLessThanOrEqual(over.viewport);
+    expect((await main.getByRole("link", { name: "Statistics" }).boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    await main.getByRole("link", { name: "Statistics" }).click();
+    await expect(page).toHaveURL(/\/stats$/);
+    await ctx.close();
+  });
+}
