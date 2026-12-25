@@ -12,7 +12,7 @@ most, where my viewers are from ... which countries they're from".
   |---|---|---|
   | YouTube | Analytics views by country, 28 days (§117 S8), now the top 45 kept | `views` |
   | Instagram | first that answers: `reached_audience_demographics`, `engaged_audience_demographics` (both `this_month`), `follower_demographics` | `reached`, `engaged`, `followers` |
-  | Facebook | first that answers: the Page's `page_follows_country`, then `total_video_views_by_country_id`, `post_video_view_time_by_country_id` (the 15 most viewed Reels added up) | `followers`, `views`, `watched` |
+  | Facebook | first that answers: `total_video_views_by_country_id`, `post_video_view_time_by_country_id` (the 15 most viewed Reels added up), the Page's `page_follows_country` | `views`, `watched`, `followers` |
   | TikTok, X | nothing: their APIs give an app no countries | |
 
   No new permission. Meta answers only with at least 100 people counted. In production (2026-12-25) it refused both Reel
