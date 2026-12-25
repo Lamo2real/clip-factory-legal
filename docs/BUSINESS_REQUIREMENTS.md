@@ -1382,3 +1382,11 @@ The owner can pick OpenAI's GPT 6.3 Astra for clip jobs; if it is not turned on,
 - AC2. Clips too short for a platform's program are not counted, and the card says so.
 - AC3. It says reused clips may earn nothing.
 - AC4. It never mixes with real money: the Money page and totals show only what platforms reported.
+
+## BR-115: Where the viewers are (2026-12-25)
+
+Statistics shows the viewers' countries ([CONTRACTS §123](CONTRACTS.md#123-where-the-viewers-are-owner-request-2026-12-25)).
+
+- AC1. The countries with the most viewers over all platforms together, biggest first.
+- AC2. The same for each platform the owner posts to.
+- AC3. A platform that shares no countries says so; nothing is guessed.

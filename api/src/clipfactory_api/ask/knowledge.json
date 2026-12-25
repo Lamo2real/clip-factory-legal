@@ -1,5 +1,5 @@
 {
- "version": "860a6073d160",
+ "version": "f8b8b0975b8e",
  "parts": [
   {
    "id": "app-map",
@@ -748,6 +748,12 @@
    "title": "CONTRACTS: 122. If you were monetized (owner request, 2026-12-24)",
    "line": "The owner: \"i also want you to include how much i would have earned if i was monitized for each platform and a total",
    "chars": 4188
+  },
+  {
+   "id": "contracts-123",
+   "title": "CONTRACTS: 123. Where the viewers are (owner request, 2026-12-25)",
+   "line": "The owner: \"add something to my statistics, which is per platform where I have most, and also in total where I have",
+   "chars": 2230
   },
   {
    "id": "adr-01",
@@ -1854,6 +1860,12 @@
    "chars": 940
   },
   {
+   "id": "adr-188",
+   "title": "DECISIONS: ADR-188 Viewers' countries per platform, and a total weighed by views",
+   "line": "The owner wants to see which countries the viewers are from, per platform and in total",
+   "chars": 767
+  },
+  {
    "id": "architecture-overview",
    "title": "ARCHITECTURE: Overview",
    "line": "The numbers match the numbered flows in the diagram.",
@@ -2566,6 +2578,12 @@
    "title": "BUSINESS_REQUIREMENTS: BR-114: What the owner would have made if monetized (2026-12-24)",
    "line": "\"If you were monetized\" on Statistics (CONTRACTS §122).",
    "chars": 538
+  },
+  {
+   "id": "business-br-115-where-the-viewers-are-2026-12-25",
+   "title": "BUSINESS_REQUIREMENTS: BR-115: Where the viewers are (2026-12-25)",
+   "line": "Statistics shows the viewers' countries (CONTRACTS §123).",
+   "chars": 386
   }
  ],
  "actions": [

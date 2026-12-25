@@ -109,9 +109,11 @@ def test_an_empty_account_has_every_key_and_no_guess(call: Call) -> None:
         "journey",
         "forecast",
         "markets",
+        "viewers",
         "ifMonetized",
     }
     assert body["markets"] is None
+    assert body["viewers"] == {"days": 28, "total": None, "platforms": []}
     assert body["days"] == 28
     assert body["platforms"] == []
     assert body["forecast"] == []
@@ -644,6 +646,50 @@ def test_markets_come_from_the_newest_snapshot_that_has_them(call: Call, store: 
     assert found["rows"][1]["paidPer1000Usd"] == 12
     assert found["rows"][1]["avgWatched"] is None
     assert found["rows"][1]["engagementRate"] is None
+
+
+def _seed_audience(store: db.Store, platform: str, day_: str, counts: dict[str, int], basis: str) -> None:
+    rows = [{"country": c, "count": n} for c, n in counts.items()]
+    kept = {"basis": basis, "asOf": day_, "total": sum(counts.values()), "rows": rows}
+    item = {"pk": PK, "sk": money.acctstat_sk(platform, day_), "type": "acctstat", "platform": platform, "day": day_}
+    store.put({**item, "audience": kept})
+
+
+def test_viewers_per_platform_and_in_total_weighed_by_views(call: Call, store: db.Store) -> None:
+    clip = seed_clip(store, status="posted", createdAt=at(2))["clipId"]
+    for platform, views in (("youtube", 3000), ("instagram", 1000), ("tiktok", 4000)):
+        seed_post(store, clip, platform, 1, views=views)
+    _seed_countries(store, day(1), [{"country": "ZZ", "views": 20}, {"country": "US", "views": 80}], 100)
+    _seed_audience(store, "instagram", day(1), {"SE": 90, "US": 10}, "reached")
+    found = call("GET", "/v1/stats")[1]["viewers"]
+    by = {p["platform"]: p for p in found["platforms"]}
+    assert list(by) == ["youtube", "tiktok", "instagram"]
+    assert (by["youtube"]["state"], by["youtube"]["basis"]) == ("ok", "views")
+    assert by["youtube"]["rows"] == [{"country": "US", "share": 0.8}]  # "unknown" is in the whole, never a row
+    assert by["instagram"]["rows"][0] == {"country": "SE", "share": 0.9}
+    assert by["tiktok"] == {"platform": "tiktok", "state": "not_shared", "basis": None, "asOf": None, "rows": []}
+    # US: 0.8 x 3/4 + 0.1 x 1/4; SE: 0.9 x 1/4. TikTok's 4,000 views are not in it, and it says so.
+    assert found["total"] == {
+        "rows": [{"country": "US", "share": 0.625}, {"country": "SE", "share": 0.225}],
+        "coverage": ["youtube", "instagram"],
+        "viewsCovered": 0.5,
+    }
+
+
+def test_viewers_with_nothing_to_weigh_and_an_old_reading(call: Call, store: db.Store) -> None:
+    _seed_audience(store, "instagram", day(1), {"SE": 1}, "followers")
+    found = call("GET", "/v1/stats")[1]["viewers"]
+    assert found["total"] == {
+        "rows": [{"country": "SE", "share": 1.0}],
+        "coverage": ["instagram"],
+        "viewsCovered": None,
+    }
+    _seed_audience(store, "facebook", day(2), {"US": 1}, "followers")
+    assert call("GET", "/v1/stats")[1]["viewers"]["total"] is None  # two platforms, no views to weigh them by
+    store.delete(PK, money.acctstat_sk("facebook", day(2)))
+    store.delete(PK, money.acctstat_sk("instagram", day(1)))
+    _seed_audience(store, "instagram", day(40), {"SE": 1}, "followers")
+    assert call("GET", "/v1/stats")[1]["viewers"] == {"days": 28, "total": None, "platforms": []}
 
 
 def test_markets_without_any_price() -> None:

@@ -17,6 +17,7 @@ import type {
   StatsJourneyStep,
   StatsLengthKey,
   StatsMarkets,
+  StatsViewers,
   StatsRate,
   StatsTopClip,
   StatsView,
@@ -375,6 +376,37 @@ function marketsFor(bench: StatsBenchmarks, todayStart: number): StatsMarkets {
   };
 }
 
+/** Each platform's countries and all of them weighed by views, as the server does it (§123). */
+function viewersFor(todayStart: number, bare: boolean): StatsViewers {
+  const asOf = dayKey(todayStart - DAY);
+  const ig = [["US", 0.38], ["SE", 0.21], ["BR", 0.12], ["GB", 0.09], ["DE", 0.05]] as const;
+  const shares: Partial<Record<Platform, { country: string; share: number }[]>> = bare
+    ? {}
+    : { youtube: COUNTRIES.map(({ country, share }) => ({ country, share })), instagram: ig.map(([country, share]) => ({ country, share })) };
+  const weight = (p: Platform) => Array.from({ length: 28 }, (_, ago) => viewsOn(p, ago)).reduce((a, b) => a + b, 0);
+  const coverage = ORDER.filter((p) => shares[p]);
+  const covered = coverage.reduce((n, p) => n + weight(p), 0);
+  const sum = new Map<string, number>();
+  for (const p of coverage) for (const r of shares[p]!) sum.set(r.country, (sum.get(r.country) ?? 0) + (r.share * weight(p)) / covered);
+  return {
+    days: 28,
+    total: coverage.length
+      ? {
+          rows: [...sum].map(([country, share]) => ({ country, share: r4(share) })).sort((a, b) => b.share - a.share),
+          coverage,
+          viewsCovered: r4(covered / ORDER.reduce((n, p) => n + weight(p), 0)),
+        }
+      : null,
+    platforms: ORDER.map((platform) => ({
+      platform,
+      state: shares[platform] ? ("ok" as const) : platform === "tiktok" || platform === "x" ? ("not_shared" as const) : ("waiting" as const),
+      basis: !shares[platform] ? null : platform === "youtube" ? ("views" as const) : ("reached" as const),
+      asOf: shares[platform] ? asOf : null,
+      rows: shares[platform] ?? [],
+    })),
+  };
+}
+
 const notEnough = (p: Platform, metric: StatsForecastMetric): StatsForecast => ({
   platform: p,
   metric,
@@ -450,6 +482,7 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
       journey: JOURNEY.map((j) => judge(j.key, null, j.target, j.better)),
       forecast: ORDER.flatMap((p) => METRICS.map((m) => notEnough(p, m))),
       markets: null,
+      viewers: { days: 28, total: null, platforms: [] },
       ifMonetized: ifMonetized({}, null),
     };
   }
@@ -599,6 +632,7 @@ export function buildStats(scenario: KpiScenario, days: StatsDays, now: number, 
     journey: JOURNEY.map((j) => judge(j.key, journeyValues[j.key], j.target, j.better)),
     forecast,
     markets: bare ? null : marketsFor(bench, todayStart),
+    viewers: viewersFor(todayStart, bare),
     ifMonetized: ifMonetized(byPlatformTotal, lifetime),
   };
 }

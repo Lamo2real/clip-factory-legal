@@ -634,6 +634,34 @@ export interface StatsMarkets {
   rows: StatsMarketRow[];
 }
 
+export interface StatsCountryShare {
+  /** ISO 3166 alpha-2, upper case. */
+  country: string;
+  /** 0..1 */
+  share: number;
+}
+
+/** Where one platform's viewers are (§123). */
+export interface StatsViewersPlatform {
+  platform: Platform;
+  /** "waiting": it shares countries but has given none yet. "not_shared": it gives apps none. */
+  state: "ok" | "waiting" | "not_shared";
+  /** What was counted: views, people reached, people who reacted, minutes watched or followers. */
+  basis: "views" | "reached" | "engaged" | "watched" | "followers" | null;
+  /** YYYY-MM-DD */
+  asOf: string | null;
+  /** At most 10, biggest share first. */
+  rows: StatsCountryShare[];
+}
+
+export interface StatsViewers {
+  days: number;
+  /** All platforms that share countries, each weighed by its views. */
+  total: { rows: StatsCountryShare[]; coverage: Platform[]; /** 0..1 of the views of all platforms. */ viewsCovered: number | null } | null;
+  /** Posted to, in the usual order. */
+  platforms: StatsViewersPlatform[];
+}
+
 export type StatsJourneyKey = "onboard" | "ingest" | "create" | "publish" | "perform" | "learn" | "grow";
 export type StatsJourneyState = "on_track" | "watch" | "no_data";
 
@@ -723,6 +751,8 @@ export interface StatsView {
   forecast: StatsForecast[];
   /** null until YouTube has given country numbers. */
   markets: StatsMarkets | null;
+  /** §123; absent from an older server. */
+  viewers?: StatsViewers;
   /** §122; absent from an older server. */
   ifMonetized?: StatsIfMonetized;
 }

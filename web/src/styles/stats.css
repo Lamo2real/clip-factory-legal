@@ -535,6 +535,112 @@
   overflow-wrap: anywhere;
 }
 
+/* ---------- where your viewers are ---------- */
+.sx-vw {
+  gap: var(--s9);
+}
+.sx-vw__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s9);
+}
+@container (min-width: 700px) {
+  .sx-vw__grid {
+    grid-template-columns: minmax(17rem, 2fr) minmax(0, 5fr);
+  }
+}
+.sx-vw__first {
+  display: grid;
+  align-content: center;
+  gap: var(--s6);
+  min-width: 0;
+}
+.sx-vw__top {
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.sx-vw__small {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+.sx-vw__rows,
+.sx-vw__places {
+  display: grid;
+  align-content: start;
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.sx-vw__row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: var(--s3);
+}
+.sx-vw__track {
+  block-size: 14px;
+  border-radius: var(--r4);
+  background: rgb(var(--bone-rgb) / 0.06);
+  overflow: hidden;
+}
+.sx-vw__bar {
+  display: block;
+  min-inline-size: 6px;
+  block-size: 100%;
+  border-radius: var(--r4);
+  background: var(--sx-accent);
+}
+.sx-vw__num {
+  justify-self: end;
+  font-weight: 600;
+}
+.sx-vw__places {
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+}
+.sx-vw__place {
+  display: grid;
+  align-content: start;
+  gap: var(--s6);
+  padding: var(--s9);
+  border-radius: var(--r8);
+  background: rgb(var(--bone-rgb) / 0.035);
+  min-width: 0;
+}
+.sx-vw__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.sx-vw__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sx-vw__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s6);
+}
+.sx-vw__list li:first-child {
+  font-weight: 600;
+}
+.sx-vw__list li > :last-child {
+  white-space: nowrap;
+  flex: none;
+}
+@container (max-width: 439px) {
+  .sx-vw__row {
+    grid-template-columns: 8rem minmax(0, 1fr) 3rem;
+  }
+}
+
 /* ---------- views per day ---------- */
 .sx-chart {
   display: grid;
@@ -1787,6 +1893,7 @@
   .sx-cost .sx-fold,
   .sx-journey .sx-fold,
   .sx-markets .sx-fold,
+  .sx-vw .sx-fold,
   .sx-forecast .sx-fold,
   .sx-tip {
     display: none !important;
@@ -1821,6 +1928,7 @@
   .sx-big,
   .sx-strip,
   .sx-views,
+  .sx-vw,
   .sx-cost,
   .sx-journey,
   .sx-forecast,

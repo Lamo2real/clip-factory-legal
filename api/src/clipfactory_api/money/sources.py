@@ -37,7 +37,17 @@ RAW_MAX_BYTES = 8 * 1024
 LONG_VIDEO_SECONDS = 60
 NEWEST_FOR_LONG = 20
 COUNTRY_DAYS = 28
-COUNTRIES_KEPT = 11  # the top 10 and one spare for YouTube's "unknown" (ZZ)
+COUNTRIES_KEPT = 45  # as many as Meta gives; enough for a fair total over all platforms (§123)
+FACEBOOK_REELS_READ = 15
+FACEBOOK_EMPTY_REELS = 3  # this many Reels without an answer: the metric is not given here
+# Instagram's country numbers, the closest to "who watched" first: (metric, basis, extra parameters).
+INSTAGRAM_COUNTRIES: tuple[tuple[str, str, dict[str, str]], ...] = (
+    ("reached_audience_demographics", "reached", {"timeframe": "this_month"}),
+    ("engaged_audience_demographics", "engaged", {"timeframe": "this_month"}),
+    ("follower_demographics", "followers", {}),
+)
+# Facebook's per Reel. Meta's docs do not say whether Reels have them, so each is tried (§123).
+FACEBOOK_COUNTRIES = (("total_video_views_by_country_id", "views"), ("post_video_view_time_by_country_id", "watched"))
 PREMIUM_TYPES = frozenset({"Premium", "PremiumPlus", "PremiumBusiness"})
 # §40.8 change 13: X also sends "None" for its newer plans that the field doesn't know, so "None" is "X didn't share
 # this" (missing), never "no Premium". Only "Basic" says no.
@@ -501,9 +511,111 @@ def _graph_error(resp: HttpResponse) -> str | None:
     return None
 
 
+def _put_audience(out: Reading, counts: dict[str, float], basis: str, as_of: date) -> bool:
+    """The people, views or minutes per country as today's snapshot's ``audience``. Only two-letter codes count; what
+    else a platform sends is logged once, never guessed."""
+    good = {k.upper(): v for k, v in counts.items() if len(k) == 2 and k.isascii() and k.isalpha() and v > 0}
+    if len(good) < len(counts):
+        odd = next((k for k in counts if k.upper() not in good), "")
+        log("warning", "money.audience_keys", basis=basis, skipped=len(counts) - len(good), example=odd[:24])
+    if not good:
+        return False
+    top = sorted(good.items(), key=lambda kv: (-kv[1], kv[0]))
+    out.snapshot["audience"] = {
+        "basis": basis,
+        "asOf": as_of.isoformat(),
+        "total": round(sum(good.values())),
+        "rows": [{"country": k, "count": round(v)} for k, v in top[:COUNTRIES_KEPT]],
+    }
+    return True
+
+
+def _add_counts(into: dict[str, float], value: Any) -> None:
+    for key, raw in obj(value).items():
+        n = to_number(raw)
+        if n is not None and math.isfinite(n) and n > 0:
+            into[str(key)] = into.get(str(key), 0.0) + float(n)
+
+
+def _audience_refused(platform: str, metric: str, resp: HttpResponse) -> bool:
+    """True when Meta answered with an error, which is logged: its docs leave open what a small account gets."""
+    code = _graph_error(resp)
+    if code is not None:
+        log("info", "money.audience_refused", platform=platform, metric=metric, code=code)
+    return code is not None
+
+
+def _instagram_countries(http: HttpClient, token: str, user: str, *, version: str, day: date, out: Reading) -> None:
+    for metric, basis, extra in INSTAGRAM_COUNTRIES:
+        params = {"metric": metric, "period": "lifetime", "metric_type": "total_value", "breakdown": "country", **extra}
+        resp = _get(http, _graph(version, f"{user}/insights", params), token)
+        out.requests += 1
+        if _audience_refused("instagram", metric, resp):
+            continue
+        counts: dict[str, float] = {}
+        for row in _body(resp).get("data") or []:
+            for part in obj(obj(row).get("total_value")).get("breakdowns") or []:
+                keys = obj(part).get("dimension_keys") or []
+                if "country" not in keys:
+                    continue
+                at = keys.index("country")
+                for r in obj(part).get("results") or []:
+                    values = obj(r).get("dimension_values") or []
+                    if len(values) > at:
+                        _add_counts(counts, {str(values[at]): obj(r).get("value")})
+        if _put_audience(out, counts, basis, day):
+            return
+
+
+def _facebook_countries(
+    http: HttpClient, token: str, page: str, *, version: str, reels: list[str], day: date, out: Reading
+) -> None:
+    """The countries of his most viewed Reels added together, else of the people who like the Page."""
+    for metric, basis in FACEBOOK_COUNTRIES:
+        counts: dict[str, float] = {}
+        for i, reel in enumerate(reels[:FACEBOOK_REELS_READ]):
+            if i == FACEBOOK_EMPTY_REELS and not counts:
+                break
+            path = f"{quote(reel, safe='')}/video_insights"
+            resp = _get(http, _graph(version, path, {"metric": metric, "period": "lifetime"}), token)
+            out.requests += 1
+            if _audience_refused("facebook", metric, resp):
+                break
+            for row in _body(resp).get("data") or []:
+                for v in (obj(row).get("values") or [])[-1:]:
+                    _add_counts(counts, obj(v).get("value"))
+        if _put_audience(out, counts, basis, day):
+            return
+    resp = _get(http, _graph(version, f"{page}/insights", {"metric": "page_fans_country", "period": "day"}), token)
+    out.requests += 1
+    if _audience_refused("facebook", "page_fans_country", resp):
+        return
+    fans: dict[str, float] = {}
+    for row in _body(resp).get("data") or []:
+        for v in (obj(row).get("values") or [])[-1:]:
+            _add_counts(fans, obj(v).get("value"))
+    _put_audience(out, fans, "followers", day)
+
+
+def _guarded(platform: str, read: Callable[[], None]) -> None:
+    """Countries are an extra number, read last: a failure is never the reason the others are lost."""
+    try:
+        read()
+    except Exception as e:
+        log("warning", "money.audience_failed", platform=platform, error=type(e).__name__)
+
+
 def read_facebook(
-    http: HttpClient, token: str, *, page_id: str, now: datetime, graph_version: str, money_verified: bool
+    http: HttpClient,
+    token: str,
+    *,
+    page_id: str,
+    now: datetime,
+    graph_version: str,
+    money_verified: bool,
+    reels: list[str] | None = None,
 ) -> Reading:
+    """``reels``: his Reels' video ids, most viewed first, for the countries (§123)."""
     out = Reading()
     if not page_id:
         out.error = "Connect Facebook again in Settings › Posting › Set up posting."
@@ -538,6 +650,10 @@ def read_facebook(
         out.missing["qualifiedViews60"] = NOT_SHARED.format(name="Meta")
     out.snapshot.update({k: out.numbers[k] for k in ("minutes60", "qualifiedViews60") if k in out.numbers})
     _facebook_money(http, token, page, version=graph_version, end=end, out=out, verified=money_verified)
+    _guarded(
+        "facebook",
+        lambda: _facebook_countries(http, token, page, version=graph_version, reels=reels or [], day=end, out=out),
+    )
     return out
 
 
@@ -618,12 +734,13 @@ def _facebook_money(
         out.raw = strip_raw(raw)
 
 
-def read_instagram(http: HttpClient, token: str, *, user_id: str, graph_version: str) -> Reading:
+def read_instagram(http: HttpClient, token: str, *, user_id: str, graph_version: str, now: datetime) -> Reading:
     out = Reading()
     if not user_id:
         out.error = "Connect Instagram again in Settings › Posting › Set up posting."
         return out
-    resp = _get(http, _graph(graph_version, quote(user_id, safe=""), {"fields": "followers_count"}), token)
+    user = quote(user_id, safe="")
+    resp = _get(http, _graph(graph_version, user, {"fields": "followers_count"}), token)
     out.requests += 1
     followers = to_int(_body(resp).get("followers_count")) if _graph_error(resp) is None else None
     if followers is None:
@@ -631,6 +748,8 @@ def read_instagram(http: HttpClient, token: str, *, user_id: str, graph_version:
     else:
         out.numbers["followers"] = followers
         out.snapshot["followers"] = followers
+    day = last_processed_day(now)
+    _guarded("instagram", lambda: _instagram_countries(http, token, user, version=graph_version, day=day, out=out))
     return out
 
 
