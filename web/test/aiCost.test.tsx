@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AiCost, Job } from "../src/api/types.ts";
-import { aiCostOf, dollars, dollarsText, listCost, minutes, tokens } from "../src/lib/aiCost.ts";
+import { aiCostOf, averageCost, dollars, dollarsText, listCost, minutes, tokens } from "../src/lib/aiCost.ts";
 import { AiCostBlock } from "../src/screens/jobs/AiCost.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -92,5 +92,22 @@ describe("What this cost", () => {
     expect(host.textContent).toContain("so far");
     expect(host.querySelector(".ai-cost__about")).not.toBeNull();
     expect(host.textContent).toContain("about, not exact");
+  });
+});
+
+describe("averageCost (the Jobs header chip)", () => {
+  const job = (status: Job["status"], total?: number, estimated = false) =>
+    ({ status, aiCost: total === undefined ? undefined : { ...cost, totalDollars: total, estimated } }) as Pick<Job, "status" | "aiCost">;
+  it("averages the finished jobs that show a cost", () => {
+    expect(averageCost([job("ready", 10), job("ready", 20), job("ready"), job("failed", 100), job("running", 50)])).toEqual({ dollars: 15, estimated: false });
+  });
+  it("is an estimate when any cost in it is one", () => {
+    expect(averageCost([job("ready", 10), job("ready", 20, true)])).toEqual({ dollars: 15, estimated: true });
+    // an estimate that is not averaged (a failed job) does not mark the figure
+    expect(averageCost([job("ready", 10), job("failed", 20, true)])).toEqual({ dollars: 10, estimated: false });
+  });
+  it("is null when no finished job shows a cost", () => {
+    expect(averageCost([job("ready"), job("failed", 5)])).toBeNull();
+    expect(averageCost([])).toBeNull();
   });
 });
