@@ -161,7 +161,7 @@ export function MotionGallery() {
       <PageHeader title="Motion gallery" lede="Every action motion, one button each. Test page: mock mode only." />
       <section className="panel glass motion-gallery__panel">
         <Toggle checked={failing} onChange={setFailing} label="Make them fail" description="Each button's action fails, so it shakes instead." />
-        <div className="motion-gallery__grid">
+        <div className="motion-gallery__grid" data-gallery="actions">
           {ACT_KINDS.map((kind) =>
             kind === "star" ? (
               <Button
