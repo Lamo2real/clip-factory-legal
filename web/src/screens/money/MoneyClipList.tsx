@@ -168,6 +168,10 @@ export function MoneyClipList({ choice, onSort }: { choice: DashChoice; onSort: 
       .catch((e: unknown) => {
         if (mine === seq.current) setFailed({ key, message: friendlyMessage(e) });
       });
+    // An answer that comes after the list has closed is not for it.
+    return () => {
+      seq.current += 1;
+    };
     // `choice.apps` and `choice.sort` are in `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, nonce]);

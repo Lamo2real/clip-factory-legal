@@ -200,7 +200,7 @@ Windows ... an exe file."
   | Windows | "Download for Windows" → `/downloads/Clip-Factory-Setup.exe` | "or install from this browser" |
   | Linux, ChromeOS | Install from the browser (Linux also gets the `.AppImage` when one is listed) | – |
   | Android | "Install app" (the browser's own install prompt) | picture steps: menu ⋮ → Install app |
-  | iPhone, iPad | three picture steps: Share icon → "Add to Home Screen" → Add (no download button) | in Chrome, Firefox and others: "Open this page in Safari first" |
+  | iPhone, iPad | picture steps for that browser, to Add to Home Screen (no download button) | inside another app: "Open this page in Safari first" |
 
 - AC3: Which desktop files exist is read from `/downloads/manifest.json`. When the file for this device is missing,
   the card offers the browser install instead. A download button never leads to a missing file.
@@ -1393,7 +1393,7 @@ Statistics shows the viewers' countries ([CONTRACTS §123](CONTRACTS.md#123-wher
 
 ## BR-116: Set up like the owner did (2026-12-25)
 
-Anyone with an account can connect every platform ([CONTRACTS §124](CONTRACTS.md#124-own-keys-anyone-sets-up-posting-like-the-owner-did-owner-request-2026-12-25), [§125](CONTRACTS.md#125-clearer-setup-steps-owner-request-2026-12-25)).
+Anyone with an account can connect every platform ([CONTRACTS §124](CONTRACTS.md#124-own-keys-anyone-sets-up-posting-like-the-owner-did-owner-request-2026-12-25), [§125](CONTRACTS.md#125-clearer-setup-steps-2026-12-25)).
 
 - AC1. With their own keys, through the same steps, or in one tap where the owner's app allows it.
 - AC2. Nobody can read, change or use another person's keys, or the owner's. One account belongs to one person.
@@ -1402,7 +1402,7 @@ Anyone with an account can connect every platform ([CONTRACTS §124](CONTRACTS.m
 
 ## BR-117: Your users (2026-12-25)
 
-A page under Statistics, for the owner only ([CONTRACTS §126](CONTRACTS.md#126-your-users-owner-request-2026-12-25)).
+A page under Statistics, for the owner only ([CONTRACTS §126](CONTRACTS.md#126-your-users-2026-12-25)).
 
 - AC1. How many people use the app, new people per month, how far they get, who comes back and what the AI cost.
 - AC2. No name, email or id. The owner is not counted.

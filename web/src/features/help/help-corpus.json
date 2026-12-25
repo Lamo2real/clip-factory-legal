@@ -1,9 +1,8 @@
 {
-  "version": "a84c83b20517",
+  "version": "2237fb4866d9",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
-    "src/components/ClipMark.tsx",
     "src/components/Cover.tsx",
     "src/components/CrPostLine.tsx",
     "src/components/DoneTick.tsx",
@@ -2668,11 +2667,11 @@
         "put on my phone",
         "put on my ipad"
       ],
-      "answer": "On iPhone and iPad, Clip Factory goes on your Home Screen from Safari.",
+      "answer": "Add Clip Factory to your Home Screen from Safari.",
       "steps": [
         "Open Clip Factory in **Safari**.",
-        "Tap **Share**.",
-        "Tap **Add to Home Screen**.",
+        "Tap the button beside the address, then **Share**.",
+        "Tap **View More**, then **Add to Home Screen**.",
         "Tap **Add**."
       ],
       "actions": [
@@ -2710,7 +2709,7 @@
         "install app",
         "android app"
       ],
-      "answer": "On Android, your browser can install Clip Factory like any other app.",
+      "answer": "Your browser can install Clip Factory.",
       "steps": [
         "Tap the browser menu.",
         "Tap **Install app**. Some phones say **Add to Home screen**.",
@@ -5026,15 +5025,17 @@
         "home",
         "checking",
         "downloads",
+        "phone",
         "show",
         "not",
-        "share",
         "add",
-        "screen",
-        "menu",
+        "page",
         "find",
         "button",
-        "factory"
+        "factory",
+        "share",
+        "screen",
+        "view"
       ],
       "answer": "Get the app puts Clip Factory on this device, next to your other apps.",
       "steps": [

@@ -163,7 +163,7 @@ Windows ... an exe file."
   | Windows | "Download for Windows" → `/downloads/Clip-Factory-Setup.exe` | "or install from this browser" |
   | Linux, ChromeOS | Install from the browser (Linux also gets the `.AppImage` when one is listed) | – |
   | Android | "Install app" (the browser's own install prompt) | picture steps: menu ⋮ → Install app |
-  | iPhone, iPad | three picture steps: Share icon → "Add to Home Screen" → Add (no download button) | in Chrome, Firefox and others: "Open this page in Safari first" |
+  | iPhone, iPad | picture steps for that browser, to Add to Home Screen (no download button) | inside another app: "Open this page in Safari first" |
 
 - AC3: Which desktop files exist is read from `/downloads/manifest.json`. When the file for this device is missing,
   the card offers the browser install instead. A download button never leads to a missing file.

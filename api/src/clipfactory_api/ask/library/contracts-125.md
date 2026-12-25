@@ -1,4 +1,4 @@
-## 125. Clearer setup steps (owner request, 2026-12-25)
+## 125. Clearer setup steps (2026-12-25)
 
 One action per line in every guide.
 
