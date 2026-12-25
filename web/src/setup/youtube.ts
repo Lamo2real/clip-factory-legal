@@ -21,8 +21,9 @@ export const youtube: SetupGuide = {
           icon: "play",
           title: "Have a YouTube channel",
           say: [
-            "Open your YouTube account page.",
-            "No channel yet? Tap your profile picture, then **Create a channel**.",
+            "Press **Open YouTube**.",
+            "See your channel name? Press I did this.",
+            "No channel? Click your picture, then **Create a channel**.",
             "Shorts are tall videos up to 3 minutes long.",
             "Keep clips with music under 1 minute. Longer ones with music get blocked.",
           ],
@@ -61,9 +62,10 @@ export const youtube: SetupGuide = {
           title: "Make a project",
           say: [
             "Open the new project page.",
-            "Project name: paste the name below. Location: **No organization**.",
-            "Press **Create**. Wait for the bell at the top to say it is done.",
-            "Check that **Clip Factory** is picked at the top of the page.",
+            "Paste the name below into **Project name**. Location: **No organization**.",
+            "Press **Create**.",
+            "Wait until the bell at the top says it is done.",
+            "Pick **Clip Factory** at the top of the page.",
           ],
           open: { label: "Open New project", url: `${CONSOLE}/projectcreate` },
           copy: [{ label: "Project name", value: { ref: "appName" } }],
@@ -89,10 +91,12 @@ export const youtube: SetupGuide = {
           icon: "shield",
           title: "Start Google Auth Platform",
           say: [
-            "Press **Get started**. App name: paste it. Support email: pick yours. Press **Next**.",
+            "Press **Get started**.",
+            "Paste the app name. Pick your email. Press **Next**.",
             "Audience: pick **External**. Press **Next**.",
             "Contact email: paste it. Press **Next**.",
             "Tick the User Data Policy box. Press **Continue**, then **Create**.",
+            "You should see an overview page.",
           ],
           open: { label: "Open Google Auth Platform", url: `${CONSOLE}/auth/overview` },
           copy: [
@@ -105,8 +109,9 @@ export const youtube: SetupGuide = {
           icon: "file",
           title: "Fill in Branding",
           say: [
-            "Paste the three links into the three **App domain** boxes.",
-            "Press **Add domain** twice. Paste one domain in each box.",
+            "Paste each link below into the **App domain** box with the same name.",
+            "Under **Authorized domains**, press **Add domain** and paste Domain 1.",
+            "Do it again for Domain 2.",
             "Developer contact: paste your email. Leave the logo empty.",
             "Press **Save**.",
           ],
@@ -122,7 +127,7 @@ export const youtube: SetupGuide = {
           ifYouSee: [
             {
               see: "an error about a domain",
-              do: "If Google will not take a domain, tell Clip Factory support. A custom domain fixes it.",
+              do: "Check you pasted only the domain. Still refused? Stop here and ask for help. A custom domain may be needed.",
             },
           ],
         },
@@ -131,7 +136,8 @@ export const youtube: SetupGuide = {
           icon: "key",
           title: "Add the 3 permissions",
           say: [
-            "Press **Add or remove scopes**. Scroll down to **Manually add scopes**.",
+            "Press **Add or remove scopes**.",
+            "Scroll down to **Manually add scopes**.",
             "Paste the 3 permissions below. Press **Add to table**.",
             "Press **Update**, then **Save**.",
           ],
@@ -144,9 +150,10 @@ export const youtube: SetupGuide = {
           icon: "globe",
           title: "Publish the app",
           say: [
-            "Press **Publish app**, then confirm.",
-            "It must say **In production**. In **Testing**, YouTube stops after 7 days.",
             "Do NOT press **Prepare for verification**.",
+            "Press **Publish app**.",
+            "Press **Confirm**.",
+            "You should see **In production**. In **Testing**, YouTube stops after 7 days.",
           ],
           open: { label: "Open Audience", url: `${CONSOLE}/auth/audience` },
           gate: "published_app",
@@ -156,10 +163,11 @@ export const youtube: SetupGuide = {
           icon: "key",
           title: "Make the key",
           say: [
+            "Keep the last window open. The secret shows only once.",
             "Press **Create client**. Application type: **Web application**. Name: paste it.",
             "Under **Authorized redirect URIs** press **Add URI**. Paste the return address.",
             "Press **Create**.",
-            "Copy BOTH values now, or press **Download JSON**. Google shows the secret only once.",
+            "Press **Download JSON**, or copy BOTH values now.",
           ],
           open: { label: "Open Clients", url: `${CONSOLE}/auth/clients` },
           copy: [
@@ -196,9 +204,12 @@ export const youtube: SetupGuide = {
           icon: "link",
           title: "Connect YouTube",
           say: [
-            "Press **Connect YouTube**. Pick your account, then your channel.",
+            "Press **Connect YouTube**.",
+            "Pick your account, then your channel.",
             "Google says it has not verified this app? Press **Advanced**, then **Go to … (unsafe)**.",
+            "This is your own app, so it is safe to go on.",
             "Tick every box (or **Select all**). Press **Continue**.",
+            "You come back here and see **Connected as** your channel.",
           ],
           auto: "connected",
           ifYouSee: [

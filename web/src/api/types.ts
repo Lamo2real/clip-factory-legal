@@ -736,6 +736,32 @@ export interface StatsIfMonetized {
   rows: StatsIfRow[];
 }
 
+/** GET /v1/stats/people (§126): counts about the people using the app. No name, email or id. */
+export interface PeopleNumbers {
+  generatedAt: string;
+  /** The first day "opened the app" was kept (yyyy-mm-dd). */
+  trackedSince: string;
+  accounts: number;
+  /** People who started a video, approved a clip or posted by hand in the last 28 days; `before` null: no earlier data. */
+  active: { now: number; before: number | null };
+  /** People who opened the app in the last 28 days. */
+  opened: number;
+  newThisMonth: number;
+  newLastMonth: number;
+  /** Of those who joined at least 7 days ago (last 90 days): posted a clip within 7 days. */
+  activated: { done: number; of: number };
+  aiCost: { dollars: number; perActive: number | null };
+  /** New people per month, the last 12, oldest first. */
+  months: { month: string; count: number }[];
+  path: { key: "signedUp" | "connected" | "made" | "posted"; count: number }[];
+  /** By the month people joined: how many made something in that month (cells[0]) and each month after. */
+  cohorts: { month: string; size: number; cells: number[] }[];
+  results: { videos: number; clips: number; posts: number; views: number; failed: number };
+  changes: { stopped: number | null; cameBack: number | null; leftList: number; deleted: number };
+  /** People who could not be read this time. */
+  unread: number;
+}
+
 /** GET /v1/stats?days= */
 export interface StatsView {
   generatedAt: string;
@@ -1105,7 +1131,13 @@ export interface KeyCheck {
   account?: "ok" | "dead" | "none";
 }
 
+export type KeysMode = "shared" | "own";
+
 export interface PlatformSetup {
+  /** Members only (§124): "shared" is one tap with the owner's app, "own" is their own developer app. */
+  keysMode?: KeysMode;
+  /** Members only (§124): the owner's app can be used for one tap Connect. */
+  sharedAvailable?: boolean;
   platform: Platform;
   stepsDone: string[];
   /** Connected and no gate needs the owner. */
@@ -3071,6 +3103,8 @@ export interface Api {
   getPlatformSetup(platform: Platform): Promise<PlatformSetup>;
   setSetupStep(platform: Platform, step: string, done: boolean): Promise<PlatformSetup>;
   setReviewState(state: ReviewState): Promise<PlatformSetup>;
+  /** PATCH /v1/setup/{p} {keysMode}: members only (§124). */
+  setKeysMode(platform: Platform, keysMode: KeysMode): Promise<PlatformSetup>;
   saveSetupKeys(platform: Platform, keys: SetupKeys): Promise<PlatformSetup>;
   deleteSetupKeys(platform: Platform): Promise<void>;
   checkSetup(platform: Platform): Promise<{ check: KeyCheck; setup: PlatformSetup }>;
@@ -3117,6 +3151,8 @@ export interface Api {
   getFollowers(): Promise<FollowersView>;
   /** GET /v1/stats?days= (owner only): the Stats page in one read. */
   getStats(days: StatsDays): Promise<StatsView>;
+  /** GET /v1/stats/people (owner only, §126): "Your users", counts only. */
+  getPeopleNumbers(): Promise<PeopleNumbers>;
   /** GET /v1/viral (§77): the hits and their one more like it. */
   listViral(): Promise<ViralList>;
   /** POST /v1/viral/{clipId}/make (§77): the owner's own Make one. 202. */

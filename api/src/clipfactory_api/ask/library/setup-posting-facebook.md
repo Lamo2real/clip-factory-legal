@@ -22,16 +22,13 @@ for Business.
 ### Part 1: Get ready
 
 #### 1. Have a Facebook Page
-- Press **Open** (facebook.com/pages/?category=your_pages).
-- No Page? Press **Create new Page**.
-- A normal profile cannot post Reels through apps. You need a Page.
-- You need **Content** or **Full control** access on the Page.
-- Then tap your picture and switch back to your own profile. Do not change Page settings.
-- If you see **Manage connection** after **Edit profile** on your Page: your Instagram is already linked to this
-  Page. Close it. Never press **Disconnect**. Press **I did this**.
-- If you see **People who help manage your Page**: leave those choices as they are.
-- Your Page is in a business portfolio? Keep your own access too: Page **Settings**, then **Page access**. Your
-  account needs **Full control**.
+- Press **Open your Pages**. None yet? Press **Create new Page**.
+- Profiles cannot post Reels through apps. You need a Page, with **Content** or **Full control** access.
+- Click your picture and pick your own name. You should see your own profile. Do not change Page settings.
+- Page in a business portfolio? Page **Settings** › **Page access**: your account needs **Full control**.
+- **Manage connection** after **Edit profile**? Your Instagram is linked. Close it, never press **Disconnect**, press
+  **I did this**.
+- **People who help manage your Page**? Leave those choices as they are.
 
 #### 2. Use a computer
 - The developer websites work best on a computer. Use the same browser for every step.
@@ -39,19 +36,18 @@ for Business.
 ### Part 2: Make your Facebook key
 
 #### 3. Turn on Meta for developers
-- Open developers.facebook.com. Press **Log in** or **Get Started**.
-- Accept, then check your phone number or email.
-- Already did this for Instagram? Just press **I did this**.
+- Already done in the Instagram setup? Just press **I did this**.
+- **Open Meta for Developers**, then **Get Started** (or **Log in**). Accept, type the code. You see **My Apps**.
 
 #### 4. Create the app
-- Press **Open** (developers.facebook.com/apps/creation).
-- App name: copy "Clip Factory Pages". Never put Facebook, Meta or Instagram in the name.
-- Type your email. Press **Next**.
+- Press **Open Create an app**.
+- App name: paste it. Never put Facebook, Meta or Instagram in the name.
+- Add your email. Press **Next**.
 
 #### 5. Pick one use case
+- Choose carefully. This can't be changed.
 - Tick only **Manage everything on your Page**.
-- Do not tick the Instagram one. Do not tick **Authenticate and request data from users with Facebook Login**.
-- Use cases cannot be removed later. Press **Next**.
+- Not the Instagram one, not **Authenticate and request data from users with Facebook Login**. **Next**.
 
 #### 6. Finish the app
 - Business: pick your portfolio, or **I don't want to connect a business portfolio yet**.
@@ -59,44 +55,46 @@ for Business.
 
 #### 7. Turn on Page permissions
 - On the **Dashboard**, press **Customize the Manage everything on your Page use case**.
-- Press **Add** next to pages_read_engagement, pages_manage_posts, read_insights and pages_manage_engagement.
+- Press **Add** next to each of these 4: pages_read_engagement, pages_manage_posts, read_insights,
+  pages_manage_engagement.
 - pages_show_list and business_management are already there. Press **Ready to test**.
 
 #### 8. Fill in Basic settings
-- Press **App settings**, then **Basic**.
-- **App domains**: copy the App domain. **Privacy Policy URL** and **Terms of Service URL**: copy them.
-- **Data deletion instructions URL**: copy it. Pick a **Category**.
-- **App icon**: press **Download the icon** in Clip Factory and upload it.
-- In the EU: **Data Protection Officer** is your name and email.
-- Press **+ Add platform**, then **Website**. **Site URL**: copy the Website.
-- Press **Save changes**.
+- Open **App settings**, then **Basic**.
+- Paste **App domains**, **Privacy Policy URL**, **Terms of Service URL** and **Data deletion instructions URL** into
+  the boxes with the same names.
+- Pick a **Category**. **App icon**: press **Download the icon** and upload it.
+- Asked for a **Data Protection Officer**? Type your name and email.
+- **+ Add platform** › **Website**. Paste the **Site URL**. Press **Save changes**.
 
 #### 9. Paste the return address
 - Open **Facebook Login for Business**, then **Settings**.
-- Set **Client OAuth login**, **Web OAuth login** and **Enforce HTTPS** to Yes. Turn Strict Mode on.
-- **Valid OAuth Redirect URIs**: copy the Redirect URI. Press **Check URI**, then **Save changes**.
-- Not in the menu? Look under **Use cases**, then **Customize**, or **Add product**.
-- If you see **Deauthorize Callback URL** or **Data Deletion Request URL** boxes: leave them empty.
+- Switch these to Yes: **Client OAuth login**, **Web OAuth login**, **Enforce HTTPS**, Strict Mode.
+- Paste the address into **Valid OAuth Redirect URIs**. Press **Check URI**, then **Save changes**. You should see a
+  saved message.
+- Not in the menu? Look under **Use cases** › **Customize**, or **Add product**.
+- **Deauthorize Callback URL** or **Data Deletion Request URL** boxes? Leave them empty.
 
 #### 10. Make a login configuration
-- Open **Facebook Login for Business**, then **Configurations**. Press **+ Create configuration** (not a template).
-- Name: copy the App name. If asked, pick **General**.
-- Token: **User access token**, the longest expiry. Assets: **Pages**.
-- Permissions: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, read_insights, business_management.
-- Press **Create**.
+- **Facebook Login for Business** › **Configurations** › **+ Create configuration** (not a template).
+- Name: paste it. If asked, pick **General**.
+- Token: **User access token**, the longest expiry.
+- Assets: **Pages**. Tick pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement,
+  read_insights, business_management.
+- Press **Create**. You should see a **Configuration ID**. Keep this page open.
 
 #### 11. Paste the 3 values
-- Paste the **App ID**, the **App secret** and the **Configuration ID**.
-- Press **Save keys**. This step ticks itself.
+- **App settings** › **Basic**: paste the **App ID** and the **App secret**.
+- Paste the **Configuration ID** from **Configurations**.
+- Press **Save keys**.
 
 ### Part 3: Connect
 
 #### 12. Connect Facebook
-- Press the big **Connect Facebook** button. Press **Continue**.
-- Tick the Page your clips go on.
-- Leave every switch ON. If one is off, Facebook gives Clip Factory nothing.
-- Press **Save**, then **Got it**.
-- Several Pages? Pick the right one in Clip Factory.
+- Press **Connect Facebook**, then **Continue**.
+- Tick your clip Page. Leave every switch ON. One off and Facebook gives nothing.
+- Press **Save**, then **Got it**. Several Pages? You pick one in Clip Factory next.
+- You come back and see **Connected as** your Page.
 
 ### Part 4: Go public
 

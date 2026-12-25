@@ -157,6 +157,7 @@ def test_make_one_starts_a_follow_up(call: Call, store: db.Store, lambda_client:
     job = store.get(PK, db.job_sk(body["jobId"]))
     assert job is not None
     assert job["followUpOf"]["clipId"] == item["clipId"]
+    assert job["followUp"]["byHand"] is True  # §126: counts as using the app
     assert f"job-{body['jobId']}-1" in lambda_client.started
     after = store.get(PK, item["sk"]) or {}
     assert (after["state"], after["followUpJobId"], "reason" in after) == ("making", body["jobId"], False)

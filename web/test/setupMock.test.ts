@@ -132,3 +132,44 @@ describe("the Post to TikTok sheet's rules (§17.8)", () => {
     expect(sheetReady({ ...base, privacy: "MUTUAL_FOLLOW_FRIENDS", commercial: true, branded: true })).toBe(true);
   });
 });
+
+describe("a member's own developer app in the mock (§124)", () => {
+  const member = () => setupApi({ member: () => true });
+
+  it("starts on one tap where the shared app can be used, else on their own keys", () => {
+    const api = member();
+    expect(api.get("youtube")).toMatchObject({ keysMode: "shared", sharedAvailable: true, keys: { saved: true } });
+    expect(api.get("tiktok")).toMatchObject({ keysMode: "own", sharedAvailable: false, keys: { saved: false } });
+    expect(setupApi().get("youtube").keysMode).toBeUndefined();
+    expect(() => setupApi().setKeysMode("youtube", "own")).toThrow();
+  });
+
+  it("walks the whole own-key way, and never writes keys in shared mode", () => {
+    const api = member();
+    expect(() => api.saveKeys("youtube", YT)).toThrow(/shared app/);
+    expect(() => api.deleteKeys("youtube")).toThrow(/shared app/);
+    expect(api.setKeysMode("youtube", "own")).toMatchObject({ keysMode: "own", keys: { saved: false } });
+    expect(() => api.connect("youtube")).toThrow("Paste your YouTube keys first.");
+    api.saveKeys("youtube", YT);
+    const state = new URL(api.connect("youtube").authorizeUrl, "http://x").searchParams.get("state");
+    mockAuthorize("youtube", state, true);
+    expect(member().setStep("youtube", "key-publish", true)).toMatchObject({ keysMode: "own", ready: true });
+  });
+
+  it("keeps a shared connection ready after a switch to own keys", () => {
+    const api = member();
+    const state = new URL(api.connect("youtube").authorizeUrl, "http://x").searchParams.get("state");
+    mockAuthorize("youtube", state, true);
+    expect(member().setKeysMode("youtube", "own")).toMatchObject({ keysMode: "own", ready: true });
+  });
+
+  it("keeps a shared connection shared when the shared app stops being available", () => {
+    const api = member();
+    const state = new URL(api.connect("youtube").authorizeUrl, "http://x").searchParams.get("state");
+    mockAuthorize("youtube", state, true);
+    const after = member();
+    after.controls.setShared(false);
+    expect(after.get("youtube")).toMatchObject({ keysMode: "shared", sharedAvailable: false });
+    expect(after.get("x").keysMode).toBe("own");
+  });
+});

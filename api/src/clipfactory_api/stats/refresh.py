@@ -384,13 +384,13 @@ def _refresh_platform(
     except (NotConnectedError, PublishError):  # ReconnectNeededError, a refresh that could not run: skipped (§17.6)
         _skip(deps, report, rows, "not_connected", now)
         return
-    until = budget.blocked_until(budget.get_budget(deps.store, platform), now)
+    app = budget.scope_of(account)  # §124: an account on the person's own app spends that app's budget
+    until = budget.blocked_until(budget.get_budget(deps.store, platform, app), now)
     if until is not None:
         _skip(deps, report, rows, "blocked", now, until=until)
         report.blocked.append(platform)
         return
-    size = cfg.platform(platform).ids_per_request
-    pending = list(rows)
+    size, pending = cfg.platform(platform).ids_per_request, list(rows)
     while pending:
         chunk, pending = pending[:size], pending[size:]
         if reason == "poll" and deps.monotonic() - started >= deps.time_budget_seconds:
@@ -398,7 +398,9 @@ def _refresh_platform(
             return
         insights = platform == "youtube" and any((parse(p.get("insightsDueAt")) or now) <= now for p in chunk)
         ids = [str(p.get("statsId")) for p in chunk if p.get("statsId")]
-        reservation = budget.reserve(deps.store, platform, _cost(platform, chunk, deps, now), now, ids=ids, cfg=cfg)
+        reservation = budget.reserve(
+            deps.store, platform, _cost(platform, chunk, deps, now), now, ids=ids, cfg=cfg, scope=app
+        )
         if isinstance(reservation, budget.Blocked):
             _skip(deps, report, [*chunk, *pending], "blocked", now, until=reservation.next_allowed_at)
             report.blocked.append(platform)
@@ -414,7 +416,7 @@ def _refresh_platform(
             _token_dead(deps, user_id, platform, now)
             _skip(deps, report, [*chunk, *pending], "not_connected", now)
             return
-        blocked_at = budget.record(deps.store, platform, batch.meta, now, cfg=cfg)
+        blocked_at = budget.record(deps.store, platform, batch.meta, now, cfg=cfg, scope=app)
         for post in chunk:
             post_id = str(post["postId"])
             fast, slow = batch.results.get(post_id), batch.insights.get(post_id)

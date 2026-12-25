@@ -34,6 +34,7 @@ MAX_JOB_LIMIT = 1000
 CACHE_SECONDS = 5.0  # short: a pause or delete is seen by every warm container within this many seconds
 OWNER_CACHE_SECONDS = 600.0
 LAST_SEEN_EVERY_S = 3600
+ACTIVITY_MONTHS = 24  # §126: how many months of "opened the app" day marks a person keeps
 
 ROLE_OWNER = "owner"
 ROLE_MEMBER = "member"
@@ -258,14 +259,25 @@ def resolve_owner_only(store: db.Store, user_id: str) -> Tenant:
 
 
 def _touch(store: db.Store, profile: db.Item, now: datetime) -> None:
-    """``lastSeenAt``, at most once an hour. Best effort: never fails a request."""
+    """``lastSeenAt``, at most once an hour, and the day in ``activity`` (§126: ``{"2026-12": bits}``, bit 0 is the 1st),
+    in the same update; a new date is written at once. No page, IP or device. Best effort: never fails a request."""
     from .clock import iso, parse
 
     last = parse(profile.get("lastSeenAt"))
-    if last is not None and (now - last).total_seconds() < LAST_SEEN_EVERY_S:
+    marks = dict(profile.get("activity") or {})
+    month, bit = month_of(now), 1 << (now.day - 1)
+    new_day = not int(marks.get(month) or 0) & bit
+    if not new_day and last is not None and (now - last).total_seconds() < LAST_SEEN_EVERY_S:
         return
+    fields: dict[str, Any] = {"lastSeenAt": iso(now)}
+    if new_day:
+        marks[month] = int(marks.get(month) or 0) | bit
+        from .people_numbers import shift
+
+        oldest = shift(month, -ACTIVITY_MONTHS)  # by date, not by count: someone who seldom opens it keeps no old days
+        fields["activity"] = {m: marks[m] for m in sorted(marks) if m > oldest}
     try:
-        updated = store.update(str(profile["pk"]), PROFILE_SK, {"lastSeenAt": iso(now)})
+        updated = store.update(str(profile["pk"]), PROFILE_SK, fields)
         _remember(store, f"profile:{profile['userId']}", updated)
     except Exception as e:
         log("warning", "tenant.last_seen_failed", error=type(e).__name__)

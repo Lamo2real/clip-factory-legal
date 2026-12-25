@@ -5,17 +5,20 @@
   ``choices`` + ``choicesExpireAt`` (Meta pickers), ``files`` (TikTok verification files), ``lastResult``.
 * ``ACCOUNT#{platform}``: one per platform (``posts.public_account`` is its public shape).
 
+A member picks, per platform, the owner's developer app (``shared``) or their own (``own``), §124: ``keysMode`` on
+their SETUP item, ``appChoice`` on an Account connected through their own app.
+
 No key or token is ever stored here: those live in Secrets Manager only.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
-from .. import db, posts, tenant
+from .. import db, posts, reviews, tenant
 from ..clock import iso, parse
 from ..platforms.base import obj
 from ..together import together
@@ -26,6 +29,10 @@ STEP_ID = re.compile(r"^[a-z0-9-]{1,40}$")
 MAX_STEPS = 60
 GATE_STATES = ("ok", "limited", "waiting", "action", "unknown")
 APP_REVIEW = {"draft": "limited", "not_approved": "limited", "in_review": "waiting", "live": "ok"}
+# The owner's review word (``TENANT/REVIEWS``) that must say "approved" before one tap is offered (§124). YouTube and X
+# have none here.
+SHARED_REVIEW = {"instagram": "meta", "facebook": "meta", "tiktok": "tiktok"}
+LINKED = ("connected", "needs_reconnect", "choose_account")
 
 
 def setup_sk(platform: str) -> str:
@@ -158,9 +165,35 @@ def public_setup(
     return out
 
 
-def all_setups(store: db.Store, user_id: str, now: datetime | None = None) -> list[Item]:
+def shared_available(platform: str, owner_setup: Mapping[str, Any], words: Mapping[str, str], keys_saved: bool) -> bool:
+    """Whether a member can use the owner's app with one tap: its keys are saved, no shared gate asks for action, and
+    the platform's review (where one is kept) is approved."""
+    review = SHARED_REVIEW.get(platform)
+    if not keys_saved or (review and words.get(review) != "approved"):
+        return False
+    return not any(g["state"] == "action" for g in gates(platform, {}, {}, owner_setup))
+
+
+def shared_connection(account: Mapping[str, Any]) -> bool:
+    """An account already connected through the owner's app (never the member's own, never the Mac helper's)."""
+    return account.get("status") in LINKED and account.get("appChoice") != "own" and account.get("source") != "mac"
+
+
+def keys_mode(setup: Mapping[str, Any], account: Mapping[str, Any], available: bool) -> str:
+    """A member's app for NEW connects and for the setup screen. A token keeps the app that issued it (``appkeys``)."""
+    stored = setup.get("keysMode")
+    if stored == "own" or (stored is None and setup.get("keysSavedAt")):
+        return "own"
+    return "shared" if available or shared_connection(account) else "own"
+
+
+def all_setups(
+    store: db.Store, user_id: str, now: datetime | None = None, *, keys_saved: Callable[[str], bool] | None = None
+) -> list[Item]:
+    """``keys_saved`` says whether the owner's app keys exist (only asked for a member; by default the owner's SETUP
+    item says so)."""
     found, account_items = together(lambda: items(store, user_id), lambda: posts.account_items(store, user_id))
-    return setups_of(found, account_items, now, shared=shared_items(store, user_id))
+    return setups_of(found, account_items, now, shared=shared_items(store, user_id), store=store, keys_saved=keys_saved)
 
 
 def shared_items(store: db.Store, user_id: str) -> dict[str, Item] | None:
@@ -177,19 +210,35 @@ def setups_of(
     now: datetime | None = None,
     *,
     shared: Mapping[str, Item] | None = None,
+    store: db.Store | None = None,
+    keys_saved: Callable[[str], bool] | None = None,
 ) -> list[Item]:
     """``all_setups`` from its two reads already made (``items`` and ``posts.account_items``), so a caller can make
-    them alongside its own (§72)."""
+    them alongside its own (§72). ``shared`` given means a member (and ``store`` must then be given too): each entry
+    also says ``keysMode`` and ``sharedAvailable`` (§124). In ``own`` mode keys and ticks are the member's; in
+    ``shared`` mode ``keys.saved`` is the owner's app's. The gates (and so ``ready``) of a connected account are those
+    of the app that issued it, whatever ``keysMode`` says; with none connected they follow ``keysMode``."""
     accounts = {a["platform"]: a for a in posts.accounts_of(account_items)}
-    return [
-        public_setup(
-            {"platform": p, **found.get(p, {})},
-            accounts.get(p, {"platform": p, "status": "not_connected"}),
-            now=now,
-            shared=None if shared is None else shared.get(p, {}),
-        )
-        for p in SETUP_ORDER
-    ]
+    words = reviews.read(store) if shared is not None and store is not None else {}
+    out = []
+    for p in SETUP_ORDER:
+        mine = {"platform": p, **found.get(p, {})}
+        account = accounts.get(p, {"platform": p, "status": "not_connected"})
+        if shared is None:
+            out.append(public_setup(mine, account, now=now))
+            continue
+        owners = shared.get(p, {})
+        saved = keys_saved(p) if keys_saved else bool(owners.get("keysSavedAt"))
+        available = shared_available(p, owners, words, saved)
+        stored = [a for a in account_items if a.get("platform") == p and a.get("status") in LINKED]
+        mode = keys_mode(mine, next((a for a in stored if shared_connection(a)), {}), available)
+        live = next((a for a in stored if a.get("status") == "connected" and a.get("source") != "mac"), None)
+        issuer = mode if live is None else "own" if live.get("appChoice") == "own" else "shared"
+        entry = public_setup(mine, account, now=now, shared=owners if issuer == "shared" else None)
+        if mode == "shared":
+            entry["keys"] = {"saved": saved}  # the owner's app: no hint and no check of it is ever a member's to see
+        out.append({**entry, "keysMode": mode, "sharedAvailable": available})
+    return out
 
 
 def one_setup(store: db.Store, user_id: str, platform: str, now: datetime | None = None) -> Item:

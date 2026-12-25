@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
-from . import clips, db, jobs, macfetch, s3
+from . import clips, db, jobs, macfetch, s3, tenant
 from .agent_client import new_session_id
 from .app import App
 from .clock import iso
@@ -127,6 +127,27 @@ def _delete_files(app: App, user_id: str, job: Item, kept: list[Item], gone: set
     return count
 
 
+def ai_dollars(job: Item | None) -> float:
+    """What a job's AI cost so far (``aiCost.totalDollars``), 0 when it says nothing."""
+    cost = (job or {}).get("aiCost")
+    value = cost.get("totalDollars") if isinstance(cost, dict) else None
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) and value > 0 else 0.0
+
+
+def _delete_item(app: App, user_id: str, sk: str) -> None:
+    """The job item goes last. A member's AI dollars stay as a number on that month's USAGE item (§126), written in the
+    same transaction as the delete, so a retry never counts them twice."""
+    pk = db.user_pk(user_id)
+    job = app.store.get(pk, sk)
+    dollars = round(ai_dollars(job), 6)
+    month = str((job or {}).get("createdAt") or "")[:7]
+    if not dollars or not month or tenant.get_profile(app.store, user_id) is None:
+        app.store.delete(pk, sk)
+        return
+    count = db.count_request(pk, tenant.usage_sk(month), "usage", {"deletedAiUsd": dollars})
+    app.store.delete_counted(pk, sk, [count])  # raises while the item is still there: never "deleted" when not
+
+
 def delete_job(app: App, user_id: str, job_id: str, *, review_clips: bool) -> Outcome:
     """Deletes one of this owner's jobs (the order is in the module docstring). Idempotent: a job that is not there
     (deleted already, or another owner's: the key is the caller's own) is ``deleted=False`` and nothing changes."""
@@ -181,7 +202,7 @@ def delete_job(app: App, user_id: str, job_id: str, *, review_clips: bool) -> Ou
     files = _delete_files(app, user_id, job, kept, gone_ids)
     app.store.delete(pk, jobs.live_sk(job_id))
     app.store.delete(pk, f"NOTIFYSTEP#{job_id}")
-    app.store.delete(pk, sk)
+    _delete_item(app, user_id, sk)
     log(
         "info",
         "job.deleted",

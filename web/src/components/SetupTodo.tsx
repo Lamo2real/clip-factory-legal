@@ -103,9 +103,17 @@ export function SetupTodo() {
   const wide = useMedia(TODO_RAIL_QUERY);
   // Only once both the setups and the settings are known: deciding early would flash the list or celebrate wrongly.
   const ready = !!data && !!me;
-  // A person the owner invited (§110) has one Connect button per place in Settings, not this list of developer steps.
+  // A person the owner invited (§110) sees only the places they started setting up with their own app (§124): a one tap
+  // place has no steps to remind them of, and "own" can be a default they never picked (TikTok posts from their Mac).
   const isMember = me?.role === "member";
-  const rows = useMemo(() => (ready && data && !isMember ? todoRows(data.platforms, skipped) : null), [ready, data, skipped, isMember]);
+  const rows = useMemo(() => {
+    if (!ready || !data) return null;
+    const all = todoRows(data.platforms, skipped);
+    if (!isMember) return all;
+    return all.filter((r) =>
+      data.platforms.some((p) => p.platform === r.platform && p.keysMode === "own" && (p.stepsDone.length > 0 || p.keys.saved)),
+    );
+  }, [ready, data, skipped, isMember]);
   const visible = todoVisible(rows);
   // The column starts folded to its slim pill, so it never squeezes the page; opening it is remembered (21 Dec 2026).
   const [collapsed, setCollapsed] = useState(() => store.get(TODO_COLLAPSED_KEY) !== "0");
@@ -146,6 +154,13 @@ export function SetupTodo() {
   useEffect(() => {
     if (!rows) return;
     setDecided(true);
+    // No places with steps (a member on one tap only): nothing to show and nothing to celebrate.
+    if (rows.length === 0) {
+      shown.current = false;
+      store.set(TODO_SEEN_KEY, null);
+      setPhase("gone");
+      return;
+    }
     if (visible) {
       shown.current = true;
       store.set(TODO_SEEN_KEY, "1");
@@ -395,7 +410,7 @@ function TodoHead({ finished, total, titleId, children }: { finished: number; to
         <h2 className="setup-todo__title" id={titleId}>
           Set up posting
         </h2>
-        <p className="setup-todo__lede">Connect each place once. Then clips post by themselves.</p>
+        <p className="setup-todo__lede">Set up each place once. Then you can post there.</p>
       </div>
       {children}
     </div>

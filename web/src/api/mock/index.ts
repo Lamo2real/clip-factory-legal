@@ -16,6 +16,7 @@ import { statsApi, type StatsFaults } from "./stats.ts";
 import { savedSkillCopy, skillsApi, type MockSkillControls } from "./skills.ts";
 import { lessonsApi, type LessonsFault } from "./lessons.ts";
 import { followsApi } from "./follows.ts";
+import { peopleNumbersApi } from "./peopleNumbers.ts";
 import { usersApi } from "./users.ts";
 import { signupApi } from "./signup.ts";
 import { followersApi } from "./followers.ts";
@@ -791,6 +792,12 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     // `npm run dev:mock` shows a few people at once.
     users.controls.seed();
   }
+  // "Your users" (§126): `window.__cfMock.peopleNumbers.setScenario("none" | "few" | "many")`.
+  const peopleNumbers = peopleNumbersApi({ delay: () => delay(), member: () => users.isMember() });
+  {
+    const w = window as unknown as { __cfMock?: Record<string, unknown> };
+    w.__cfMock = { ...(w.__cfMock ?? {}), peopleNumbers: peopleNumbers.controls };
+  }
   // Self sign-up and the owner's email list (§112): `window.__cfMock.signup` closes sign-up, fills the day, pauses the person.
   const signup = signupApi({ delay: () => delay(), subscribed: () => users.subscribed() });
   {
@@ -1546,6 +1553,7 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     ...lessons,
     ...follows.api,
     ...users.api,
+    ...peopleNumbers.api,
     ...signup.api,
     ...crOverlay.api,
     ...refVideos.api,
@@ -1710,6 +1718,10 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
     async setReviewState(review) {
       await delay(80, 180);
       return setup.setReview(review);
+    },
+    async setKeysMode(platform, keysMode) {
+      await delay(80, 180);
+      return setup.setKeysMode(platform, keysMode);
     },
     async saveSetupKeys(platform, keys) {
       await delay();

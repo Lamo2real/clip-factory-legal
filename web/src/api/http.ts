@@ -210,6 +210,8 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
       (await call<{ setup: PlatformSetup }>("PATCH", `/setup/${id(platform)}`, { step, done })).setup,
     setReviewState: async (state) =>
       (await call<{ setup: PlatformSetup }>("PATCH", "/setup/tiktok", { gate: "app_review", state })).setup,
+    setKeysMode: async (platform, keysMode) =>
+      (await call<{ setup: PlatformSetup }>("PATCH", `/setup/${id(platform)}`, { keysMode })).setup,
     saveSetupKeys: async (platform, keys) =>
       (await call<{ setup: PlatformSetup }>("PUT", `/setup/${id(platform)}/keys`, keys)).setup,
     deleteSetupKeys: (platform) => call("DELETE", `/setup/${id(platform)}/keys`),
@@ -244,6 +246,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
       ),
     getFollowers: () => call("GET", "/followers"),
     getStats: (days) => call("GET", `/stats${q({ days })}`),
+    getPeopleNumbers: () => call("GET", "/stats/people"),
     listViral: () => call("GET", "/viral"),
     makeViral: (clipId) => call("POST", `/viral/${id(clipId)}/make`),
     signupStatus: () => publicCall("GET", "/signup/status"),

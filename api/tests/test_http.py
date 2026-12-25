@@ -370,6 +370,8 @@ def test_every_contract_route_is_registered() -> None:
         ("POST", "/v1/mail/test"),
         ("POST", "/v1/mail/send"),
         ("GET", "/v1/mail/campaigns"),
+        # §126: "Your users"
+        ("GET", "/v1/stats/people"),
     }
     for method, path in expected:
         assert any(r.method == method and r.pattern.match(path) for r in ROUTES), (method, path)

@@ -29,7 +29,8 @@ const LEFT_WORDS = "They left the list. They have to join again themselves.";
 const forbidden = () => new ApiError(403, "owner_only", "Only the owner can do that.");
 
 export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: string; email: string } }): { api: UsersApi; controls: MockUsersControls; isMember: () => boolean; jobsUsed: () => number; subscribed: () => number } {
-  let member = false;
+  // Kept for the tab, so a member stays a member through the pretend consent page's full page load.
+  let member = typeof sessionStorage !== "undefined" && sessionStorage.getItem("cf-mock-member") === "1";
   let invitesLeft = DAY_CAP;
   let purgeMs = 2500;
   let n = 0;
@@ -156,7 +157,10 @@ export function usersApi(opts: { delay: () => Promise<void>; owner: () => { id: 
       add("Noah", "noah@example.com", "active", 5, 0, "signup", "left");
     },
     setInvitesLeft: (v) => void (invitesLeft = v),
-    setMember: (on) => void (member = on),
+    setMember: (on) => {
+      member = on;
+      if (typeof sessionStorage !== "undefined") sessionStorage.setItem("cf-mock-member", on ? "1" : "0");
+    },
     setPurgeMs: (ms) => void (purgeMs = ms),
   };
   return { api, controls, isMember: () => member, jobsUsed: () => 12, subscribed: () => people.filter((p) => p.list === "subscribed").length };

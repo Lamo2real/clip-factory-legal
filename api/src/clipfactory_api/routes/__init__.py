@@ -146,12 +146,12 @@ ROUTES: list[Route] = [
     route("POST", "/v1/accounts/{platform}/choose", setup.choose),
     route("DELETE", "/v1/accounts/{platform}", setup.disconnect),
     route("GET", "/v1/setup", setup.get_setup),
-    route("POST", "/v1/setup/tiktok/verification-file", setup.tiktok_file, owner=True),
-    route("DELETE", "/v1/setup/tiktok/verification-file/{filename}", setup.delete_tiktok_file, owner=True),
+    route("POST", "/v1/setup/tiktok/verification-file", setup.tiktok_file),
+    route("DELETE", "/v1/setup/tiktok/verification-file/{filename}", setup.delete_tiktok_file),
     route("GET", "/v1/setup/{platform}", setup.get_platform),
-    route("PATCH", "/v1/setup/{platform}", setup.patch_platform, owner=True),
-    route("PUT", "/v1/setup/{platform}/keys", setup.put_keys, owner=True),
-    route("DELETE", "/v1/setup/{platform}/keys", setup.delete_keys, owner=True),
+    route("PATCH", "/v1/setup/{platform}", setup.patch_platform),
+    route("PUT", "/v1/setup/{platform}/keys", setup.put_keys),
+    route("DELETE", "/v1/setup/{platform}/keys", setup.delete_keys),
     route("POST", "/v1/setup/{platform}/check", setup.check),
     # §17.6 P2-1: Post the waiting clips (the tap on the platform's When it's done card).
     route("GET", "/v1/setup/{platform}/waiting", waiting.get_waiting),
@@ -212,6 +212,8 @@ ROUTES: list[Route] = [
     route("GET", "/v1/numbers", numbers.get_numbers),
     # The Stats page: reach, views per day, efficiency (AI cost, so owner only), learnings, journey and forecasts.
     route("GET", "/v1/stats", kpis.get_stats, owner=True),
+    # §126: "Your users": counts only, never a name, an email or an id.
+    route("GET", "/v1/stats/people", kpis.get_people, owner=True),
     route("GET", "/v1/weeks/{week}", weeks.get_week),
     route("PUT", "/v1/weeks/{week}/best", weeks.put_best),
     # §46: Auto-posting. Its status, and a Practice or Private test run now (inline, at most one a minute).
