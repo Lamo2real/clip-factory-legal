@@ -77,6 +77,8 @@ it("never calls followers viewers", async () => {
   getStats.mockResolvedValueOnce({ ...view, viewers: { days: 28, total: { rows, coverage: ["facebook"], viewsCovered: 1 }, platforms: [place] } });
   await act(async () => root.render(<StatsPage />));
   const card = host.querySelector(".sx-vw")!;
+  expect(card.querySelector("h2")?.textContent).toBe("Where your followers are");
+  expect(card.textContent).not.toMatch(/viewers/i);
   expect(card.textContent).toContain("Most followers");
   expect(card.textContent).toContain("of followers, all platforms together");
   expect(card.querySelector('[data-platform="facebook"]')?.textContent).toContain("By followers");

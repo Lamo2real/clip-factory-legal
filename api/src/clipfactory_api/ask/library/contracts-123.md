@@ -27,4 +27,4 @@ most, where my viewers are from ... which countries they're from".
   no views: `null`.
 * **123.4 Card.** After "Views per day": "Where your viewers are", the first country large, the top five over all
   platforms, then each platform's top three with its mark and what was counted. "No countries yet" or "TikTok doesn't
-  share countries" instead of a guess. A total with followers in it says "followers", or "viewers and followers". The fold says the total is an estimate and how much of the views it covers.
+  share countries" instead of a guess. A total with followers in it says "followers", or "viewers and followers"; with only followers shown, the title does too. The fold says the total is an estimate and how much of the views it covers.

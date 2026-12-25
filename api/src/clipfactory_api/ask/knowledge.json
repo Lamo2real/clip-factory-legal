@@ -1,5 +1,5 @@
 {
- "version": "00f52c629792",
+ "version": "13e39715bccd",
  "parts": [
   {
    "id": "app-map",
@@ -759,7 +759,7 @@
    "id": "contracts-123",
    "title": "CONTRACTS: 123. Where the viewers are (owner request, 2026-12-25)",
    "line": "The owner: \"add something to my statistics, which is per platform where I have most, and also in total where I have",
-   "chars": 2410
+   "chars": 2457
   },
   {
    "id": "contracts-124",
@@ -1905,7 +1905,7 @@
    "id": "adr-188",
    "title": "DECISIONS: ADR-188 Viewers' countries per platform, and a total weighed by views",
    "line": "The owner wants to see which countries the viewers are from, per platform and in total",
-   "chars": 767
+   "chars": 786
   },
   {
    "id": "adr-189",
