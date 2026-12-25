@@ -101,7 +101,8 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   const toast = useToast();
   const { me, saveSettings } = useSession();
   // A person the owner invited (§110): one Connect button, unless they set this place up with their own app (§124).
-  const member = me?.role === "member";
+  // `keysMode` is only ever sent to a member, so the page is right even before the session has answered.
+  const member = me?.role === "member" || (!me && setup?.keysMode !== undefined);
   // A person whose own Mac posts TikTok has no developer steps, unless they started them or ask for them.
   const hash = useHash();
   const [ownSteps, setOwnSteps] = useState(false);

@@ -1834,7 +1834,7 @@
     gap: 3px;
   }
   .sx-months li {
-    font-size: 0.6875rem;
+    font-size: var(--fs-xs);
   }
 }
 .sx-months__n {
