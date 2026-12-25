@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { A } from "../../components/ui.tsx";
 import { useToast } from "../../components/Toasts.tsx";
 import { usePoll } from "../../lib/hooks.ts";
+import { PressLabel } from "../../lib/press.tsx";
 import { storiesApi } from "../api/client.ts";
 import { ApiError } from "../../api/errors.ts";
 import { isCar, type CarInput, type Character, type CharacterInput, type ModelOverride, type PersonInput, type PhotoPicture, type VehicleDraft } from "../api/types.ts";
@@ -331,7 +332,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
   }
 
   async function save(c: CharacterInput) {
-    if (!draft || saving) return;
+    if (!draft || saving) return false;
     setSaving(true);
     setSaveProblem(null);
     try {
@@ -358,32 +359,34 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
       await storiesApi().deleteVehicleDraft(ws, draft.draftId).catch(() => {});
       forgetPhotos(draft.draftId);
       storiesGoLater(characterHref(made), { replace: true });
+      return true;
     } catch (e) {
       setSaveProblem(say(e));
       setSaving(false);
       setKeeping(false);
+      return false;
     }
   }
 
   const back = (
-    <A href={storiesHref({ name: home })} className="st-s-back st-s-back--orb">
+    <A data-press="" href={storiesHref({ name: home })} className="st-s-back st-s-back--orb">
       <span className="st-s-back__orb">‹</span> {person ? "Characters" : "Vehicles"}
     </A>
   );
 
   if (gone)
     return (
-      <section className="st-page st-studio st-s-make">
-        <Notice tone="bad" action={<A href={storiesHref({ name: home })} className="st-btn">{person ? "Back to Characters" : "Back to Vehicles"}</A>}>
+      <section className="st-page st-studio st-s-make st-s-castpage">
+        <Notice tone="bad" action={<A data-press="" href={storiesHref({ name: home })} className="st-btn">{person ? "Back to Characters" : "Back to Vehicles"}</A>}>
           That draft is gone.
         </Notice>
       </section>
     );
   if (!draft || elsewhere)
     return (
-      <section className="st-page st-studio st-s-make">
+      <section className="st-page st-studio st-s-make st-s-castpage">
         {problem ? (
-          <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void reload().catch(() => {})}>Try again</button>}>
+          <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void reload().catch(() => {})}>Try again</button>}>
             {problem}
           </Notice>
         ) : (
@@ -460,7 +463,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
               <p className="st-vdp__calm">You can leave. It keeps going.</p>
               {problem ? <Notice tone="bad">{problem}</Notice> : null}
               <div className="st-s-actionbar">
-                <button type="button" className="st-btn" onClick={() => void cancel()}>
+                <button data-press="" type="button" className="st-btn" onClick={() => void cancel()}>
                   Cancel
                 </button>
               </div>
@@ -473,11 +476,11 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
               </Notice>
               {problem ? <Notice tone="bad">{problem}</Notice> : null}
               <div className="st-s-actionbar">
-                <button type="button" className="st-btn" aria-disabled={leaving || undefined} onClick={() => void remove()}>
+                <button data-press="" type="button" className="st-btn" aria-disabled={leaving || undefined} onClick={() => void remove()}>
                   Delete
                 </button>
                 <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
-                <button type="button" className="st-btn st-btn--main" onClick={() => void redesign(retryAsMore(draft))}>
+                <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={() => void redesign(retryAsMore(draft))}>
                   Try again
                 </button>
               </div>
@@ -491,19 +494,21 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
               {problem ? <Notice tone="bad">{problem}</Notice> : null}
               <div className="st-s-actionbar">
                 {showSaved ? (
-                  <A href={storiesHref({ name: "car", characterId: savedId })} className="st-btn st-btn--main">
+                  <A data-press="strong" href={storiesHref({ name: "car", characterId: savedId })} className="st-btn st-btn--main">
                     Open {title}
                   </A>
                 ) : savePending ? (
-                  <button type="button" className="st-btn st-btn--main" aria-disabled="true">
+                  <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled="true">
                     Saving…
                   </button>
                 ) : shown ? (
-                  <button type="button" className="st-btn st-btn--main" aria-disabled={saving || undefined} onClick={() => void save(shown as CarInput)}>
-                    {saving ? "Saving…" : "Keep it"}
+                  <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={saving || undefined} onClick={() => void save(shown as CarInput)}>
+                    <PressLabel state={saving ? "busy" : saveProblem ? "error" : "idle"} busy="Saving…">
+                      Keep it
+                    </PressLabel>
                   </button>
                 ) : (
-                  <button type="button" className="st-btn st-btn--main" onClick={() => void redesign(false)}>
+                  <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={() => void redesign(false)}>
                     Design it again
                   </button>
                 )}
@@ -512,16 +517,16 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
                 <div className="st-s-actionbar">
                   <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
                   {roomForMore ? (
-                    <button type="button" className="st-btn" onClick={() => void redesign(true)}>
+                    <button data-press="" type="button" className="st-btn" onClick={() => void redesign(true)}>
                       Make more
                     </button>
                   ) : null}
                   {shown && !savedId ? (
-                    <button type="button" className="st-btn" onClick={() => void redesign(false)}>
+                    <button data-press="" type="button" className="st-btn" onClick={() => void redesign(false)}>
                       Design it again
                     </button>
                   ) : null}
-                  <button type="button" className="st-btn" aria-disabled={leaving || undefined} onClick={askDelete}>
+                  <button data-press="" type="button" className="st-btn" aria-disabled={leaving || undefined} onClick={askDelete}>
                     Delete job
                   </button>
                 </div>
@@ -535,7 +540,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
   }
 
   return (
-    <section className="st-page st-studio st-s-make">
+    <section className="st-page st-studio st-s-make st-s-castpage">
       <span className="st-s-sr" role="status" aria-live="polite">
         {announce}
       </span>
@@ -547,7 +552,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
             {person ? "Person" : kindWord(draft.vehicle)}. {designing ? "Designing it now." : failed ? "It stopped." : "Pick one, then name it."}
           </p>
         </div>
-        <GlassPill icon={<MakeIcon name="delete" size={18} />} onClick={() => (cars.length ? setAsking(true) : void remove())}>
+        <GlassPill data-press="" icon={<MakeIcon name="delete" size={18} />} onClick={() => (cars.length ? setAsking(true) : void remove())}>
           Delete
         </GlassPill>
       </header>
@@ -567,11 +572,11 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
         {designing ? <p className="st-vdp__calm">You can leave. It keeps going in Characters.</p> : null}
         {problem ? <Notice tone="bad">{problem}</Notice> : null}
         <div className="st-s-actionbar">
-          <A href={storiesHref({ name: home })} className="st-btn">
+          <A data-press="" href={storiesHref({ name: home })} className="st-btn">
             Close
           </A>
           <ModelMenu info={info} usual={usual} value={pick} onChange={setPick} />
-          <button type="button" className="st-btn st-btn--main" aria-disabled={designing || undefined} onClick={() => void redesign(failed && retryAsMore(draft))}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={designing || undefined} onClick={() => void redesign(failed && retryAsMore(draft))}>
             {mainWord}
           </button>
         </div>
@@ -585,7 +590,7 @@ export function VehicleDraftPage({ ws, draftId }: { ws: string; draftId: string 
           startPart="name"
           mode="new"
           saving={saving}
-          onSave={(c) => void save(c)}
+          onSave={save}
           serverProblem={keeping ? <Busy>Saving photos…</Busy> : saveProblem ? <Notice tone="bad">{saveProblem}</Notice> : null}
           hold={!leaving}
         />

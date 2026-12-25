@@ -14,10 +14,8 @@
   Transcribe, CloudWatch and SNS.
 - AC2: Idle cost is close to zero (pay per request and per stored byte). Services with a standing minimum charge are
   not deployed (OpenSearch Serverless, [ADR-25](DECISIONS.md#adr-25-s3-vectors-for-the-learning-memory-opensearch-not-deployed)).
-- AC3: "The entire infrastructure should be serverless, meaning CloudFront, S3 buckets, DynamoDB, OpenSearch if we're
-  using that, S3 vectors, API gateway, WebSockets, HTTP, REST API on those API gateways, and Lambda, and durable
-  functions in Lambda." Each of these is used for a real job (OpenSearch is shown as an option, not deployed), see
-  [ARCHITECTURE.md](ARCHITECTURE.md#services-and-why-each-one).
+- AC3: Every service the owner listed does a real job; OpenSearch is an option, not deployed
+  ([ARCHITECTURE.md](ARCHITECTURE.md#services-and-why-each-one)).
 - AC4: All backend code is Python and all infrastructure is Terraform ([ADR-26](DECISIONS.md#adr-26-python-for-every-backend-terraform-for-every-resource-serverless-only)).
 
 ### NFR-03 Model: Claude Fable 5.1
@@ -39,7 +37,7 @@
 - AC3: The owner supplies only `CF_DEPLOY_ROLE_ARN` (variable) and `CF_OWNER_EMAIL` (secret).
 
 ### NFR-06 Sign-in with Cognito, about once a month
-"Make sure that the access token is refreshed every 15 minutes, but the refresh token should be refreshed every month."
+"The access token is refreshed every 15 minutes ... the refresh token ... every month."
 - AC1: Access and ID tokens last 15 minutes and refresh silently.
 - AC2: The refresh token lasts 30 days and is rotated on every refresh, so an owner who uses the app stays signed in.
 - AC3: After 30 days without using the app, the owner signs in again.
@@ -178,8 +176,8 @@ The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CON
 - AC9: A failing model raises an alarm (10 failures in an hour) to `cf-prod-alarms`.
 
 ### NFR-19 Content Rewards is safe, additive and switched on only when complete
-([CONTRACTS.md §38.8–§38.16](CONTRACTS.md#38-content-rewards-campaigns-owner-request-2026-11-21),
-[SECURITY.md](SECURITY.md#content-rewards-contracts-38), [DEPLOYMENT.md](DEPLOYMENT.md#content-rewards-contracts-38))
+(CONTRACTS.md §38.8–§38.16,
+SECURITY.md, DEPLOYMENT.md)
 - AC1: Sign-in, membership, sending and money use only Content Rewards' official sign-in and tools (no browser
   automation). The public campaign data (its JSON, else the page's Open Graph line or a group page's campaign links)
   is read only when the owner acts, never on a schedule.
@@ -206,8 +204,8 @@ The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CON
   nothing that holds the owner's data is replaced.
 
 ### NFR-20 Get paid is read-only, additive and switched on piece by piece
-([CONTRACTS.md §40.6–§40.7](CONTRACTS.md#406-new-permissions-and-connections),
-[SECURITY.md](SECURITY.md#get-paid-contracts-40), [ADR-64](DECISIONS.md#adr-64-get-paid-payout-records-count-as-sent-to-your-bank-statuses-say-how-they-are-known-the-bank-waits-for-the-owner))
+(CONTRACTS.md §40.6–§40.7,
+SECURITY.md, ADR-64)
 - AC1: Clip Factory never moves money. Its only permissions are read-only: AdSense's "View your AdSense data" and
   Whop's balance, payouts, payout methods and ID-check reads.
 - AC2: "Allow payment reading" is its own connection with its own token, because the AdSense Google account can be
@@ -224,8 +222,8 @@ The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CON
   has merged; one switch PR turns it on.
 
 ### NFR-21 Your bank keeps the least data and stays off until every part has merged
-([CONTRACTS.md §40.5.7, §40.5.11](CONTRACTS.md#4057-least-data-br-filters-ba-and-br-store),
-[SECURITY.md](SECURITY.md#your-bank-contracts-405), [ADR-82](DECISIONS.md#adr-82-your-bank-enable-banking-restricted-mode-read-once-a-day-keep-only-matched-app-money))
+(CONTRACTS.md §40.5.7, §40.5.11,
+SECURITY.md, ADR-82)
 - AC1: Clip Factory never moves money and never asks for, sees or stores a bank login: BankID happens on Enable
   Banking's and his bank's own pages.
 - AC2: Only booked incoming payments are looked at, in memory. Stored are only matched payments (day, amount in minor

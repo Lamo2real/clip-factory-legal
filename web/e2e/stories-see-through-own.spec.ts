@@ -14,12 +14,12 @@ import { settle } from "./helpers.ts";
 // its page is exactly what its own settings say (its class, its backdrop drawn, the desktop showing only for its
 // See-through Clear). And the review's case: Clip Factory's Look saved on another device (Colours, then See-through
 // again) while Stories is on screen, then back in Clip Factory: its See-through page. Stories switched off: Clip Factory
-// exactly as its settings say. With motion on, Clip Factory's moving backdrop goes on from where the owner left it
-// after a trip to Stories, never from its first pose.
+// exactly as its settings say. With motion on, the light gradient stays still (§115) and a custom Colours backdrop
+// goes on from where the owner left it after a trip to Stories, never from its first pose.
 
 test.use({ reducedMotion: "reduce" });
 
-const VEIL = [28, 19, 14];
+const VEIL = [255, 255, 255];
 const MAGENTA = [255, 0, 255];
 const FROST = 0.3;
 
@@ -269,13 +269,28 @@ test.describe("with motion on", () => {
         }, cf);
       await page.goto("/");
       await clipsReady(page);
+      const backdrop = await page.locator(".backdrop:not(.stories-app .backdrop)").elementHandle();
+      const paint = () => backdrop.evaluate((b) => {
+        const cs = getComputedStyle(b);
+        return { kept: b.isConnected, visibility: cs.visibility, image: cs.backgroundImage, position: cs.position };
+      });
+      const first = await paint();
+      expect(first).toMatchObject({ kept: true, visibility: "visible", position: "fixed" });
       await page.waitForTimeout(2000);
       const left = await drift(page);
-      // (the blobs at least, and for the brand backdrop its lens rings and caustics too)
-      expect(left.length, left.map((a) => a.who).join(", ")).toBeGreaterThanOrEqual(cf === "frosted" ? 9 : 3);
-      expect(left.every((a) => a.state === "running" && a.at > 1500), JSON.stringify(left)).toBe(true);
+      if (cf === "frosted") {
+        // §115 replaces the drifting brand blobs, rings and caustics with four static glows.
+        expect(first.image.match(/radial-gradient\(/g)).toHaveLength(4);
+        expect(await paint()).toEqual(first);
+        expect(left).toEqual([]);
+      } else {
+        expect(left.length, left.map((a) => a.who).join(", ")).toBeGreaterThanOrEqual(3);
+        expect(left.every((a) => a.state === "running" && a.at > 1500), JSON.stringify(left)).toBe(true);
+      }
       await toOther(page, "stories");
       const away = await drift(page);
+      expect(await paint()).toMatchObject({ kept: true, visibility: "hidden" });
+      expect(away.map((a) => a.who)).toEqual(left.map((a) => a.who));
       await page.waitForTimeout(2500);
       const later = await drift(page);
       // Away: every animation waits where it was, nothing of it moves under Stories.
@@ -283,6 +298,7 @@ test.describe("with motion on", () => {
       expect(later.map((a) => a.at), "kept away: not moving").toEqual(away.map((a) => a.at));
       for (const [i, a] of away.entries()) expect(a.at, `${a.who}: kept where it was`).toBeGreaterThanOrEqual(left[i]!.at);
       await toOther(page, "clips");
+      expect(await paint()).toEqual(first);
       const back = await drift(page);
       expect(back.map((a) => a.who), "the same animations").toEqual(left.map((a) => a.who));
       for (const [i, a] of back.entries()) {

@@ -273,10 +273,10 @@ def test_reserve_is_atomic(store: db.Store, monkeypatch: pytest.MonkeyPatch) -> 
     real_write = budget._write
     inner: list[budget.Reservation] = []
 
-    def racing(*args: Any) -> None:
+    def racing(*args: Any, **kw: Any) -> None:
         monkeypatch.setattr(budget, "_write", real_write)
         inner.append(budget.reserve(store, "tiktok", 1, NOW, cfg=CFG))  # the other caller sneaks in first
-        real_write(*args)
+        real_write(*args, **kw)
 
     monkeypatch.setattr(budget, "_write", racing)
     outer = budget.reserve(store, "tiktok", 1, NOW, cfg=CFG)

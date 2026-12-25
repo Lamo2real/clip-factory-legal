@@ -44,6 +44,7 @@ import { MAC_WHERE_LINE, macOn } from "../../lib/tiktokMac.ts";
 import { Roll } from "../../components/Roll.tsx";
 import { celebrate } from "../../lib/celebrate.ts";
 import "../../styles/autopost.css";
+import { flickAway } from "./flickAway.ts";
 
 /**
  * A line with its numbers rolling when they change (§79 M2): "1 clip every 5 hours = about 5 clips a day" keeps its
@@ -244,6 +245,7 @@ export function AutoPostBranch() {
     const at = nextUp.findIndex((c) => c.clipId === item.clipId);
     const after = nextUp[at + 1] ?? nextUp[at - 1];
     if (document.activeElement?.closest(`[data-clip="${item.clipId}"]`)) focusNext.current = after ? `auto-throw-${after.clipId}` : "auto-post-next";
+    flickAway(document.querySelector(`[data-clip="${item.clipId}"]`));
     // The clip itself is only named here: the decline sends its id (the Review card's own Undo, §20.7).
     throwAwayWithUndo({ clipId: item.clipId, jobId: item.jobId, hook: item.hook } as Clip, toast, () => void reload());
   }
@@ -509,7 +511,7 @@ export function AutoPostBranch() {
                 {PRIVATE_LINE}
               </p>
               {/* A button, not a second <details>: the Test it first fold keeps its one summary. */}
-              <button
+              <button data-press=""
                 type="button"
                 className="text-link autopost__private-where"
                 aria-expanded={whereOpen}

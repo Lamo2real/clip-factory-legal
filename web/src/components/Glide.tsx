@@ -78,8 +78,9 @@ export function unevenBoxes(a: Box, b: Box): boolean {
  * moves it, so a pill's round ends stay round between options of different widths. With `curve` null the frames are
  * evenly spaced (the animation's own easing then gives the slide its curve).
  */
-export function slideFrames(from: Box, to: Box, axis: "x" | "y", sized = false, curve: readonly number[] | null = GLIDE_EASE): Keyframe[] {
-  const stretch = Math.hypot(to.x - from.x, to.y - from.y) > 4 ? 1 : 0;
+export function slideFrames(from: Box, to: Box, axis: "x" | "y", sized = false, curve: readonly number[] | null = GLIDE_EASE, ms = GLIDE_MS): Keyframe[] {
+  // Keep the rate of stretch steady even on the short 140 ms navigation slide (§115.4).
+  const stretch = Math.hypot(to.x - from.x, to.y - from.y) > 4 ? Math.min(1, ms / GLIDE_MS) : 0;
   const f = (n: number) => Number(n.toFixed(3));
   const frames: Keyframe[] = [];
   for (let i = 0; i <= STEPS; i++) {
@@ -211,7 +212,7 @@ export function Glide({
         glide.dataset.axis = axis;
         // A curve of its own (--glide-ease, read now: the layout above has just brought its styles up to date).
         const own = getComputedStyle(glide).getPropertyValue("--glide-ease").trim();
-        const run = glide.animate(slideFrames(from, r, axis, unevenBoxes(from, r), own ? null : GLIDE_EASE), {
+        const run = glide.animate(slideFrames(from, r, axis, unevenBoxes(from, r), own ? null : GLIDE_EASE, ms), {
           duration: ms,
           easing: own || "linear",
           // Both ways: before its start it holds its first keyframe (below), and in WebKit a frame drawn in the last

@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Platform } from "../src/api/types.ts";
 import { GUIDES, SETUP_ORDER } from "../src/setup/index.ts";
-import { animationsDone, CLIPS, expectMixedList, findOverflow, launcherSettled, mixedSetup, openClip, openTodo, settle } from "./helpers.ts";
+import { animationsDone, CLIPS, expectMixedList, findOverflow, launcherSettled, mixedSetup, openClip, openColumn, openTodo, settle } from "./helpers.ts";
 
 // The floating "Set up posting" to-do list (docs/CONTRACTS.md §17.13): on every signed-in page, Set up and Skip
 // (with a confirm) on every row that is not ready; a confirmed skip takes the row off the list and out of its count
 // (rule S, 24 Nov: only Settings keeps a skipped platform, with Un-skip); gone with a celebration when everything is
 // ready or skipped, back when a platform needs the owner again, the same after a reload, Skip and Un-skip in Settings,
-// an open column from 1440 px, below that a pill on a glass bar (always on screen; on a phone in the top bar's row with
+// a pill that opens to a column from 1440 px (folded until the owner opens it), below that a pill on a glass bar (always on screen; on a phone in the top bar's row with
 // no band, §84) and a panel, and never on top of a control.
 
 type MockWindow = Window & {
@@ -55,8 +55,8 @@ const skippedBefore = (page: Page, list: readonly Platform[]) =>
 
 /**
  * Every control the list sits on where it can be seen: under the open column or the pill, and, at the top of the page
- * (where the pill's bar is clear), under the strip. Once the page scrolls, the strip is a frosted bar the page slides
- * under, so what passes there is behind glass, not under the pill (barHolds checks that bar).
+ * (where the pill's bar is clear), under the strip. Once the page scrolls, only the pill floats over it (no band,
+ * CONTRACTS §121), and what passes under it can be scrolled clear.
  */
 async function coveredControls(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -156,6 +156,28 @@ async function pillState(page: Page) {
   });
 }
 
+// The open column is what is measured here; on its own it starts folded (helpers.ts, openColumn).
+test.beforeEach(({ page }) => openColumn(page));
+
+test("starts folded to its pill, so it never squeezes the page; opening it is remembered", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // A device that has never opened or folded it (this runs after openColumn, once).
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("cf-fresh-device")) return;
+    localStorage.removeItem("cf-setup-todo-collapsed");
+    sessionStorage.setItem("cf-fresh-device", "1");
+  });
+  await page.goto("/library");
+  await settle(page);
+  await expect(page.locator(".setup-todo")).toHaveAttribute("data-mode", "pill");
+  await expect(page.locator(".setup-todo--rail")).toHaveCount(0);
+  await page.locator(".setup-todo__pill").click();
+  await expect(page.locator(".setup-todo--rail")).toBeVisible();
+  await page.reload();
+  await settle(page);
+  await expect(page.locator(".setup-todo--rail")).toBeVisible();
+});
+
 test.describe("the floating setup list at 1440 px", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -183,12 +205,12 @@ test.describe("the floating setup list at 1440 px", () => {
     await page.locator(".setup-todo__pill").click();
     await expect(page.locator(".setup-todo-panel .todo-row")).toHaveCount(5);
     await page.keyboard.press("Escape");
-    // Scrolled, the page slides under the glass bar and the pill stays.
+    // Scrolled, only the pill stays: no band lies across the top of the page (CONTRACTS §121).
     await page.evaluate(() => window.scrollTo(0, 600));
     await still(page);
     const s = await pillState(page);
     expect(s.scrollY).toBeGreaterThan(0);
-    expect(s).toMatchObject({ shown: true, onScreen: true, barScrolled: true, barFrosted: true, pillOnBar: true });
+    expect(s).toMatchObject({ shown: true, onScreen: true, barScrolled: true, barFrosted: false, band: false });
     // Back to Library: the open column again.
     await page.getByRole("button", { name: "Back" }).click();
     await expect(page.locator(".setup-todo--rail")).toBeVisible();
@@ -926,8 +948,7 @@ for (const width of [320, 375, 768, 1024, 1280, 1440, 1920] as const) {
           if ((await page.locator(".setup-todo__pill").count()) > 0) {
             const s = await pillState(page);
             if (!s.shown || !s.onScreen) failures.push(`${path} at scroll ${y}: the pill is not on screen`);
-            if (width >= 768 && s.scrollY > 0 && !(s.barScrolled && s.barFrosted && s.pillOnBar)) failures.push(`${path} at scroll ${y}: the pill is not on its frosted bar`);
-            if (width < 768 && s.band) failures.push(`${path} at scroll ${y}: a glass band across the top of a phone`);
+            if (s.band) failures.push(`${path} at scroll ${y}: a glass band across the top`);
           }
         }
         await page.evaluate(() => window.scrollTo(0, 0));

@@ -1,7 +1,7 @@
 // Stories › Settings › Look (its own page, /stories/settings/look): what is behind the glass. Clip Factory's three
 // choices as Stories' own setting, kept in Stories' own prefs on this device (stories/look.ts), never Clip Factory's:
 // See-through (the desktop through the window; Glass strength Clear or Frosted), Picture (one of yours, shrunk to fit
-// this device), Colours (the warm Ember preset is the default of the whole Look). Every choice shows what you get: a
+// this device), Colours (the soft Light preset is the default of the whole Look). Every choice shows what you get: a
 // little picture of it beside its name. The pick-one bars are Settings' own (SetPick: the sliding highlight, arrows,
 // never disabled). A picture dropped anywhere on the page becomes the background, with Picture chosen
 // (docs/CONTRACTS.md §45.40).
@@ -9,7 +9,7 @@ import { useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { DropOverlay } from "../../components/DropOverlay.tsx";
 import { useFileDrop } from "../../lib/useFileDrop.ts";
 import { Icon } from "../chat/kit.tsx";
-import { EMBER, nativeGlass, PRESETS, presetOf, setStoriesLook, setStoriesPicture, stageColours, useStoriesLook, type GlassStrength, type LookMode, type StoriesLook } from "../look.ts";
+import { EMBER, lightStage, nativeGlass, PRESETS, presetOf, setStoriesLook, setStoriesPicture, stageColours, useStoriesLook, type GlassStrength, type LookMode, type StoriesLook } from "../look.ts";
 import { Btn, SectionBar, SetCard, SetPick, type PickOption } from "./bits.tsx";
 
 /** Pictures bigger than this are not even opened. */
@@ -50,6 +50,13 @@ export function meshStyle(colours: readonly string[]): CSSProperties {
   };
 }
 
+/** The pastel page these colours give (the light look draws them soft, stories/look.ts lightStage). */
+function pageMesh(colours: readonly string[]): CSSProperties {
+  const { base, glows } = lightStage(colours);
+  const [a, b] = glows.map((g) => `rgb(${g.join(" ")})`);
+  return meshStyle([base, a!, b!]);
+}
+
 /** A little picture of each choice: what you get (decorative; the words say it). */
 function Art({ kind, look }: { kind: LookMode; look: StoriesLook }) {
   if (kind === "see-through")
@@ -65,18 +72,19 @@ function Art({ kind, look }: { kind: LookMode; look: StoriesLook }) {
       </span>
     );
   return (
-    <span className="st-look__art st-look__art--colours" aria-hidden="true" style={meshStyle(look.mode === "colours" ? stageColours(look) : EMBER)}>
+    <span className="st-look__art st-look__art--colours" aria-hidden="true" style={pageMesh(look.mode === "colours" ? stageColours(look) : EMBER)}>
       <span className="st-look__pane" />
     </span>
   );
 }
 
-/** Three dots of a preset's colours. */
+/** Three dots of what a preset draws: the page and its two main glows (the same pastels lookProps paints). */
 function Swatches({ colours }: { colours: readonly string[] }) {
+  const { base, glows } = lightStage(colours);
   return (
     <span className="st-look__swatches" aria-hidden="true">
-      {colours.map((c) => (
-        <span key={c} className="st-look__swatch" style={{ background: c }} />
+      {[base, ...glows.slice(0, 2).map((g) => `rgb(${g.join(" ")})`)].map((c, i) => (
+        <span key={i} className="st-look__swatch" style={{ background: c }} />
       ))}
     </span>
   );
@@ -124,7 +132,7 @@ export function LookSection() {
   const modes: PickOption<LookMode>[] = [
     { value: "see-through", label: "See-through", line: "The desktop shows through the window.", chip: <Art kind="see-through" look={look} /> },
     { value: "picture", label: "Picture", line: "A picture of yours behind the glass.", chip: <Art kind="picture" look={look} /> },
-    { value: "colours", label: "Colours", line: "Warm colours behind the glass.", chip: <Art kind="colours" look={look} /> },
+    { value: "colours", label: "Colours", line: "Soft colours behind the glass.", chip: <Art kind="colours" look={look} /> },
   ];
   const strengths: PickOption<GlassStrength>[] = [
     { value: "clear", label: "Clear" },
@@ -177,12 +185,12 @@ export function LookSection() {
           {look.mode === "see-through" ? (
             <>
               <SetPick label="Glass strength" value={look.strength} options={strengths} onChange={(strength) => setStoriesLook({ strength })} />
-              {inApp ? null : <p className="st-stg-card__lede">In a browser or on a phone, the Ember colours show instead.</p>}
+              {inApp ? null : <p className="st-stg-card__lede">In a browser or on a phone, soft warm colours show instead.</p>}
             </>
           ) : null}
           {look.mode === "picture" ? (
             <div className="st-look__picture">
-              <span className="st-look__thumb" aria-hidden="true" style={look.picture ? { backgroundImage: `url("${look.picture}")` } : meshStyle(EMBER)} />
+              <span className="st-look__thumb" aria-hidden="true" style={look.picture ? { backgroundImage: `url("${look.picture}")` } : pageMesh(EMBER)} />
               <div className="st-look__actions">
                 <input ref={file} className="sr-only" type="file" accept="image/*" tabIndex={-1} aria-hidden="true" onChange={pick} />
                 <Btn main off={busy} onClick={() => file.current?.click()}>
@@ -193,7 +201,7 @@ export function LookSection() {
                     Remove the picture
                   </Btn>
                 ) : (
-                  <p className="st-stg-card__lede">Until you choose one, the Ember colours show.</p>
+                  <p className="st-stg-card__lede">Until you choose one, soft warm colours show.</p>
                 )}
               </div>
             </div>

@@ -113,3 +113,21 @@
     transform: none;
   }
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the picked picture wears a blue ring ---------- */
+.stories-app .st-vphoto-card {
+  gap: var(--s9);
+  padding: var(--s10);
+}
+.stories-app .st-vphoto__frame {
+  box-shadow: 0 4px 16px rgb(40 50 90 / 0.1);
+}
+.stories-app .st-vphoto-pick__item[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--st-accent);
+}
+.stories-app .st-vphoto-pick__item:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}

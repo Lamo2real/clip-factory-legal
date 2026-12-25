@@ -1,6 +1,7 @@
 import type { Job, JobStatus, Step } from "../api/types.ts";
 import { duration, PLATFORM_LABEL } from "../lib/format.ts";
 import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
+import { Glide } from "./Glide.tsx";
 import { PlatformMark } from "./PlatformMark.tsx";
 import { Pill, type Tone } from "./ui.tsx";
 
@@ -68,40 +69,53 @@ export const STEP_DRAW_STAGGER_MS = 50;
 export function StepTimeline({ steps, draw = false, fresh = false }: { steps: Step[]; draw?: boolean; fresh?: boolean }) {
   let done = 0;
   return (
-    <ol className="timeline">
-      {steps.map((s, i) => {
-        const icon = STEP_ICON[s.status];
-        const at = s.status === "done" ? done++ : 0;
-        return (
-          <li key={s.key} className={`timeline__step is-${s.status}${fresh && i === 0 ? " is-fresh" : ""}`} style={{ ["--i" as string]: i }}>
-            <span className="timeline__node" aria-hidden="true">
-              {icon && draw && s.status === "done" ? (
-                <DrawIcon name={icon} size={14} delay={at * STEP_DRAW_STAGGER_MS} />
-              ) : icon ? (
-                <Icon name={icon} size={14} />
-              ) : null}
+    <>
+      {/* Mirror the saved steps, including older jobs. The list below carries their names and status. */}
+      {steps.length > 0 && (
+        <div className="job-steps" aria-hidden="true">
+          <Glide active=".is-running" />
+          {steps.map((step, index) => (
+            <span key={step.key} className={`job-steps__number is-${step.status}`}>
+              <span className="job-steps__dot">{index + 1}</span>
             </span>
-            <span className="timeline__text">
-              <span className="timeline__label">
-                {s.label}
-                <span className="sr-only">
-                  {", "}
-                  {s.status === "done"
-                    ? "done"
-                    : s.status === "running"
-                      ? "in progress"
-                      : s.status === "failed"
-                        ? "failed"
-                        : s.status === "skipped"
-                          ? "skipped"
-                          : "not started"}
-                </span>
+          ))}
+        </div>
+      )}
+      <ol className="timeline">
+        {steps.map((s, i) => {
+          const icon = STEP_ICON[s.status];
+          const at = s.status === "done" ? done++ : 0;
+          return (
+            <li key={s.key} aria-current={s.status === "running" ? "step" : undefined} className={`timeline__step is-${s.status}${fresh && i === 0 ? " is-fresh" : ""}`} style={{ ["--i" as string]: i }}>
+              <span className="timeline__node" aria-hidden="true">
+                {icon && draw && s.status === "done" ? (
+                  <DrawIcon name={icon} size={14} delay={at * STEP_DRAW_STAGGER_MS} />
+                ) : icon ? (
+                  <Icon name={icon} size={14} />
+                ) : null}
               </span>
-              {s.message ? <span className="timeline__msg user-text">{s.message}</span> : null}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+              <span className="timeline__text">
+                <span className="timeline__label">
+                  {s.label}
+                  <span className="sr-only">
+                    {", "}
+                    {s.status === "done"
+                      ? "done"
+                      : s.status === "running"
+                        ? "in progress"
+                        : s.status === "failed"
+                          ? "failed"
+                          : s.status === "skipped"
+                            ? "skipped"
+                            : "not started"}
+                  </span>
+                </span>
+                {s.message ? <span className="timeline__msg user-text">{s.message}</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }

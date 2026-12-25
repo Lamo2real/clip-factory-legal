@@ -7,6 +7,7 @@
 // (names). A file sent to replace one is checked first; the slot is set once its check is ready (kept until then in
 // this browser, so it is set on whichever screen gets the library next). Replaced effects play the owner's file.
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { PressLabel } from "../../lib/press.tsx";
 import { storiesApi } from "../api/client.ts";
 import type { EngineLibrary, EnginePreset, EngineSlot, EngineSoundProblem, OwnEngineSound } from "../api/types.ts";
 import { CATALOG } from "../engine/catalog.ts";
@@ -541,10 +542,10 @@ export function ConfirmEngineDelete({ name, line, onKeep, onDelete }: { name: st
       onClose={onKeep}
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onKeep}>
+          <button data-press="" type="button" className="st-btn" onClick={onKeep}>
             {ENGINE_WORDS.keep}
           </button>
-          <button type="button" className="st-btn st-btn--main" onClick={onDelete}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={onDelete}>
             {ENGINE_WORDS.delete}
           </button>
         </>
@@ -590,11 +591,13 @@ export function NameSheet({
       actions={
         <>
           {extra}
-          <button type="button" className="st-btn" onClick={onCancel}>
+          <button data-press="" type="button" className="st-btn" onClick={onCancel}>
             {ENGINE_WORDS.cancel}
           </button>
-          <button type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={go}>
-            {busy ? "Saving…" : ENGINE_WORDS.save}
+          <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={go}>
+            <PressLabel state={busy ? "busy" : problem ? "error" : "idle"} busy="Saving…">
+              {ENGINE_WORDS.save}
+            </PressLabel>
           </button>
         </>
       }

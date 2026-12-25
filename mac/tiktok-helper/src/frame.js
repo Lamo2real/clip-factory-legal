@@ -1,11 +1,4 @@
-// The red frame around the owner's screens while the helper drives Chrome or TikTok Studio. Owner, 22 Nov 2026:
-// "make sure to indicate with red when you are in control so i know you have full conrtol".
-//
-// The frame is ~/.claude-control/Claude In Control.app. It reads ~/.claude-control/state.txt (line 1: control |
-// yourturn | done | off; line 2: the message), shows red for control, green for done (it closes itself after 20 s)
-// and quits on off. The helper turns it red before it touches anything, names each step in a notification, and
-// turns it green at the end or takes it down on a stop. No frame, no post: if the frame can't be shown, the clip
-// waits (frameReady). When a Claude session had the frame up before (its own control), that state comes back after.
+// Background uploads run silently. Helper alerts are independent of the interactive control indicator.
 import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -60,9 +53,8 @@ async function notifyStep(step) {
   }
 }
 
-/** The yellow frame and a pop-up that asks the owner for something (say.sh ask: it waits for OK in the background,
- * then the frame goes back to red). Never waited for: the helper carries on as soon as what it needs is there. */
-export function ask(message) {
+/** Standalone helper alerts never claim control of the screen. The text is an argument, not AppleScript. */
+export function ask(message, launch = spawn) {
   const say = path.join(CONTROL, "say.sh");
   if (!fs.existsSync(say)) {
     // A person's own Mac has no frame app (§110): the one thing it can do is say so in a Mac notification.
@@ -70,9 +62,17 @@ export function ask(message) {
     return () => {};
   }
   try {
-    const child = spawn("/bin/sh", [say, "ask", message], { detached: true, stdio: "ignore" });
+    const script = [
+      "on run argv",
+      "with timeout of 660 seconds",
+      'display alert "Clip Factory needs you" message (last item of argv) buttons {"OK"} default button "OK" giving up after 600',
+      "end timeout",
+      "end run",
+    ].join("\n");
+    const child = launch("/usr/bin/osascript", ["-e", script, "--", message], { detached: true, stdio: "ignore" });
+    child.on("error", () => {}); // The event log keeps the reason if the alert cannot open.
     child.unref();
-    // Closes the pop-up (its whole process group) so it can't turn the frame red again later.
+    // Close only this alert if the helper finishes first.
     return () => {
       try {
         process.kill(-child.pid, "SIGTERM");
@@ -110,8 +110,7 @@ export function frameAvailable() {
 /**
  * A normal run shows nothing on the owner's screen. The owner, 22 Nov 2026: "it should not appear on my screen it
  * should allow me to work like normal in parallel" (this replaced his earlier red-frame rule for the helper). So the
- * run's "frame" is silent: no frame, no notification, no sound. Only his own turn (ask, yourTurn) shows the yellow
- * frame and one pop-up.
+ * run's "frame" is silent: no frame, no notification, no sound. Only an interactive yourTurn shows the yellow frame.
  */
 export function frame() {
   return {

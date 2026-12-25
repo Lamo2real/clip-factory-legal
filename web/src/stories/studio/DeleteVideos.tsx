@@ -133,10 +133,10 @@ export function ConfirmDeleteVideos({ stories, onKeep, onDelete }: { stories: De
       className="st-vdel-sheet"
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onKeep}>
+          <button data-press="" type="button" className="st-btn" onClick={onKeep}>
             {VIDEO_DELETE_WORDS.keep}
           </button>
-          <button type="button" className="st-btn st-btn--main" onClick={onDelete}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={onDelete}>
             <SIcon name="trash" size={20} />
             {VIDEO_DELETE_WORDS.remove}
           </button>
@@ -163,7 +163,7 @@ export function ConfirmDeleteVideos({ stories, onKeep, onDelete }: { stories: De
 /** One video's Delete on its card: the trash and the word. */
 export function DeleteVideoButton({ title, onDelete }: { title: string; onDelete: () => void }) {
   return (
-    <button type="button" className="st-btn" aria-label={`${VIDEO_DELETE_WORDS.remove} ${title}`} onClick={onDelete}>
+    <button data-press="" type="button" className="st-btn" aria-label={`${VIDEO_DELETE_WORDS.remove} ${title}`} onClick={onDelete}>
       <SIcon name="trash" size={20} />
       {VIDEO_DELETE_WORDS.remove}
     </button>
@@ -177,11 +177,11 @@ export function PickBar({ count, onDelete, onDone }: { count: number; onDelete: 
       <span className="st-vdel-bar__n" aria-live="polite">
         {VIDEO_DELETE_WORDS.picked(count)}
       </span>
-      <button type="button" className="st-btn st-btn--main" aria-disabled={count === 0 || undefined} onClick={() => count && onDelete()}>
+      <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={count === 0 || undefined} onClick={() => count && onDelete()}>
         <SIcon name="trash" size={20} />
         {VIDEO_DELETE_WORDS.deleteN(count)}
       </button>
-      <button type="button" className="st-btn" onClick={onDone}>
+      <button data-press="" type="button" className="st-btn" onClick={onDone}>
         {VIDEO_DELETE_WORDS.done}
       </button>
     </div>

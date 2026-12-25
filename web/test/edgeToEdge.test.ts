@@ -13,6 +13,7 @@
 // picture, read from its own pixels), the backdrop itself is shaded under the clock, as little as AA needs, easing out
 // with no edge; nothing at all over the dark looks. e2e/phone-edge-to-edge.spec.ts checks the same on the drawn page.
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { legacy, LIGHT_MARK } from "./lightSplit.ts";
 import { join, relative } from "node:path";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -27,7 +28,6 @@ import {
   EMBER,
   lookProps,
   PRESETS,
-  stageTopLightest,
   statusBarUnder as storiesStatusBarUnder,
   statusScrim as storiesStatusScrim,
   VEIL as STORIES_VEIL,
@@ -52,6 +52,15 @@ function rule(sheet: string, selector: string): string {
   expect(found, selector).toHaveLength(1);
   return found[0]![1];
 }
+
+/** Clips Funded's glass.css in its two parts: the dark rules, and the light look's block that now draws over them (§115).
+ *  Both draw the stage and its cover, so both are held to the same shape. */
+const storiesGlassCss = () => {
+  const css = read("src", "stories", "styles", "glass.css");
+  return { dark: legacy("glass.css", css), light: css.slice(css.indexOf(LIGHT_MARK)) };
+};
+const STAGE = ".stories-app::before, .st-cover__stage";
+const STAGE_PICTURE = '.stories-app[data-look="picture"]::before, .stories-app[data-look="picture"] .st-cover__stage';
 
 /** A rule's declarations, one per line, trimmed (a multi-line value joined to one line). */
 const declarations = (body: string) =>
@@ -107,10 +116,10 @@ describe("the installed phone app runs edge to edge", () => {
     // Under black-translucent iOS fills nothing in an installed app, so theme-color never paints its status bar; it
     // tints only what Safari and Android draw outside the page, where no page can show its backdrop.
     expect(html.match(/<meta name="theme-color"/g)).toHaveLength(1);
-    expect(html).toMatch(/<meta name="theme-color" content="#2F3643" \/>/);
+    expect(html).toMatch(/<meta name="theme-color" content="#eaecf0" \/>/);
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { display: string; theme_color: string };
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#2F3643");
+    expect(manifest.theme_color).toBe("#eaecf0");
   });
 
   it("keeps the status bar's height in one token, read only through tokens.css", () => {
@@ -126,12 +135,13 @@ describe("the installed phone app runs edge to edge", () => {
     // The backdrop's top row as it is drawn (its field with the teal glow over it), which iPhone Safari tints the strip
     // behind its clock from; the darker field base (#0f3d31) read as a band there (§103 P1). One colour for every bar
     // a phone fills: the body, theme-color and the manifest.
-    expect(rule(base, "body")).toMatch(/background: #2f3643;/);
+    expect(rule(base, "body")).toMatch(/background: #eaecf0;/);
     const manifest = JSON.parse(read("public", "manifest.webmanifest")) as { theme_color: string; background_color: string };
-    expect(manifest.background_color).toBe("#2F3643");
+    expect(manifest.background_color).toBe("#eaecf0");
     // Clips Funded on a phone: the ground is its own stage colour, never Clip Factory's green.
-    expect(base).toMatch(/body:has\(> #root \[data-app-pane="stories"\]:not\(\[hidden\]\)\) \{\s*background: #1c130e;/);
-    expect(read("src", "styles", "glass.css")).toContain("linear-gradient(160deg, #232831 0%, #111418 50%, #232831 100%)");
+    expect(base).toMatch(/body:has\(> #root \[data-app-pane="stories"\]:not\(\[hidden\]\)\) \{\s*background: #eaecf0;/);
+    // The light look (§115): the page's soft base is the one colour of the top row, the same in light.css's gradient.
+    expect(read("src", "styles", "light.css")).toContain("--page-base: #eaecf0;");
   });
 });
 
@@ -255,13 +265,16 @@ describe("nothing fixed and coloured lies across the top, at the top of a page o
   });
 
   it("Clips Funded's cover is its stage itself, the same layers, over its pages and under its sheets", () => {
-    const css = read("src", "stories", "styles", "glass.css");
+    const { dark: css, light } = storiesGlassCss();
     // The stage and its cover are drawn by the very same rules, a picture too.
-    expect(rule(css, ".stories-app::before, .st-cover__stage")).toMatch(/^\s*background:[^;]+;\s*$/);
-    expect(rule(css, '.stories-app[data-look="picture"]::before, .stories-app[data-look="picture"] .st-cover__stage')).toMatch(/^\s*background:[^;]+var\(--st-picture\) center \/ cover no-repeat[^;]+;\s*$/);
+    for (const part of [css, light]) {
+      expect(rule(part, STAGE)).toMatch(/^\s*background:[^;]+;\s*$/);
+      expect(rule(part, STAGE_PICTURE)).toMatch(/^\s*background:[^;]+var\(--st-picture\) center \/ cover no-repeat[^;]+;\s*$/);
+    }
+    expect(rules(light).filter(([sel]) => /st-cover__stage/.test(sel)).map(([sel]) => sel.replace(/\s+/g, " "))).toEqual([STAGE, STAGE_PICTURE]);
     expect(rules(css).filter(([sel]) => /st-cover__stage/.test(sel)).map(([sel]) => sel.replace(/\s+/g, " "))).toEqual([
-      ".stories-app::before, .st-cover__stage",
-      '.stories-app[data-look="picture"]::before, .stories-app[data-look="picture"] .st-cover__stage',
+      STAGE,
+      STAGE_PICTURE,
       ".st-cover__stage",
     ]);
     expect(declarations(rule(css, ".stories-app::before"))).toEqual(['content: ""', "position: fixed", "inset: 0", "z-index: var(--st-z-stage)", "pointer-events: none"]);
@@ -624,8 +637,8 @@ describe("the shade under the clock: part of the backdrop, only what the white c
   });
 
   it("Clips Funded draws it as its stage's top layer, over the colours and over a picture", () => {
-    const css = read("src", "stories", "styles", "glass.css");
-    for (const sel of [".stories-app::before, .st-cover__stage", '.stories-app[data-look="picture"]::before, .stories-app[data-look="picture"] .st-cover__stage'])
+    const { dark, light } = storiesGlassCss();
+    for (const [css, sel] of [dark, light].flatMap((c) => [[c, STAGE], [c, STAGE_PICTURE]] as const))
       expect(rule(css, sel)).toMatch(/background:\s*var\(--st-status-shade, none\) 0 0 \/ 100% var\(--status-shade-h, 0px\) no-repeat,\s*linear-gradient\(rgb\(var\(--st-veil-rgb\) \/ var\(--st-veil-page\)\)/);
   });
 
@@ -682,20 +695,13 @@ describe("the shade under the clock: part of the backdrop, only what the white c
     expect(root.style.getPropertyValue("--status-shade")).toBe("none");
   });
 
-  it("Clips Funded: none over Ember, Rose and Lagoon, the least for AA over light colours (after its page veil) and a picture", () => {
+  it("Clips Funded: none over its colours (the light page has no band, §115.1), the least for AA over a picture", () => {
     const stories = (l: Partial<StoriesLook>): StoriesLook => ({ mode: "colours", strength: "clear", colours: [...EMBER], picture: null, ...l });
-    for (const p of PRESETS) {
-      const props = lookProps(stories({ colours: [...p.colours] }), "none");
-      expect(props.style["--st-status-scrim"], p.name).toBe("0");
-      expect(props.style["--st-status-shade"], p.name).toBe("none");
-      expect(contrast(WHITE, stageTopLightest(p.colours))).toBeGreaterThanOrEqual(AA);
-    }
-    // Light colours: the stage's page veil already darkens its top strip, and the shade is what is left for AA.
-    for (const colours of [["#fff3e4", "#e2621f", "#ff9a45"], ["#ffffff"], ["#7cc4f2", "#f6c945"]]) {
-      const light = lookProps(stories({ colours }), "none");
-      const scrim = Number(light.style["--st-status-scrim"]);
-      leastForAA(storiesStatusBarUnder("colours", colours, Number(light.style["--st-veil-page"])), scrim);
-      expect(light.style["--st-status-shade"]).toBe(statusShade(scrim));
+    // The colours are tints of the light page now, whichever they are: no shade, as on Clip Factory's light page.
+    for (const colours of [...PRESETS.map((p) => p.colours), ["#fff3e4", "#e2621f", "#ff9a45"], ["#ffffff"], ["#7cc4f2", "#f6c945"]]) {
+      const props = lookProps(stories({ colours: [...colours] }), "none");
+      expect(props.style["--st-status-scrim"], colours.join()).toBe("0");
+      expect(props.style["--st-status-shade"], colours.join()).toBe("none");
     }
     // A picture: planned for white until read, then only what its own top needs.
     const pic = stories({ mode: "picture", picture: "data:image/png;base64,AA==" });

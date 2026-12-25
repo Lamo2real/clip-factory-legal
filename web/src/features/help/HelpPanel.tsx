@@ -975,7 +975,7 @@ export function HelpPanel({
     <ul className="help-chips lift-stagger" aria-label="Questions you can ask" key={key}>
       {suggestions.map((s, i) => (
         <li key={s} style={staggerStyle(i)}>
-          <button
+          <button data-press=""
             type="button"
             className="help-chip"
             onClick={() => {
@@ -1251,12 +1251,12 @@ export function HelpPanel({
           Ask Clip Factory
         </h2>
         {!phone && smart ? (
-          <button type="button" className="icon-btn help-panel__bigger" aria-pressed={bigger} aria-label={bigger ? "Smaller" : "Bigger"} onClick={toggleBigger}>
+          <button data-press="" type="button" className="icon-btn help-panel__bigger" aria-pressed={bigger} aria-label={bigger ? "Smaller" : "Bigger"} onClick={toggleBigger}>
             <Icon name={bigger ? "shrink" : "expand"} size={20} />
           </button>
         ) : null}
         {narrow || (smart && !phone && !bigger) ? (
-          <button
+          <button data-press=""
             type="button"
             className="icon-btn help-panel__restart"
             aria-label="Start over"
@@ -1275,7 +1275,7 @@ export function HelpPanel({
             Start over
           </Button>
         )}
-        <button type="button" className="icon-btn help-panel__close" aria-label="Close" onClick={() => onClose()}>
+        <button data-press="" type="button" className="icon-btn help-panel__close" aria-label="Close" onClick={() => onClose()}>
           <Icon name="x" />
         </button>
       </header>
@@ -1316,7 +1316,7 @@ export function HelpPanel({
                   ) : p.kind === "image" ? (
                     <>
                       {smart ? (
-                        <button
+                        <button data-press=""
                           type="button"
                           className="help-pic__mark"
                           aria-label={`Mark picture ${picNo}${p.marked ? " (marked)" : ""}`}
@@ -1333,14 +1333,14 @@ export function HelpPanel({
                         </span>
                       ) : null}
                       <UploadRing value={state.uploads[p.id]} name={`picture ${picNo}`} />
-                      <button type="button" className="help-pic__remove" aria-label={`Take away picture ${picNo}`} onClick={() => removePicture(p.id, i)}>
+                      <button data-press="" type="button" className="help-pic__remove" aria-label={`Take away picture ${picNo}`} onClick={() => removePicture(p.id, i)}>
                         <Icon name="x" size={16} />
                       </button>
                     </>
                   ) : (
                     <FileTile f={p}>
                       <UploadRing value={state.uploads[p.id]} name={p.name} />
-                      <button type="button" className="help-pic__remove" aria-label={`Take away ${p.name}`} onClick={() => removePicture(p.id, i)}>
+                      <button data-press="" type="button" className="help-pic__remove" aria-label={`Take away ${p.name}`} onClick={() => removePicture(p.id, i)}>
                         <Icon name="x" size={16} />
                       </button>
                     </FileTile>
@@ -1357,7 +1357,7 @@ export function HelpPanel({
               {lastUserFiles.map((f, i) => (
                 <li key={f.id} className="ask-carry__item">
                   <span className="ask-carry__name">{f.kind === "image" ? `picture ${i + 1}` : f.name}</span>
-                  <button type="button" className="ask-carry__drop" aria-label={`Stop using ${f.kind === "image" ? `picture ${i + 1}` : f.name}`} onClick={() => dispatch({ type: "carry_drop", id: f.id })}>
+                  <button data-press="" type="button" className="ask-carry__drop" aria-label={`Stop using ${f.kind === "image" ? `picture ${i + 1}` : f.name}`} onClick={() => dispatch({ type: "carry_drop", id: f.id })}>
                     <Icon name="x" size={14} />
                   </button>
                 </li>
@@ -1374,7 +1374,7 @@ export function HelpPanel({
         <div className={`help-panel__field${pics || filesOn ? " has-pic-btn" : ""}`}>
           {pics || filesOn ? (
             <>
-              <button
+              <button data-press=""
                 ref={picButton}
                 type="button"
                 className="icon-btn help-panel__pic"
@@ -1418,7 +1418,7 @@ export function HelpPanel({
             onKeyDown={keys}
             aria-describedby={text.length >= counterFrom ? `${inputId}-count` : undefined}
           />
-          <button
+          <button data-press=""
             type="submit"
             className={showStop ? "btn btn--sm btn--glass ask-stop" : `btn btn--sm fly-btn btn--${mainTaken ? "action" : "primary"} help-panel__ask${planeBack ? " ask-back" : ""}`}
             aria-label={showStop ? "Stop answer" : blocked ? `Send, available in ${left} seconds` : "Send"}
@@ -1502,7 +1502,7 @@ export function overlaps(a: { left: number; right: number; top: number; bottom: 
 function HelpCode({ code, onCopy }: { code: string; onCopy: (code: string) => Promise<boolean> }) {
   const copy = useAction("copy");
   return (
-    <button
+    <button data-press=""
       type="button"
       className="help-code text-link"
       data-act="copy"

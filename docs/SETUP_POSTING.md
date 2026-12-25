@@ -13,6 +13,9 @@ You never write code. You only use the Clip Factory app and the platforms' own w
 
 ## The setup list
 
+**About 2 hours in all. Stop any time.** Use one computer and one browser. Do Facebook before Instagram: Instagram
+needs a Page. People you invite tap **Connect**, or **Use my own keys** and follow these same steps.
+
 Do each one once. After that Clip Factory posts by itself. You can do them in any order and stop at any time: the app
 remembers where you were and opens the next step for you.
 
@@ -120,10 +123,9 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 ### Part 1: Get ready
 
 #### 1. Have a YouTube channel
-- Open **youtube.com/account**.
-- No channel yet? Press your profile picture, then **Create a channel**.
-- Shorts are tall videos up to 3 minutes long.
-- A Short over 1 minute with copyrighted music gets blocked. Keep music clips under 60 seconds.
+- Press **Open YouTube**. See your channel name? Press **I did this**.
+- No channel? Click your picture, then **Create a channel**.
+- Shorts are tall videos up to 3 minutes. With music, keep them under 1 minute or they get blocked.
 
 #### 2. Use a computer
 - The developer websites work best on a computer. Use the same browser for every step.
@@ -137,10 +139,9 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 - You do not need a card. Skip any free-trial offer.
 
 #### 4. Make a project
-- Press **Open** (console.cloud.google.com/projectcreate).
-- Project name: press **Copy** next to App name and paste it.
-- Location: **No organization**. Press **Create**.
-- Wait for the bell. Check that "Clip Factory" is picked at the top.
+- Open the new project page. Paste the App name into **Project name**. Location: **No organization**.
+- Press **Create**. Wait until the bell says it is done.
+- Pick **Clip Factory** at the top.
 
 #### 5. Turn on YouTube Data API v3
 - Press **Open** (…/apis/library/youtube.googleapis.com). Press **Enable**.
@@ -151,19 +152,15 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 - If you see **Manage**, it is already on.
 
 #### 7. Start Google Auth Platform
-- Press **Open** (…/auth/overview). Press **Get started**.
-- App name: copy it. User support email: pick yours. Press **Next**.
-- Audience: **External**. Press **Next**.
-- Contact email: copy yours. Press **Next**.
-- Tick the User Data Policy box. Press **Continue**, then **Create**.
+- Press **Get started**. Paste the app name, pick your email, press **Next**.
+- Audience: **External**, **Next**. Contact email: paste it, **Next**.
+- Tick the User Data Policy box. **Continue**, then **Create**. You should see an overview page.
 
 #### 8. Fill in Branding
-- Press **Open** (…/auth/branding).
-- Under **App domain**, copy the Website, Privacy Policy and Terms of Service addresses into the three boxes
-  (home page, privacy policy link, terms of service link).
-- Press **Add domain** two times. Copy in the App domain, then the Return address domain.
-- Developer contact: copy your email. Leave the logo empty. Press **Save**.
-- If you see an error about a domain: tell Clip Factory support. A custom domain fixes it.
+- Paste each link into the **App domain** box with the same name.
+- Under **Authorized domains**, press **Add domain** and paste Domain 1. Do it again for Domain 2.
+- Developer contact: your email. Leave the logo empty. Press **Save**.
+- An error about a domain? Check you pasted only the domain. Still refused? Stop and ask for help.
 
 #### 9. Add the 3 permissions
 - Press **Open** (…/auth/scopes). Press **Add or remove scopes**.
@@ -172,17 +169,15 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 - "Your sensitive scopes" is normal. Do not worry.
 
 #### 10. Publish the app
-- Press **Open** (…/auth/audience). Press **Publish app** and confirm.
-- It must say **In production**. In **Testing**, YouTube stops working after 7 days.
-- Do NOT press **Prepare for verification**. You do not need it.
-- Clip Factory shows a warning on YouTube until you tick this step.
+- Do NOT press **Prepare for verification**.
+- Press **Publish app**, then **Confirm**.
+- You should see **In production**. In **Testing**, YouTube stops after 7 days.
 
 #### 11. Make the key
-- Press **Open** (…/auth/clients). Press **Create client**.
-- Application type: **Web application**. Name: copy the App name.
-- Under **Authorized redirect URIs**, press **Add URI**. Copy the Redirect URI and paste it.
-- Press **Create**.
-- Copy BOTH values now, or press **Download JSON**. Google shows the secret only once.
+- Keep the last window open. The secret shows only once.
+- **Create client**, type **Web application**, name: the App name.
+- **Authorized redirect URIs** › **Add URI**: paste the return address. **Create**.
+- Press **Download JSON**, or copy BOTH values.
 
 #### 12. Paste the key here
 - Paste the **Client ID** and the **Client secret** in the two boxes.
@@ -193,12 +188,11 @@ About 20 minutes · Free · Steps checked on 19 Nov 2026.
 ### Part 3: Connect
 
 #### 13. Connect YouTube
-- Press the big **Connect YouTube** button.
-- Pick your Google account, then your channel.
-- If you see "Google hasn't verified this app": press **Advanced**, then **Go to … (unsafe)**. It is your own app, so this is normal. It may show a web address instead of the name.
+- Press **Connect YouTube**. Pick your account, then your channel.
+- "Google hasn't verified this app"? **Advanced**, then **Go to … (unsafe)**. It is your own app, so it is safe.
 - Tick every box (or **Select all**). Press **Continue**.
-- You come back to Clip Factory with confetti and "Connected as …". This step ticks itself.
-- If you see `redirect_uri_mismatch`: wait 5 minutes and press Connect again. Still wrong? Do step 11 again with the **Copy** button.
+- You see **Connected as** your channel.
+- `redirect_uri_mismatch`? Wait 5 minutes and try again. Still wrong? Do step 11 again with **Copy**.
 
 ### Part 4: Go public
 
@@ -295,8 +289,8 @@ row and tap **Save the link**, or tap **Find it for me** to let Clip Factory loo
 - The developer websites work best on a computer. Use the same browser for every step.
 
 #### 3. Make your TikTok private for now
-- In the TikTok app, press **Profile**, then the menu (three lines).
-- Press **Settings and privacy**, then **Privacy**. Turn on **Private account**.
+- Using **Your Mac posts TikTok**? Stay public and press **I did this**.
+- Else: **Profile** › menu › **Settings and privacy** › **Privacy** › **Private account** on.
 - Until TikTok checks the app, it only posts to private accounts.
 
 ### Part 2: Make your TikTok key
@@ -317,11 +311,11 @@ video.** So fill in steps 7 to 13 first, and press Save only in step 13.
 - Pick your organization. Press **Confirm**.
 
 #### 7. Fill in App details
-- Press **Download the icon** in Clip Factory. Upload that picture as the app icon.
-- App name: copy it. Category: pick the closest one.
-- Description: copy it. TikTok gets its own one: it names the other creators' videos and paid campaigns too.
-- **Terms of Service URL**: copy it. **Privacy Policy URL**: copy it.
 - Don't press **Save** yet. It stays off until **App review** has its text and a video (step 13).
+- Press **Download the icon** in Clip Factory. Upload it as the app icon.
+- Paste the App name and the Description. TikTok gets its own one: it names other creators' videos and paid campaigns.
+- Category: the one that fits best.
+- Paste the **Terms of Service URL** and the **Privacy Policy URL**.
 
 #### 8. Choose Web
 - Under **Platforms**, tick **Web** only. Not **Desktop**, not Android or iOS.
@@ -352,7 +346,9 @@ video.** So fill in steps 7 to 13 first, and press Save only in step 13.
   video.upload: comes with Content Posting API. Clip Factory does not ask for it; it only uses Direct Post.
   video.list: show the views and likes of my own posts on my Clip Factory dashboard.
   user.info.stats: show my follower count on my Clip Factory Money page, only after I say OK."
-- Record your screen for a few seconds: the About page, then the setup page. Upload that video.
+- Record your screen. On a Mac, press Shift, Command and 5, then **Record**.
+- On Windows 11, press the Windows key, Shift and R instead.
+- Show the About page, then the setup page. Press **Stop**. Upload that video.
 - Now press **Save**. You swap in the real demo video later (step 21).
 - Save still won't press? App review needs both: the text and a video.
 
@@ -364,9 +360,8 @@ video.** So fill in steps 7 to 13 first, and press Save only in step 13.
 - Back on TikTok, press **Verify**.
 
 #### 15. Paste Client key and secret
-- Open **Credentials**. Press the copy icon next to **Client key**. Paste it in Clip Factory.
-- Do the same for **Client secret**.
-- Press **Save keys**. This step ticks itself.
+- **Credentials**: copy **Client key**, then **Client secret**, and paste both.
+- Press **Save keys**. You should see **Keys saved**.
 
 ### Part 3: Connect
 
@@ -374,30 +369,29 @@ TikTok only lets you test in a **Sandbox** until it approves the app. So you con
 stay private until TikTok approves the app.
 
 #### 16. Make a Sandbox for testing
-- At the top, switch **Production** to **Sandbox**. Press **Create Sandbox**.
-- Give it a name. Pick "clone Production". Press **Confirm**, then **Apply changes**.
+- A Sandbox is TikTok's practice room. Switch **Production** to **Sandbox**, **Create Sandbox**.
+- Name it, clone Production, **Confirm**, **Apply changes**.
 
 #### 17. Add yourself as a test user
-- Open **Sandbox settings**, then **Target users**. Press **Add account**.
-- Log in with your TikTok account and accept.
-- It can take up to an hour. Refresh the page to check.
+- **Sandbox settings** › **Target users** › **Add account**. Log in and accept.
+- Wait up to 1 hour. Refresh until you see your name.
 
 #### 18. Verify the website in Sandbox too
 - Do step 14 again, with **Sandbox** picked.
 - Drop that file in Clip Factory too.
 
 #### 19. Use the Sandbox keys
-- If you see a different **Client key** in the Sandbox, paste those keys in Clip Factory for now.
+- Compare the Sandbox **Client key** with the one you saved.
+- Different? Go to step 15, press **Change keys**, paste the Sandbox ones.
 
 #### 20. Connect TikTok
-- Press the big **Connect TikTok** button.
-- Log in. Check that it says Clip Factory. Leave every switch on.
-- Press **Continue**. You come back with confetti. This step ticks itself.
-- Status: "Works now, but your TikTok posts stay private until TikTok says yes."
+- Press **Connect TikTok**. Log in. Check it says Clip Factory. Leave every switch on.
+- Press **Continue**. You see **Connected as** your name. Posts stay private for now.
 
 ### Part 4: Go public
 
 #### 21. Record the real demo video
+- Do this only for public posts through TikTok itself. The Mac way posts for everyone now.
 - Use a computer. Connect in the Sandbox, your TikTok still private, **Your Mac posts TikTok** off. Record your screen
   with the address bar in sight.
 - Follow the shot list below, in order. It starts on the About page, then **Connect TikTok** and TikTok's
@@ -444,9 +438,10 @@ The shot list (Clip Factory has a **Copy** button for it):
 - Then press **Connect again**.
 
 #### 24. Ask to post publicly
+- Have your demo video ready: the form does not save.
 - Only after **App review** says **Live** (step 22). In **Production**, open **Content Posting API**. Press **Apply**
   next to **Direct Post**. (Or press **Open TikTok's form**: developers.tiktok.com/application/content-posting-api.)
-- The form has 4 pages and does not save. Paste each answer below into the box with the same name. Clip Factory has a
+- The form has 4 pages. Paste each answer below into the box with the same name. Clip Factory has a
   **Copy** button for each.
 - Page 1, **General Information**: your full name (type your own), the organization name, website and description.
 - Page 2, **API client information**: the app ID (the long number after /app/ in the address bar of your TikTok app
@@ -572,9 +567,8 @@ the two from getting in each other's way.
 ### Part 1: Get ready
 
 #### 1. Make Instagram a pro account
-- In the Instagram app, press your picture, then the menu.
-- Press **Account type and tools**, then **Switch to professional account**.
-- Pick **Creator** or **Business**. Personal accounts cannot connect.
+- On your phone, open Instagram. Tap your picture, then the three lines.
+- **Account type and tools** › **Switch to professional account** › **Creator** or **Business**.
 
 #### 2. Link Instagram to a Facebook Page
 - In the Instagram app, press **Edit profile**, then **Page** (under Public business information).
@@ -596,45 +590,39 @@ the two from getting in each other's way.
 - Wrong account? Log out first.
 
 #### 4. Business portfolio, if Meta asks
-- Only if you need it: Meta asks for a portfolio, or your Instagram is already in one. Otherwise skip this step.
-- Press **Open** (business.facebook.com). Press **Create a business portfolio**.
-- Type a name, your name and your email. Press **Create**.
-- Press **Settings**, then **Accounts**, then **Instagram accounts**. Press **Add** and log in to Instagram.
-- Already in a portfolio? Use that one.
+- Skip this now. Come back only if Meta asks for a business portfolio.
+- business.facebook.com › **Create a business portfolio**: a name, your name and email.
+- **Settings** › **Accounts** › **Instagram accounts** › **Add**, and log in. Already in a portfolio? Use it.
 
 ### Part 2: Make your Instagram key
 
 #### 5. Become a Meta developer
-- Press **Open** (developers.facebook.com/async/registration). Press **Next**.
-- Type the codes Meta sends you. Pick **Creator**.
+- Done this for Facebook? Press **I did this**.
+- **Open Meta for Developers**, **Next**, then type the code from your phone or email.
+- Asked who you are? **Creator**. You should see **My Apps**.
 
 #### 6. Create the app
-- Press **Open** (developers.facebook.com/apps). Press **Create app**.
-- App name: copy it. Type your email. Press **Next**.
-- Use case: **Manage messaging & content on Instagram**. Press **Next**.
-- Pick your portfolio, or skip it. Press **Next**, then **Go to dashboard**.
-- Never ask Meta for a review. You do not need one.
+- Skip **App Review**. You don't need it for your own account.
+- Press **Open My Apps**, then **Create app**. App name: paste it. Add your email. **Next**.
+- Use case: **Manage messaging & content on Instagram**. **Next**.
+- Pick your portfolio, or skip it. **Next**, then **Go to dashboard**.
 
 #### 7. Fill in Basic settings
-- Press **App settings**, then **Basic**.
-- **App domains**: copy the App domain. **Privacy Policy URL**: copy it. **Terms of Service URL**: copy it.
-- Under **User data deletion**, **Data deletion instructions URL**: copy it.
-- Pick a **Category**. **App icon**: press **Download the icon** in Clip Factory and upload it.
-- Contact email: your email (already filled in).
-- In the EU: **Data Protection Officer** is your name and email.
-- Press **Save changes**. Meta needs all of this to make the app Live (step 12).
+- Open **App settings**, then **Basic**.
+- Paste **App domains**, **Privacy Policy URL**, **Terms of Service URL** and **Data deletion instructions URL** into
+  the boxes with the same names.
+- Pick a **Category**. **App icon**: press **Download the icon** and upload it.
+- Asked for a **Data Protection Officer**? Type your name and email.
+- Press **Save changes**. Meta needs all of this to make the app Live.
 
 #### 8. Make the Instagram login setup
-- Press **Use cases**, then **Customize** next to Instagram. Open the tab **API setup with Facebook login**.
-- Press **Create new configuration** (under Facebook Login for Business › Configurations). Token type: **User access
-  token**, the longest expiry. Assets: your Page and Instagram account.
-- Press **Edit permissions**. Tick instagram_basic, instagram_content_publish, **instagram_manage_insights** (it is not
-  ticked by itself), pages_show_list and pages_read_engagement.
-- If you see instagram_manage_messages: leave it ticked.
-- Your Page is in a business portfolio? Also tick ads_management and ads_read. Meta needs them to post for a
-  portfolio Page.
-- Press **Use this configuration**.
-- **Redirect URL**: copy the Redirect URI (the return address). Press **Save**.
+- **Use cases** › **Customize** next to Instagram › **API setup with Facebook login**.
+- Press **Create new configuration** (under Facebook Login for Business › Configurations).
+- **User access token**, the longest expiry. Assets: your Page and Instagram account.
+- **Edit permissions**. Tick instagram_basic, **instagram_manage_insights** (not ticked by itself),
+  instagram_content_publish, pages_show_list, pages_read_engagement.
+- Press **Use this configuration**. Paste the Redirect URL. Press **Save**.
+- instagram_manage_messages: leave it ticked. Page in a business portfolio? Also tick ads_management and ads_read.
 
 #### 9. Double-check the return address
 - Only if you need it.
@@ -643,10 +631,10 @@ the two from getting in each other's way.
 - No such page? Skip this step.
 
 #### 10. Paste the 3 values
-- **App ID**: copy and paste it.
-- **App secret**: press **Show** (Facebook may ask your password), copy and paste it.
-- **Configuration ID**: copy and paste it. Or paste the whole **Login URL**: Clip Factory finds the ID.
-- Press **Save keys**. This step ticks itself.
+- Open **App settings**, then **Basic**.
+- Paste the **App ID** and the **App secret** (press **Show**; Facebook may ask your password).
+- Paste the **Configuration ID** from **Configurations**. The whole **Login URL** works too.
+- Press **Save keys**.
 
 ### Part 3: Connect
 
@@ -669,11 +657,10 @@ the two from getting in each other's way.
 - Status before this step: "Works now, but only you can see your Instagram Reels until the app is Live."
 
 #### 13. Post one test clip
-- Upload one clip. Instagram may take a few minutes to show it.
+- Everyone can see this test clip.
+- Open **Review**, pick one clip, tap **Upload**. Wait a few minutes and look on Instagram.
 - Numbers can take 2 days.
-- If you see your Reels missing for other people: do step 12 first.
-- If Facebook asks you to confirm who runs the Page (Page Publishing Authorization): do it. Instagram will not post
-  until you do.
+- Facebook asks who runs the Page? Do it, or Instagram will not post.
 
 ### If Instagram says something went wrong
 
@@ -713,16 +700,13 @@ for Business.
 ### Part 1: Get ready
 
 #### 1. Have a Facebook Page
-- Press **Open** (facebook.com/pages/?category=your_pages).
-- No Page? Press **Create new Page**.
-- A normal profile cannot post Reels through apps. You need a Page.
-- You need **Content** or **Full control** access on the Page.
-- Then tap your picture and switch back to your own profile. Do not change Page settings.
-- If you see **Manage connection** after **Edit profile** on your Page: your Instagram is already linked to this
-  Page. Close it. Never press **Disconnect**. Press **I did this**.
-- If you see **People who help manage your Page**: leave those choices as they are.
-- Your Page is in a business portfolio? Keep your own access too: Page **Settings**, then **Page access**. Your
-  account needs **Full control**.
+- Press **Open your Pages**. None yet? Press **Create new Page**.
+- Profiles cannot post Reels through apps. You need a Page, with **Content** or **Full control** access.
+- Click your picture and pick your own name. You should see your own profile. Do not change Page settings.
+- Page in a business portfolio? Page **Settings** › **Page access**: your account needs **Full control**.
+- **Manage connection** after **Edit profile**? Your Instagram is linked. Close it, never press **Disconnect**, press
+  **I did this**.
+- **People who help manage your Page**? Leave those choices as they are.
 
 #### 2. Use a computer
 - The developer websites work best on a computer. Use the same browser for every step.
@@ -730,19 +714,18 @@ for Business.
 ### Part 2: Make your Facebook key
 
 #### 3. Turn on Meta for developers
-- Open developers.facebook.com. Press **Log in** or **Get Started**.
-- Accept, then check your phone number or email.
-- Already did this for Instagram? Just press **I did this**.
+- Already done in the Instagram setup? Just press **I did this**.
+- **Open Meta for Developers**, then **Get Started** (or **Log in**). Accept, type the code. You see **My Apps**.
 
 #### 4. Create the app
-- Press **Open** (developers.facebook.com/apps/creation).
-- App name: copy "Clip Factory Pages". Never put Facebook, Meta or Instagram in the name.
-- Type your email. Press **Next**.
+- Press **Open Create an app**.
+- App name: paste it. Never put Facebook, Meta or Instagram in the name.
+- Add your email. Press **Next**.
 
 #### 5. Pick one use case
+- Choose carefully. This can't be changed.
 - Tick only **Manage everything on your Page**.
-- Do not tick the Instagram one. Do not tick **Authenticate and request data from users with Facebook Login**.
-- Use cases cannot be removed later. Press **Next**.
+- Not the Instagram one, not **Authenticate and request data from users with Facebook Login**. **Next**.
 
 #### 6. Finish the app
 - Business: pick your portfolio, or **I don't want to connect a business portfolio yet**.
@@ -750,44 +733,46 @@ for Business.
 
 #### 7. Turn on Page permissions
 - On the **Dashboard**, press **Customize the Manage everything on your Page use case**.
-- Press **Add** next to pages_read_engagement, pages_manage_posts, read_insights and pages_manage_engagement.
+- Press **Add** next to each of these 4: pages_read_engagement, pages_manage_posts, read_insights,
+  pages_manage_engagement.
 - pages_show_list and business_management are already there. Press **Ready to test**.
 
 #### 8. Fill in Basic settings
-- Press **App settings**, then **Basic**.
-- **App domains**: copy the App domain. **Privacy Policy URL** and **Terms of Service URL**: copy them.
-- **Data deletion instructions URL**: copy it. Pick a **Category**.
-- **App icon**: press **Download the icon** in Clip Factory and upload it.
-- In the EU: **Data Protection Officer** is your name and email.
-- Press **+ Add platform**, then **Website**. **Site URL**: copy the Website.
-- Press **Save changes**.
+- Open **App settings**, then **Basic**.
+- Paste **App domains**, **Privacy Policy URL**, **Terms of Service URL** and **Data deletion instructions URL** into
+  the boxes with the same names.
+- Pick a **Category**. **App icon**: press **Download the icon** and upload it.
+- Asked for a **Data Protection Officer**? Type your name and email.
+- **+ Add platform** › **Website**. Paste the **Site URL**. Press **Save changes**.
 
 #### 9. Paste the return address
 - Open **Facebook Login for Business**, then **Settings**.
-- Set **Client OAuth login**, **Web OAuth login** and **Enforce HTTPS** to Yes. Turn Strict Mode on.
-- **Valid OAuth Redirect URIs**: copy the Redirect URI. Press **Check URI**, then **Save changes**.
-- Not in the menu? Look under **Use cases**, then **Customize**, or **Add product**.
-- If you see **Deauthorize Callback URL** or **Data Deletion Request URL** boxes: leave them empty.
+- Switch these to Yes: **Client OAuth login**, **Web OAuth login**, **Enforce HTTPS**, Strict Mode.
+- Paste the address into **Valid OAuth Redirect URIs**. Press **Check URI**, then **Save changes**. You should see a
+  saved message.
+- Not in the menu? Look under **Use cases** › **Customize**, or **Add product**.
+- **Deauthorize Callback URL** or **Data Deletion Request URL** boxes? Leave them empty.
 
 #### 10. Make a login configuration
-- Open **Facebook Login for Business**, then **Configurations**. Press **+ Create configuration** (not a template).
-- Name: copy the App name. If asked, pick **General**.
-- Token: **User access token**, the longest expiry. Assets: **Pages**.
-- Permissions: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, read_insights, business_management.
-- Press **Create**.
+- **Facebook Login for Business** › **Configurations** › **+ Create configuration** (not a template).
+- Name: paste it. If asked, pick **General**.
+- Token: **User access token**, the longest expiry.
+- Assets: **Pages**. Tick pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement,
+  read_insights, business_management.
+- Press **Create**. You should see a **Configuration ID**. Keep this page open.
 
 #### 11. Paste the 3 values
-- Paste the **App ID**, the **App secret** and the **Configuration ID**.
-- Press **Save keys**. This step ticks itself.
+- **App settings** › **Basic**: paste the **App ID** and the **App secret**.
+- Paste the **Configuration ID** from **Configurations**.
+- Press **Save keys**.
 
 ### Part 3: Connect
 
 #### 12. Connect Facebook
-- Press the big **Connect Facebook** button. Press **Continue**.
-- Tick the Page your clips go on.
-- Leave every switch ON. If one is off, Facebook gives Clip Factory nothing.
-- Press **Save**, then **Got it**.
-- Several Pages? Pick the right one in Clip Factory.
+- Press **Connect Facebook**, then **Continue**.
+- Tick your clip Page. Leave every switch ON. One off and Facebook gives nothing.
+- Press **Save**, then **Got it**. Several Pages? You pick one in Clip Factory next.
+- You come back and see **Connected as** your Page.
 
 ### Part 4: Go public
 
@@ -848,8 +833,8 @@ Clip Factory stops posting to X at **$10 a month**, and never puts links in X po
 - The developer websites work best on a computer. Use the same browser for every step.
 
 #### 3. Ask a grown-up for a card
-- X charges a little for every post.
-- You need a normal credit or debit card. Prepaid cards get no bonus.
+- X costs money: about $1.50 for 100 clips.
+- Get a normal credit or debit card. Ask a grown-up.
 
 ### Part 2: Make your X key
 
@@ -859,18 +844,14 @@ Clip Factory stops posting to X at **$10 a month**, and never puts links in X po
 - In the use-case box, copy the X use case.
 
 #### 5. Buy a few credits
-- Open **Billing**, then **Credits**. Save the card.
-- Buy the smallest amount. Set a spending limit of $10.
-- Leave auto-recharge OFF. (X matches your first auto-recharge up to $50. Clip Factory still says leave it off,
-  so a busy month can never spend more than you planned.)
-- X may add $20 for free after the first purchase.
+- **Billing** › **Credits**. Save the card with your grown-up.
+- Buy the smallest amount. Set a spending limit of $10. Auto-recharge OFF.
+- You should see your credit balance. X may add $20 free after the first purchase.
 
 #### 6. Create the app
-- Open **Apps**. Press **Create App** (or **New App**).
-- Name: copy the App name. Taken? Add your name.
-- Description: copy the X use case. Press **Create**.
-- Clip Factory does NOT need the API Key, API Secret, Bearer Token or Access Token.
-- If the box shows a **Client ID** and **Client Secret**, paste them now (step 10). Then press **Close**.
+- **Apps** › **Create App** (or **New App**). Paste the name and description. **Create**.
+- A box with keys opens. See **Client ID** and **Client Secret**? Paste them in step 10 first.
+- Then **Close**. You don't need the other keys.
 
 #### 7. Open the sign-in settings
 - Open your app, then **Keys & Tokens**.
@@ -932,17 +913,17 @@ Clip Factory stops posting to X at **$10 a month**, and never puts links in X po
   privacy** › **Settings** › **Business integrations**, find your app and press **Remove**.
 
 **Clips you kept before a platform was connected** go up when you connect it. If some still wait, tap **Post the
-waiting clips** on that platform's page. New clips you keep are posted.
+waiting clips** on its page.
 
 **Auto-posting.** Nothing is posted until you tap **Upload**, unless you turn on **Post my clips by themselves** in
 **Settings › Posting › Auto-posting**
 ([how it works](CONTRACTS.md#46-auto-posting-the-oldest-clips-in-review-go-up-by-themselves-every-x-hours-owner-request-2026-11-22)).
-Then the oldest clips in Review go up by themselves every few hours, with My settings, to every place that is ready
+Then the oldest clips in Review go up by themselves every few hours, with My settings, to every place ready
 here. TikTok is never one of them: with **Your Mac posts TikTok** on, your Mac posts each clip's TikTok right after the
 run; while it is off, **Where they go** says so, with **Turn on**. Campaign clips wait for your **Upload**. A place you
 set up later gets only the clips of later runs.
 
-**If a clip did not post**, its page says why in one sentence and what to press, for example "Connect YouTube again
+**If a clip did not post**, its page says why and what to press, for example "Connect YouTube again
 in Settings › Posting › Set up posting, then press Try again."
 
 ---
@@ -952,24 +933,24 @@ in Settings › Posting › Set up posting, then press Try again."
 Get paid by brands for your clips. About 10 minutes · Free · Steps checked on 21 Nov 2026.
 
 Content Rewards (contentrewards.com) is where brands pay clippers for views. You pick a campaign there and join it.
-Then you paste its link into Clip Factory. Clip Factory reads the campaign's rules and follows them on every clip:
+Then you paste its link into Clip Factory, which reads the rules and follows them on every clip:
 the length, the hashtags and tags, "#Ad" first in the caption, "Paid partnership" on the video, the logo, which
 videos you may clip, and the places the campaign pays for. After each post, Clip Factory sends the clip to Content
-Rewards for you. Whop is the website where Content Rewards sends your money. From there it goes to your bank.
-Content Rewards became its own app in August 2026; old submissions and payouts are still paid through Whop.
+Rewards for you. Whop is the website where Content Rewards sends your money, then to your bank.
+Content Rewards became its own app in August 2026; old payouts still go through Whop.
 
 Content Rewards is **not** one of the five places above. In Settings › Posting › Set up posting it has its own
-card under the five, in a part called "Get paid by brands". It never counts in "2 of 5 ready" and is never in the
+card under them, in "Get paid by brands". It never counts in "2 of 5 ready" or the
 floating Set up posting list. Your campaigns live on the "Campaigns" page (`/campaigns`, also a row on Home), and
-the campaign money on the "Money" page (`/money#content-rewards`). It is switched on. If it is ever switched off
+the campaign money on the "Money" page (`/money#content-rewards`). It is on. If it is ever off
 for your app, the card says "Coming soon".
 
-How many steps each thing takes. Waiting is never a step: Clip Factory watches and tells you.
+Steps for each thing. Waiting is never a step: Clip Factory watches and tells you.
 
 | When | Your steps | What Clip Factory does by itself |
 |---|---|---|
-| Set up, once | **3**: make a Content Rewards account (or tap "I have an account"), add the same accounts there (or tap "I added them"), then "Connect Content Rewards" in the Mac app. Already set up on Content Rewards? Tap "Yes" at the top and only "Connect Content Rewards" is left. (+1 only if Content Rewards says your account can't connect apps: send the email.) | Keeps you signed in. Warns you a week before you must sign in again (every 90 days). Reminds you every 3 days to try Connect again while the email waits. |
-| Each campaign | **3**: join it on Content Rewards, copy its link, then "Paste" and "Add campaign" in Clip Factory. **5 at most**: +1 when it needs a logo ("Add the logo"), and +1 "Yes, I applied" (optional) or, only while Content Rewards doesn't let Clip Factory look, "I'm in. Read these rules". | Reads the pay and the rules. Checks by itself whether you are in. Says "You're in!" |
+| Set up, once | **3**: make a Content Rewards account (or tap "I have an account"), add the same accounts there (or tap "I added them"), then "Connect Content Rewards" in the Mac app. Already set up on Content Rewards? Tap "Yes" at the top and only "Connect Content Rewards" is left. (+1 only if Content Rewards says your account can't connect apps: send the email.) | Keeps you signed in. Warns a week before the 90-day sign-in. Reminds you every 3 days to retry Connect while the email waits. |
+| Each campaign | **3**: join it on Content Rewards, copy its link, then "Paste" and "Add campaign" in Clip Factory. **5 at most**: +1 when it needs a logo ("Add the logo"), and +1 "Yes, I applied" (optional) or, only while Content Rewards doesn't let Clip Factory look, "I'm in. Read these rules". | Reads the pay and the rules, checks if you are in, says "You're in!" |
 | Each video | **3**: "Make clips for this campaign", paste or pick the video, "Make clips". | Follows the rules on every clip. |
 | Each clip | **2**: "Use my settings", then "Upload to 2". | Paid partnership on. Only the places the campaign pays for. |
 | Checking each clip | **0**: just look. If Clip Factory can't send it: **4** ("Copy and open", **Submit clip**, paste in **Clip link**, tick the box and **Submit clip**). Only when the brief asks for proof: **3** (open the views, record the screen, send it). | Sends the clip within 30 minutes. Shows Sent, Waiting, Approved or Not approved, the views and the money. |

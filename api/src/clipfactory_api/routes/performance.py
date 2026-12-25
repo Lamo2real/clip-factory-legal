@@ -120,12 +120,13 @@ def refresh(app: App, req: Request) -> Response:
         if post.get("privacy") == "private":
             results.append({"platform": platform, "status": "private", "note": PRIVATE_NOTE})
             continue
-        if posts.connected_account(app.store, req.user_id, platform) is None:
+        account = posts.connected_account(app.store, req.user_id, platform)
+        if account is None:
             results.append(
                 {"platform": platform, "status": "not_connected", "note": performance.connect_note(platform)}
             )
             continue
-        until = budget.blocked_until(budget.get_budget(app.store, platform), now)
+        until = budget.blocked_until(budget.get_budget(app.store, platform, budget.scope_of(account)), now)
         if until is not None:
             results.append({"platform": platform, "status": "blocked", "nextAllowedAt": iso(until)})
             continue

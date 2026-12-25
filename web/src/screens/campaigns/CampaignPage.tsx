@@ -46,6 +46,8 @@ import { BrandMark, BrandText, Fold, Note, OpenButton } from "./bits.tsx";
 import { LogoBox, type LogoBoxHandle } from "./LogoBox.tsx";
 import { NextStepPanel, RulesBox, TICK_DELAY_MS, useKeptRules } from "./NextStep.tsx";
 import { DRAW_TOKENS } from "../../lib/drawIn.tsx";
+import "../../styles/money-light.css";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 
 /** Videos to clip's own way on, from a channel's video link to Home's campaign way. */
 const MAKE_CLIPS_HERE = "Make clips for this campaign";
@@ -57,6 +59,7 @@ export function CampaignPage({ campaignId }: { campaignId: string }) {
   const [problem, setProblem] = useState<{ kind: "missing" | "soon" | "gone" | "error"; text: string } | null>(null);
   const [checking, setChecking] = useState(false);
   const lastCheck = useRef(0);
+  const checkPress = usePressState();
   const toast = useToast();
   const logo = useRef<LogoBoxHandle>(null);
   const celebrated = useRef(false);
@@ -231,8 +234,10 @@ export function CampaignPage({ campaignId }: { campaignId: string }) {
             {/* Under the title (§79 M9), so nothing sits under the fixed Set up posting chip at the top right. */}
             <div className="cr-head__check">
               <span className="cr-quiet">Checked {relative(c.checkedAt)}</span>
-              <Button variant="glass" size="sm" icon="retry" act="retry" loading={checking} onClick={checkNow}>
-                Check now
+              <Button variant="glass" size="sm" icon="retry" act="retry" loading={checking} onClick={() => checkPress.run(checkNow)}>
+                <PressLabel state={checkPress.state === "busy" ? "idle" : checkPress.state} done="Checked">
+                  Check now
+                </PressLabel>
               </Button>
             </div>
           </div>

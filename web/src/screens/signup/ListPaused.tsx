@@ -11,6 +11,7 @@ import { Button, Swash } from "../../components/ui.tsx";
 import { CONSENT_CHECKBOX, CONSENT_HASH, CONSENT_PARTS, CONSENT_VERSION } from "../../lib/consent.ts";
 import { useAction } from "../../lib/motion.ts";
 import { ConsentDetails, PriceCard } from "./SignUp.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 
 export function ListPaused({ onJoined, onSignOut }: { onJoined: () => void; onSignOut: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -62,7 +63,7 @@ export function ListPaused({ onJoined, onSignOut }: { onJoined: () => void; onSi
             {`Tapping the button below means: "${CONSENT_CHECKBOX}". ${CONSENT_PARTS.terms}`}
           </p>
           <Button variant="primary" size="lg" block loading={busy} icon="heart" act={join} onClick={() => void rejoin()}>
-            Join the list again
+            <PressLabel state={busy ? "busy" : "idle"} busy="Joining…">Join the list again</PressLabel>
           </Button>
           <Button variant="ghost" onClick={onSignOut} disabled={busy}>
             Sign out

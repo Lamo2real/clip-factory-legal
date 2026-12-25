@@ -359,7 +359,7 @@ nav.tabbar.glass {
 .more-sheet__grid {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 88px;
+  grid-auto-columns: minmax(0, 88px);
   grid-auto-rows: 1fr;
   gap: var(--s7);
   margin: 0;
@@ -368,6 +368,21 @@ nav.tabbar.glass {
 }
 .more-sheet__grid > li {
   display: grid;
+}
+/* Four choices now fit between the left margin and the More button, even at 320px. */
+@media (max-width: 500px) {
+  .more-sheet__grid {
+    gap: 2px;
+  }
+  .more-sheet__grid .more-sheet__item {
+    min-width: 0;
+    padding-inline: 1px;
+  }
+  .more-sheet__grid :is(.more-sheet__label, .more-sheet__note) {
+    font-size: clamp(11px, 3.5vw, 14px);
+    white-space: normal;
+    text-align: center;
+  }
 }
 /* Every tile the same: its icon on one line across the menu, its word under it, Jobs' "2 working" under that. */
 .more-sheet__item {
@@ -567,6 +582,11 @@ nav.tabbar.glass {
 .sidebar.is-collapsed .sidebar__count {
   display: none;
 }
+/* The rail's rows (and the highlight that takes their box) reach a little into its padding, so the longest word,
+   "Statistics", sits fully inside the rounded highlight. */
+.sidebar.is-collapsed .sidebar__list {
+  margin-inline: -6px;
+}
 /* The rail (the folded menu, §100.3): every icon keeps its word, under its tile in the mono face on the text floor.
    The row keeps its 48 px (the dock is placed against it, app/WorkspaceDock.tsx SIDEBAR); a long word may use the
    rail's side padding, never cut. The jobs line keeps only its pulsing dot (its words are its tip and its label). */
@@ -582,7 +602,7 @@ nav.tabbar.glass {
   font-family: var(--font-num);
   font-size: var(--fs-tab);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1; /* whole pixels: the folded foot rows stay 48 px, so the Live chip lands exactly */
   letter-spacing: -0.02em;
   text-align: center;
 }
@@ -625,6 +645,17 @@ nav.tabbar.glass {
 }
 .reduce-motion .sidebar:is(.is-folding, .is-opening) :is(.sidebar__label, .sidebar__count, .sidebar__top .brand) {
   opacity: 1;
+}
+/* Seven 44px links occupy the same 308px as six 48px links and five 4px gaps.
+   Keep the switch above the Live row on short screens (WorkspaceDock.tsx). */
+@media (min-width: 768px) and (max-height: 720px) {
+  .sidebar__list:has(> li:nth-child(7 of li:not(.glide))) {
+    gap: 0;
+  }
+  .sidebar__list:has(> li:nth-child(7 of li:not(.glide))) .sidebar__item {
+    min-height: 44px;
+    padding-block: 0;
+  }
 }
 .sidebar__foot {
   margin-top: auto;

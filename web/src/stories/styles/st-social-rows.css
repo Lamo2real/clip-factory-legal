@@ -313,3 +313,175 @@
 .st-social-one .st-conn.lift-in {
   --lift-delay: calc(var(--stagger) * 2);
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): Social accounts ----------
+   The title loose on the page and how many are ready under it, then one white card of places, a thin line between
+   them: the logo, the name, a dot and its word, what to do and which account. */
+
+.stories-app .st-page.st-social,
+.stories-app .st-page.st-social-one {
+  gap: var(--s11);
+  max-width: 760px;
+}
+
+.stories-app:not([data-look="window"], [data-look="picture"]) :is(.st-social-head.st-glass, .st-social-progress.st-glass) {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.stories-app:not([data-look="window"], [data-look="picture"]) :is(.st-social-head.st-glass, .st-social-progress.st-glass)::after,
+.stories-app:not([data-look="window"], [data-look="picture"]) :is(.st-social-head.st-glass, .st-social-progress.st-glass)::before {
+  display: none;
+}
+.stories-app .st-social-head__tile {
+  display: none;
+}
+.stories-app .st-social-head__title {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.stories-app .st-social-head__lede {
+  color: var(--st-text-muted);
+}
+.stories-app .st-social-progress__title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.stories-app .st-social-progress__line {
+  color: var(--st-text-muted);
+}
+.stories-app .st-social-progress__count {
+  padding-top: var(--s4);
+}
+
+/* One card, one row a place. */
+.stories-app .st-social .st-social-rows {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--st-r-surface);
+  background: var(--st-tint-card);
+  box-shadow: var(--st-depth-1);
+}
+.stories-app .st-social-rows > .st-social-row-wrap.st-glass {
+  position: relative;
+  grid-template-rows: auto auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.stories-app .st-social-rows > .st-social-row-wrap.st-glass::after {
+  display: none;
+}
+.stories-app .st-social-rows > .st-social-row-wrap + .st-social-row-wrap::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--st-track);
+}
+.stories-app .st-social-row {
+  min-height: 92px;
+  gap: var(--s9);
+  padding: var(--s9) var(--s1);
+  border-radius: 0;
+}
+.stories-app .st-social-row:hover {
+  background: rgb(40 50 90 / 0.035);
+  box-shadow: none;
+}
+.stories-app .st-social-row:active {
+  background: var(--st-cream);
+}
+.stories-app .st-social-row:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: inset 0 0 0 3px var(--st-accent);
+}
+.stories-app .st-social-row__mark.st-conn__mark {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--st-r-inner);
+}
+.stories-app .st-social-row__name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.stories-app .st-social-row__head {
+  gap: var(--s7) var(--s2);
+}
+.stories-app .st-social-row__head .st-chip {
+  gap: var(--s6);
+  padding: 0;
+  background: none;
+}
+.stories-app .st-social-row__head .st-chip::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.stories-app .st-social-row__line {
+  color: var(--st-text-muted);
+}
+.stories-app .st-social-row__acct {
+  color: var(--st-text);
+  font-weight: 500;
+}
+.stories-app .st-social-row__done {
+  background: none;
+}
+.stories-app .st-social-row__todo {
+  visibility: hidden;
+}
+.stories-app .st-social-row__go.st-round-btn {
+  background: transparent;
+  box-shadow: none;
+  color: var(--st-text-muted);
+}
+.stories-app .st-social-row:hover .st-social-row__go {
+  background: #fff;
+  box-shadow: var(--st-sheen-control);
+  color: var(--st-text-strong);
+}
+.stories-app .st-social-row__skip {
+  margin-top: calc(-1 * var(--s6));
+  padding: 0 var(--s9) var(--s4) calc(var(--s1) + 48px + var(--s9));
+  color: var(--st-text-muted);
+}
+.stories-app .st-social-row__skip::before {
+  display: none;
+}
+.stories-app .st-social-row__sure {
+  margin: 0 var(--s1) var(--s9);
+  border-radius: var(--st-r-control);
+}
+@media (max-width: 767.98px) {
+  .stories-app .st-social-row {
+    gap: var(--s4);
+    padding: var(--s9) var(--s5);
+  }
+  .stories-app .st-social-row__skip {
+    margin-top: calc(-1 * var(--s4));
+    padding: 0 var(--s4) var(--s4) calc(var(--s5) + 48px + var(--s4));
+  }
+  .stories-app .st-social-row__sure {
+    margin-inline: var(--s5);
+  }
+}
+
+/* A platform's page: the crumbs are plain words on the page. */
+.stories-app:not([data-look="window"], [data-look="picture"]) .st-crumbs.st-plate {
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
+}

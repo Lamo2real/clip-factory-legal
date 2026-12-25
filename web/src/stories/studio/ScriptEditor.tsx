@@ -234,7 +234,7 @@ export function ScriptEditor({ draft, update, characters, cast, onAddToCast, add
     <div className="st-sc">
       <div className="st-sc-head">
         <h3 className="st-sc-head__title">Your scenes</h3>
-        <button type="button" className="st-btn st-s-small st-sc-head__paste" aria-expanded={pasting} onClick={() => setPasting((p) => !p)}>
+        <button data-press="" type="button" className="st-btn st-s-small st-sc-head__paste" aria-expanded={pasting} onClick={() => setPasting((p) => !p)}>
           Paste a script
         </button>
       </div>
@@ -243,7 +243,7 @@ export function ScriptEditor({ draft, update, characters, cast, onAddToCast, add
         <div className="st-sc-paste">
           <TextField label="Your script" multiline rows={6} value={pasted} onChange={setPasted} max={6000} placeholder={"Scene 1: Dash wakes up late.\nCaption: Oh no!"} id={`${prefix}-paste`} />
           <div className="st-s-actionbar">
-            <button type="button" className="st-btn st-btn--main" aria-disabled={!pasted.trim() || undefined} onClick={makeScenes}>
+            <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={!pasted.trim() || undefined} onClick={makeScenes}>
               Make scenes
             </button>
           </div>
@@ -262,13 +262,13 @@ export function ScriptEditor({ draft, update, characters, cast, onAddToCast, add
                   Scene {n}
                 </h4>
                 <span className="st-sc-scene__tools">
-                  <button type="button" id={`${prefix}-up-${s.key}`} className="st-s-iconbtn st-round-btn st-sc-tool" aria-label={`Move scene ${n} up`} aria-disabled={i === 0 || undefined} onClick={() => move(i, -1)}>
+                  <button data-press="" type="button" id={`${prefix}-up-${s.key}`} className="st-s-iconbtn st-round-btn st-sc-tool" aria-label={`Move scene ${n} up`} aria-disabled={i === 0 || undefined} onClick={() => move(i, -1)}>
                     <span aria-hidden="true">↑</span>
                   </button>
-                  <button type="button" id={`${prefix}-down-${s.key}`} className="st-s-iconbtn st-round-btn st-sc-tool" aria-label={`Move scene ${n} down`} aria-disabled={i === count - 1 || undefined} onClick={() => move(i, 1)}>
+                  <button data-press="" type="button" id={`${prefix}-down-${s.key}`} className="st-s-iconbtn st-round-btn st-sc-tool" aria-label={`Move scene ${n} down`} aria-disabled={i === count - 1 || undefined} onClick={() => move(i, 1)}>
                     <span aria-hidden="true">↓</span>
                   </button>
-                  <button type="button" className="st-s-iconbtn st-round-btn st-sc-tool" aria-label={`Take out scene ${n}`} onClick={() => takeOut(i)}>
+                  <button data-press="" type="button" className="st-s-iconbtn st-round-btn st-sc-tool" aria-label={`Take out scene ${n}`} onClick={() => takeOut(i)}>
                     <span aria-hidden="true">✕</span>
                   </button>
                 </span>
@@ -316,7 +316,7 @@ export function ScriptEditor({ draft, update, characters, cast, onAddToCast, add
                     </Chip>
                   ))}
                 </div>
-                <button type="button" className="st-pill st-pill--small st-sc-where" aria-haspopup="dialog" onClick={() => setPlaceFor(s.key)}>
+                <button data-press="" type="button" className="st-pill st-pill--small st-sc-where" aria-haspopup="dialog" onClick={() => setPlaceFor(s.key)}>
                   Where: {placeLabel(place) ?? "AI picks"} <span aria-hidden="true">▾</span>
                 </button>
               </div>
@@ -350,7 +350,7 @@ export function ScriptEditor({ draft, update, characters, cast, onAddToCast, add
       ) : null}
       <div className="st-sc-addrow">
         {count < OWN.max ? (
-          <button type="button" id={`${prefix}-add`} className="st-btn st-sc-add" onClick={add}>
+          <button data-press="" type="button" id={`${prefix}-add`} className="st-btn st-sc-add" onClick={add}>
             + Add a scene
           </button>
         ) : null}
@@ -374,10 +374,10 @@ export function ScriptEditor({ draft, update, characters, cast, onAddToCast, add
           onClose={() => setReplaceAsk(null)}
           actions={
             <>
-              <button type="button" className="st-btn" onClick={() => setReplaceAsk(null)}>
+              <button data-press="" type="button" className="st-btn" onClick={() => setReplaceAsk(null)}>
                 Keep mine
               </button>
-              <button type="button" className="st-btn st-btn--main" onClick={() => replaceWith(replaceAsk)}>
+              <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={() => replaceWith(replaceAsk)}>
                 Replace
               </button>
             </>
@@ -447,18 +447,18 @@ function AskRow({
       <span className="st-sc-ask__answers">
         {ask.kind === "who"
           ? [...cast, ...others].map((c) => (
-              <button key={c.characterId} type="button" className="st-pill st-pill--small" onClick={() => onAnswer(c.characterId)}>
+              <button data-press="" key={c.characterId} type="button" className="st-pill st-pill--small" onClick={() => onAnswer(c.characterId)}>
                 It&apos;s {c.name}
               </button>
             ))
           : onAdd ? (
-              <button type="button" className="st-pill st-pill--small" aria-disabled={!!why || undefined} title={why ?? undefined} onClick={() => !why && onAdd(ask.characterId)}>
+              <button data-press="" type="button" className="st-pill st-pill--small" aria-disabled={!!why || undefined} title={why ?? undefined} onClick={() => !why && onAdd(ask.characterId)}>
                 Add {ask.name}
               </button>
             ) : null}
         {ask.kind === "who" && onMake ? (
           // a friend the app has no character for ("Who is Zara?"): made here, with the usual look, and in the cast
-          <button
+          <button data-press=""
             type="button"
             className="st-pill st-pill--small"
             aria-disabled={!!why || making || undefined}
@@ -474,11 +474,11 @@ function AskRow({
         ) : null}
         {ask.kind === "who" ? (
           // a word with a capital that is no one ("Breakfast"): nothing is left out, and nobody is asked for it again
-          <button type="button" className="st-pill st-pill--small" onClick={() => onAnswer("seen")}>
+          <button data-press="" type="button" className="st-pill st-pill--small" onClick={() => onAnswer("seen")}>
             Not a name
           </button>
         ) : null}
-        <button type="button" className="st-pill st-pill--small" onClick={() => onAnswer("out")}>
+        <button data-press="" type="button" className="st-pill st-pill--small" onClick={() => onAnswer("out")}>
           Leave {ask.name} out
         </button>
       </span>
@@ -507,7 +507,7 @@ function ScriptPreview({ draft, cast, characters, lengthSec, asking, prefix }: {
           const key = draft.scenes[i]!.key;
           return (
             <li key={key}>
-              <button type="button" className={`st-sc-tile${asking.has(i) ? " is-asking" : ""}${s.what ? "" : " is-empty"}`} onClick={() => focusField(`${prefix}-what-${key}`)}>
+              <button data-press="" type="button" className={`st-sc-tile${asking.has(i) ? " is-asking" : ""}${s.what ? "" : " is-empty"}`} onClick={() => focusField(`${prefix}-what-${key}`)}>
                 <span className="st-sc-tile__num">{i + 1}</span>
                 <span className="st-sc-tile__place">{placeLabel(s.place) ?? "AI picks"}</span>
                 <span className="st-sc-tile__who">{s.who?.length ? s.who.map(name).join(", ") : "AI picks"}</span>
@@ -543,7 +543,7 @@ export function ScriptPanel({ ws, own, script }: { ws: string; own: OwnScript; s
   const chars = useStoriesLoad(() => storiesApi().listCharacters(ws), `${ws}:own-script-names`);
   const name = (id: string) => chars.data?.find((c) => c.characterId === id)?.name ?? script?.cast[keyOf(script, id) ?? ""]?.name ?? null;
   return (
-    <section className="st-s-panel st-glass st-sc-panel" aria-labelledby="st-own-title">
+    <section className="st-s-panel st-s-bare st-sc-panel" aria-labelledby="st-own-title">
       <h2 className="st-s-panel__title" id="st-own-title">
         Your script
       </h2>
@@ -632,10 +632,10 @@ export function ChangeScriptSheet({ ws, story, focus, why, onClose, onStarted }:
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onClose}>
+          <button data-press="" type="button" className="st-btn" onClick={onClose}>
             Keep it
           </button>
-          <button type="button" className="st-btn st-btn--main" aria-disabled={busy || !draft || undefined} onClick={() => void again()}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy || !draft || undefined} onClick={() => void again()}>
             {busy ? "Starting…" : "Make it again"}
           </button>
         </>
@@ -652,7 +652,7 @@ export function ChangeScriptSheet({ ws, story, focus, why, onClose, onStarted }:
         </Notice>
       ) : null}
       {chars.error && !characters ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void chars.reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void chars.reload()}>Try again</button>}>
           {chars.error}
         </Notice>
       ) : !draft || !characters ? (

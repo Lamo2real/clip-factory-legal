@@ -146,11 +146,123 @@ def money_days(*amounts: tuple[str, float, float]) -> dict[str, Any]:
     return report(["day", "estimatedRevenue", "estimatedAdRevenue"], [[d, r, a] for d, r, a in amounts])
 
 
-def yt_answers(money_answer: Any = None, *, extra: list[Any] | None = None) -> list[Any]:
+COUNTRIES = report(
+    ["country", "views", "averageViewPercentage", "likes", "comments", "shares"],
+    [["SE", 900, 71.5, 40, 4, 6], ["US", 100, 55, 2, 0, 1]],
+)
+
+
+def yt_answers(
+    money_answer: Any = None, *, extra: list[Any] | None = None, countries: Any = (200, COUNTRIES)
+) -> list[Any]:
     out: list[Any] = [(200, CHANNEL), (200, playlist([2, 10, 40, 120])), (200, SHORTS), (200, WATCH)]
     if money_answer is not None:
         out.append(money_answer)
-    return out + (extra or [])
+    return [*out, *(extra or []), countries]
+
+
+# --- YouTube: views per country (the Statistics page) ---------------------------------------------------------
+
+
+def test_countries_are_stored_on_todays_snapshot(deps: MoneyDeps, store: db.Store, fake_http: FakeHttp) -> None:
+    connect(store, "youtube", YT_SCOPES, account_id="UC1")
+    fake_http.answers.extend(yt_answers())
+    collect.run_platform(deps, USER, "youtube", now=NOW, country=None)
+    url = unquote(fake_http.urls[-1])
+    assert "dimensions=country" in url
+    assert "metrics=views,averageViewPercentage,likes,comments,shares" in url
+    assert "sort=-views" in url
+    assert "startDate=2026-10-21&endDate=2026-11-17" in url  # 28 days ending yesterday
+    [snap] = store.query_all(db.user_pk(USER), money.acctstat_prefix("youtube"))
+    assert snap["countriesViews"] == 1000
+    assert snap["countriesAsOf"] == "2026-11-17"
+    assert snap["countries"][0] == {
+        "country": "SE",
+        "views": 900,
+        "avgViewPercent": 71.5,
+        "likes": 40,
+        "comments": 4,
+        "shares": 6,
+    }
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        yt_error(400, "badRequest"),
+        yt_error(403, "quotaExceeded"),
+        NetworkError("down"),
+        RuntimeError("boom"),
+        (200, b"not json"),
+        (200, {"columnHeaders": 5, "rows": 5}),
+    ],
+)
+def test_a_failed_country_report_never_costs_the_other_numbers(
+    answer: Any, deps: MoneyDeps, store: db.Store, fake_http: FakeHttp
+) -> None:
+    connect(store, "youtube", YT_SCOPES, account_id="UC1")
+    fake_http.answers.extend(yt_answers(countries=answer))
+    out = collect.run_platform(deps, USER, "youtube", now=NOW, country=None)
+    assert out.state == "needs_permission"
+    assert state(store, "youtube")["numbers"]["watchHours365"] == 1500
+    [snap] = store.query_all(db.user_pk(USER), money.acctstat_prefix("youtube"))
+    assert snap["subscribers"] == 812
+    assert "countries" not in snap
+
+
+# --- Instagram and Facebook: countries (§123) ------------------------------------------------------------------
+
+GRAPH_NO = (400, {"error": {"code": 100, "message": "no"}})
+
+
+def ig_countries(**counts: int) -> tuple[int, dict[str, Any]]:
+    results = [{"dimension_values": ["THIS_MONTH", c], "value": n} for c, n in counts.items()]
+    part = {"dimension_keys": ["timeframe", "country"], "results": results}
+    return 200, {"data": [{"name": "x", "total_value": {"breakdowns": [part]}}]}
+
+
+def fb_countries(value: Any) -> tuple[int, dict[str, Any]]:
+    return 200, {"data": [{"name": "x", "values": [{"value": value}]}]}
+
+
+def test_instagram_countries_take_the_people_reached_first(fake_http: FakeHttp) -> None:
+    fake_http.answers.extend([(200, {"followers_count": 500}), ig_countries(SE=30, US=70)])
+    out = sources.read_instagram(fake_http, "t", user_id="1784", graph_version="v27.0", now=NOW)
+    assert "metric=reached_audience_demographics" in fake_http.urls[-1]
+    assert "breakdown=country" in fake_http.urls[-1]
+    assert out.snapshot["followers"] == 500
+    assert out.snapshot["audience"] == {
+        "basis": "reached",
+        "asOf": "2026-11-17",
+        "total": 100,
+        "rows": [{"country": "US", "count": 70}, {"country": "SE", "count": 30}],
+    }
+
+
+def test_instagram_countries_fall_back_and_never_cost_the_followers(fake_http: FakeHttp) -> None:
+    fake_http.answers.extend([(200, {"followers_count": 500}), GRAPH_NO, (200, {"data": []}), ig_countries(SE=5)])
+    out = sources.read_instagram(fake_http, "t", user_id="1784", graph_version="v27.0", now=NOW)
+    assert out.snapshot["audience"]["basis"] == "followers"
+    fake_http.answers.extend([(200, {"followers_count": 500}), NetworkError("down")])
+    out = sources.read_instagram(fake_http, "t", user_id="1784", graph_version="v27.0", now=NOW)
+    assert out.snapshot == {"followers": 500}
+
+
+def test_facebook_countries_add_up_reels_and_skip_what_is_no_code(fake_http: FakeHttp) -> None:
+    fake_http.answers.extend([fb_countries({"US": 5, "Atlantis": 9}), fb_countries({"US": 5, "SE": 20})])
+    out = sources.Reading()
+    sources._facebook_countries(fake_http, "t", "77", version="v27.0", reels=["r1", "r2"], day=NOW.date(), out=out)
+    assert out.snapshot["audience"]["basis"] == "views"
+    assert out.snapshot["audience"]["total"] == 30
+    assert [r["country"] for r in out.snapshot["audience"]["rows"]] == ["SE", "US"]
+
+
+def test_facebook_countries_fall_back_to_the_pages_people(fake_http: FakeHttp) -> None:
+    fake_http.answers.extend([GRAPH_NO, GRAPH_NO, fb_countries({"SE": 4})])
+    out = sources.Reading()
+    sources._facebook_countries(fake_http, "t", "77", version="v27.0", reels=["r1", "r2"], day=NOW.date(), out=out)
+    assert "page_fans_country" in fake_http.urls[-1]
+    assert out.snapshot["audience"]["basis"] == "followers"
 
 
 # --- YouTube: the state matrix ---------------------------------------------------------------------------------
@@ -390,7 +502,7 @@ def test_each_clip_gets_youtubes_estimate_without_touching_its_numbers(
         yt_answers((200, money_days(("2026-11-16", 0.42, 0.4))), extra=[(400, {}), (200, per_video), *windows])
     )
     collect.run_platform(deps, USER, "youtube", now=NOW, country=None)
-    video_url = unquote(fake_http.urls[-4])
+    video_url = unquote(fake_http.urls[-5])  # then the 3 periods and the countries
     assert "dimensions=video" in video_url
     assert "filters=video==vidA" in video_url
     assert "startDate=2026-11-01" in video_url

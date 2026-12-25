@@ -16,6 +16,7 @@ import {
   type GuideStep,
 } from "../src/setup/index.ts";
 import { MOCK_VALUES } from "../src/api/mock/setup.ts";
+import { guideFor } from "../src/setup/member.ts";
 import {
   TIKTOK_AUDIT_DATA,
   TIKTOK_AUDIT_DESCRIPTION,
@@ -164,7 +165,7 @@ describe("the five setup guides (§17.2)", () => {
       it("speaks in short lines, and every paste box exists for the platform", () => {
         for (const s of steps(p)) {
           expect(s.say.length, s.id).toBeGreaterThanOrEqual(1);
-          expect(s.say.length, s.id).toBeLessThanOrEqual(4);
+          expect(s.say.length, s.id).toBeLessThanOrEqual(6); // owner request 2026-12-25: one action per line
           for (const line of s.say) expect(line.split(/\s+/).length, `${s.id}: ${line}`).toBeLessThanOrEqual(26);
           for (const k of s.paste ?? []) expect(KEY_FORMATS[p][k], `${p} ${k}`).toBeDefined();
           // Bold marks come in pairs.
@@ -379,5 +380,17 @@ describe("the five setup guides (§17.2)", () => {
     expect(resolveValue({ ref: "redirectUri" }, "tiktok", null, "https://h.example/v1/oauth")).toBe("https://h.example/v1/oauth/tiktok/callback");
     expect(resolveValue({ ref: "privacyUrl" }, "tiktok", null)).toBeNull();
     expect(resolveValue({ ref: "dataDeletionUrl" }, "facebook", MOCK_VALUES)).toBe("https://dexample.cloudfront.net/legal/privacy.html#delete");
+  });
+});
+
+describe("the guide a person with their own app reads (§125)", () => {
+  it("has the same steps, ids and titles, and never speaks of Money or of the owner", () => {
+    for (const p of SETUP_ORDER) {
+      const theirs = allSteps(guideFor(p, true));
+      expect(theirs.map((s) => [s.id, s.title])).toEqual(CONTRACT[p]);
+      const words = theirs.flatMap((s) => [...s.say, ...(s.copy ?? []).map((c) => (typeof c.value === "string" ? c.value : "")), ...(s.ifYouSee ?? []).map((i) => i.do)]);
+      expect(words.join("\n"), p).not.toMatch(/Money page|money tile|Open Money|\binvite|campaign|follower count|the owner/i);
+    }
+    expect(guideFor("tiktok", false)).toBe(GUIDES.tiktok);
   });
 });

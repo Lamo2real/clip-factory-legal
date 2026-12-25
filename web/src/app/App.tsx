@@ -17,6 +17,7 @@ import { resetGetPaid } from "../lib/getPaid.ts";
 import { resetFinder } from "../lib/finder.ts";
 import { sounds } from "../lib/sounds.ts";
 import { useLiquidGlass } from "./useLiquidGlass.ts";
+import { playPageIn } from "../lib/pageIn.ts";
 import { ClipsBackdrop } from "./ClipsBackdrop.tsx";
 import { Sidebar, TabBar } from "../components/Nav.tsx";
 import { ToastProvider, ToastScope, useToast } from "../components/Toasts.tsx";
@@ -82,6 +83,7 @@ const TITLES: Record<Route["name"], string> = {
   library: "Library",
   clip: "Clip numbers",
   money: "Money",
+  stats: "Statistics",
   settings: "Settings",
   skill: "Skill",
   get_app: "Get the app",
@@ -109,6 +111,7 @@ export function titleFor(route: Route): string {
     return `${branch?.name ?? tree?.name ?? "Settings"} · Settings`;
   }
   if (route.name === "skill") return `${route.mode === "new" ? "Write a skill" : route.mode === "edit" ? "Change a skill" : "Skill"} · Settings`;
+  if (route.name === "stats" && route.page === "people") return "Your users · Statistics";
   if (route.name === "library" && route.view === "week") return `${weekTitle(route.week)} · Library`;
   if (route.name === "stories") return storiesTitle(route.page);
   return TITLES[route.name];
@@ -433,6 +436,8 @@ function Shell({ held }: { held?: Route }) {
   const active = useAppActive();
   // Next to Clips Funded: the shell draws the switch and the Live chip, the app badge and the Mac download host.
   const hosted = useShellHosted();
+  // (Stats is the owner's alone, §117: a member's idle warm-up never asks for it)
+  const { me } = useSession();
   const live = useRoute();
   const kept = useRef(active || !held ? live : held);
   if (active) kept.current = live;
@@ -512,6 +517,33 @@ function Shell({ held }: { held?: Route }) {
   useLayoutEffect(() => {
     if (active) pageShown();
   }, [page, active]);
+  // The page change itself (§115): the new page's parts blur in the frame they are drawn. Keyed by the page's name and
+  // job, so a jump within a page (Library's week, Settings' branch) does not replay it.
+  const pageKey = route.name === "job" || route.name === "review" || route.name === "clip" ? `${route.name}:${JSON.stringify(route)}` : route.name;
+  const playedKey = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!active) return;
+    if (playedKey.current !== null && playedKey.current !== pageKey) playPageIn(main.current);
+    playedKey.current = pageKey;
+  }, [pageKey, active]);
+  // Skeleton to content (§115): a page that opened on grey skeletons (data not here yet) blurs its real content in once,
+  // when the last skeleton goes, instead of swapping hard. One watch per page change, gone after the swap or 6 s.
+  useEffect(() => {
+    const el = main.current;
+    if (!active || !el || typeof MutationObserver === "undefined") return;
+    if (!el.querySelector(".skeleton")) return;
+    const watch = new MutationObserver(() => {
+      if (el.querySelector(".skeleton")) return;
+      watch.disconnect();
+      playPageIn(el);
+    });
+    watch.observe(el, { childList: true, subtree: true });
+    const timer = window.setTimeout(() => watch.disconnect(), 6000);
+    return () => {
+      watch.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [pageKey, active]);
   // (a page this visit has shown already draws at once, its cards at rest: lib/pageSeen.ts, §107)
   if (active) notePage(`clips:${page}`);
   // (marked on the page's own <main>, written with it: draw.css stops its entrances; never on <html>, which would
@@ -522,7 +554,7 @@ function Shell({ held }: { held?: Route }) {
   useEffect(() => {
     if (!active) return;
     preloadTabs();
-    warmTabs(route);
+    warmTabs(route, me?.role !== "member");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
@@ -688,6 +720,10 @@ function Screen({ route }: { route: Route; search?: string }) {
     case "money": {
       const { MoneyDashboard } = screens.money.now() ?? use(screens.money.load());
       return <MoneyDashboard />;
+    }
+    case "stats": {
+      const { StatsPage } = screens.stats.now() ?? use(screens.stats.load());
+      return <StatsPage page={route.page} />;
     }
     case "settings": {
       const { Settings } = screens.settings.now() ?? use(screens.settings.load());

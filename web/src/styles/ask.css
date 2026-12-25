@@ -975,3 +975,19 @@ html.mk-open body > :not(.mk) :not(.backdrop, .backdrop *)::after {
 .reduce-motion .ask-msg * {
   transition: none !important;
 }
+
+/*@light-look*/
+/* ---------- Calm: an answer's sources are a short list under a thin line, not a box ---------- */
+html .help-panel .ask-sources {
+  padding: 10px 0 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: none;
+}
+html .help-panel .ask-sources__title {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+html .help-panel .ask-source__n {
+  background: #eceef3;
+}

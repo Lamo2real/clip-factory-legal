@@ -21,7 +21,8 @@ export const instagram: SetupGuide = {
           icon: "user",
           title: "Make Instagram a pro account",
           say: [
-            "In the Instagram app, tap your picture, then the menu.",
+            "On your phone, open Instagram.",
+            "Tap your picture, then the three lines (the menu).",
             "Tap **Account type and tools**, then **Switch to professional account**.",
             "Pick **Creator** or **Business**.",
             "Personal accounts cannot connect.",
@@ -33,9 +34,9 @@ export const instagram: SetupGuide = {
           title: "Link Instagram to a Facebook Page",
           say: [
             "In the Instagram app, tap **Edit profile**, then **Page** (under Public business information).",
+            "No Page? Do Facebook step 1 first, then come back.",
             "Pick your Facebook Page, or press **Create a Facebook Page**.",
-            "No Page yet? Make one first in the Facebook setup, step 1.",
-            "Facebook shows a banner asking you to confirm who runs the Page? Do it now.",
+            "Facebook asks you to confirm who runs the Page? Do it now.",
           ],
           ifYouSee: [
             {
@@ -68,7 +69,8 @@ export const instagram: SetupGuide = {
           icon: "folder",
           title: "Business portfolio, if Meta asks",
           say: [
-            "Only if Meta asks for one. Press **Create a business portfolio**. Fill in a name, your name and email.",
+            "Skip this now. Come back only if Meta asks for a business portfolio.",
+            "Press **Create a business portfolio**. Fill in a name, your name and email.",
             "Open **Settings**, then **Accounts**, then **Instagram accounts**.",
             "Press **Add** and log in to Instagram.",
             "Already in a portfolio? Use that one.",
@@ -86,7 +88,13 @@ export const instagram: SetupGuide = {
           id: "key-developer",
           icon: "user",
           title: "Become a Meta developer",
-          say: ["Press **Next**.", "Type the codes Meta sends you.", "Pick **Creator**."],
+          say: [
+            "Done this for Facebook? Press I did this.",
+            "Press **Open Meta for Developers**.",
+            "Press **Next**, then type the code from your phone or email.",
+            "Asked who you are? Pick **Creator**.",
+            "You should see **My Apps**.",
+          ],
           open: { label: "Open Meta for Developers", url: "https://developers.facebook.com/async/registration" },
         },
         {
@@ -94,10 +102,10 @@ export const instagram: SetupGuide = {
           icon: "plus",
           title: "Create the app",
           say: [
+            "Skip **App Review**. You don't need it for your own account.",
             "Press **Create app**. App name: paste it. Add your email. Press **Next**.",
             "Use case: **Manage messaging & content on Instagram**. Press **Next**.",
             "Pick your portfolio, or skip it. Press **Next**, then **Go to dashboard**.",
-            "Never ask Meta for a review.",
           ],
           open: { label: "Open My Apps", url: "https://developers.facebook.com/apps" },
           copy: [{ label: "App name", value: { ref: "appName" } }],
@@ -107,9 +115,10 @@ export const instagram: SetupGuide = {
           icon: "file",
           title: "Fill in Basic settings",
           say: [
-            "Open **App settings**, then **Basic**. Paste the App domain, Privacy, Terms and **Data deletion instructions URL**.",
-            "Pick a **Category**. Upload the icon below as the **App icon**. Contact email: your email (already filled in).",
-            "In the EU: **Data Protection Officer** is your name and email.",
+            "Open **App settings**, then **Basic**.",
+            "Paste each value below into the box with the same name.",
+            "Pick a **Category**. Upload the icon below as the **App icon**.",
+            "Asked for a **Data Protection Officer**? Type your name and email.",
             "Press **Save changes**. Meta needs all of this to make the app Live.",
           ],
           download: { label: "Download the icon", href: "/brand/clip-factory-1024.png" },
@@ -125,10 +134,12 @@ export const instagram: SetupGuide = {
           icon: "settings",
           title: "Make the Instagram login setup",
           say: [
-            "Open **Use cases**, press **Customize** next to Instagram. Open the tab **API setup with Facebook login**.",
-            "Press **Create new configuration** (under Facebook Login for Business › Configurations). Token type: **User access token**, the longest expiry. Assets: your Page and Instagram account.",
-            "Press **Edit permissions**. Tick instagram_basic, **instagram_manage_insights**, instagram_content_publish, pages_show_list and pages_read_engagement.",
-            "Press **Use this configuration**. Paste the Redirect URL. Press **Save**.",
+            "Open **Use cases**, press **Customize** next to Instagram, then **API setup with Facebook login**.",
+            "Press **Create new configuration** (under Facebook Login for Business › Configurations).",
+            "Pick **User access token** and the longest expiry. Assets: your Page and Instagram account.",
+            "Press **Edit permissions**. Tick these 5: instagram_basic, **instagram_manage_insights**, instagram_content_publish, pages_show_list, pages_read_engagement.",
+            "Press **Use this configuration**.",
+            "Paste the Redirect URL. Press **Save**.",
           ],
           copy: [{ label: "Redirect URL", value: { ref: "redirectUri" } }],
           ifYouSee: [
@@ -159,8 +170,9 @@ export const instagram: SetupGuide = {
           icon: "paste",
           title: "Paste the 3 values",
           say: [
-            "Paste the **App ID** and the **App secret** (press **Show**; Facebook may ask your password).",
-            "Paste the **Configuration ID**. The whole **Login URL** works too.",
+            "Open **App settings**, then **Basic**.",
+            "Paste the **App ID** and the **App secret** below (press **Show**; Facebook may ask your password).",
+            "Paste the **Configuration ID** from **Configurations**. The whole **Login URL** works too.",
             "Press **Save keys**.",
           ],
           paste: ["clientId", "clientSecret", "configId"],
@@ -218,8 +230,10 @@ export const instagram: SetupGuide = {
           icon: "play",
           title: "Post one test clip",
           say: [
-            "Upload one clip and wait a few minutes.",
-            "Instagram can take a few minutes to post. Numbers can take 2 days.",
+            "Everyone can see this test clip.",
+            "Open **Review**, pick one clip, tap **Upload**.",
+            "Wait a few minutes. Look on your Instagram.",
+            "Numbers can take 2 days.",
           ],
           ifYouSee: [
             { see: "your Reels missing for other people", do: "Do the step before: make the app Live." },

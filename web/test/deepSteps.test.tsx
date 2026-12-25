@@ -84,11 +84,22 @@ describe("the ten steps", () => {
     expect(rows[4]!.querySelector(".timeline__msg")!.textContent).toBe("Could not watch the video this time. Picking from the words and the sound.");
   });
 
+  it("the numbered bar and the detailed list follow the running step together", () => {
+    for (const index of [4, 5]) {
+      act(() => root.render(<StepTimeline steps={stepsAt(index, "running")} />));
+      expect(host.querySelectorAll(".job-steps__number")).toHaveLength(10);
+      expect(host.querySelector(".job-steps__number.is-running")?.textContent).toBe(String(index + 1));
+      expect(host.querySelector('[aria-current="step"]')?.textContent).toContain(LABELS[index]![1]);
+    }
+  });
+
   it("a job saved with the old nine steps still renders", () => {
     const old: Step[] = stepsAt(10, "ready").filter((s) => s.key !== "watch");
     act(() => root.render(<StepTimeline steps={old} />));
     const rows = [...host.querySelectorAll(".timeline__step")];
     expect(rows).toHaveLength(9);
+    expect(host.querySelectorAll(".job-steps__number")).toHaveLength(9);
+    expect(host.querySelector(".job-steps__number.is-running")).toBeNull();
     expect(host.textContent).not.toContain("Watch the video");
     expect(rows.every((r) => r.className.includes("is-done"))).toBe(true);
   });

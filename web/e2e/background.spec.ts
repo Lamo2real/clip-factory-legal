@@ -1,19 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   BRAND_PANEL_VEIL,
-  GLASS_SMOKE,
   BRAND_PLATE_VEIL,
   coloursVeils,
   contrast,
-  dimRgb,
   PICTURE_PANEL_VEIL,
   hexToRgb,
   mix,
   seeThroughVeils,
-  seeThroughWorstBackground,
-  TEXT_TOKENS,
-  VEIL,
-  WINDOW_TEXT_TOKENS,
+  type TextToken,
   type NativeGlass,
   type Rgb,
 } from "../src/lib/background.ts";
@@ -21,6 +16,20 @@ import { ACTIVE_FLOOR, ACTIVE_SCENE, asDesktop, INACTIVE_FLOOR, INACTIVE_SCENE, 
 import { animationsDone, CLIPS, findOverflow, looseText, openClip, resolveRoute, ROUTES, scanText, settle } from "./helpers.ts";
 
 // Background modes and see-through glass (docs/CONTRACTS.md §22).
+
+// §115 keeps the backdrop settings but replaces the dark glass with white cards and dark ink.
+// The owner's picture, colours and window can be fully black, so the white is denser there.
+const LIGHT_TEXT: Record<TextToken, string> = {
+  "--ink": "#15161b",
+  "--ink-2": "#5d5f6b",
+  "--ink-3": "#5d5f6b",
+  "--vermilion-ink": "#b3261e",
+  "--green-ink": "#207345",
+  "--green-text": "#1b5e3a",
+};
+const WHITE_RGB: Rgb = [255, 255, 255];
+const BLACK_RGB: Rgb = [0, 0, 0];
+const CUSTOM_CARD = 0.94;
 
 const PAGE = "/settings/look-and-feel/background";
 const NOTE =
@@ -70,7 +79,7 @@ const drawnIn = (page: Page, token: string) =>
   }, token);
 /** The text colour tokens as <html> has them right now, `{ "--ink-3": "#344031", ... }`. */
 const textTokens = (page: Page) =>
-  page.evaluate((names) => Object.fromEntries(names.map((n) => [n, getComputedStyle(document.documentElement).getPropertyValue(n).trim()])), Object.keys(TEXT_TOKENS));
+  page.evaluate((names) => Object.fromEntries(names.map((n) => [n, getComputedStyle(document.documentElement).getPropertyValue(n).trim()])), Object.keys(LIGHT_TEXT));
 
 /**
  * The text colours of everything that sits straight on the backdrop or on a panel. The Background tiles' names are
@@ -88,6 +97,18 @@ async function textColours(page: Page): Promise<string[]> {
   });
 }
 
+/** Composite the rendered white card and page veil over both extremes, plus any selected colours. */
+async function checkCardContrast(page: Page, pageVeil: number, colours: Rgb[] = []) {
+  const card = await surfaceAlpha(page, ".apple-panel.bg-options");
+  expect(card).toBeCloseTo(CUSTOM_CARD, 2);
+  const words = await textColours(page);
+  expect(words.length).toBeGreaterThan(0);
+  for (const ground of [BLACK_RGB, WHITE_RGB, ...colours]) {
+    const behind = mix(WHITE_RGB, mix(WHITE_RGB, ground, pageVeil), card);
+    for (const c of words) expect(contrast(rgbOf(c), behind), `${c} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+  }
+}
+
 test.describe("background modes", () => {
   test("see-through is the default; in a browser it falls back to frosted colours and says why in one sentence", async ({ page }) => {
     await open(page);
@@ -102,28 +123,28 @@ test.describe("background modes", () => {
     await expect(page.locator(".bg-modes")).toHaveClass(/has-glide/);
   });
 
-  test("see-through glass over the app's own backdrop: panels 0.20 over their own slight dimming, no page veil; colours and picture follow (ADR-45)", async ({ page }) => {
+  test("white cards on the pastel page and on custom colours and pictures, with no page veil (§115)", async ({ page }) => {
     await open(page);
     expect(await panelVeil(page)).toBeCloseTo(BRAND_PANEL_VEIL, 5);
     expect(BRAND_PANEL_VEIL).toBe(0.2);
     expect(BRAND_PLATE_VEIL).toBe(0.33);
     expect(Number(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--glass-brightness")))).toBe(1); // §63 G14: the one smoke is the only dimming
     expect(await veil(page)).toBe(0);
-    // (§63 G14: a pane is the one grey smoke in every look, whatever --panel-veil the look works out)
-    expect(await surfaceAlpha(page, ".apple-panel")).toBeCloseTo(GLASS_SMOKE, 2);
+    expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(0.78, 2);
     await expect(page.locator(".backdrop .blob--e")).toHaveCount(1);
-    // The default colours: no page veil, panels 0.20.
+    // A custom backdrop keeps its own calculated settings as well as the denser white card.
     await page.getByRole("radio", { name: "Colours" }).check();
     await expect.poll(() => backdrop(page)).toBe("colours");
     expect(await veil(page)).toBe(0);
     expect(await panelVeil(page)).toBeCloseTo(0.2, 5);
-    // A picture: no page veil, panels 0.29 (and the pay) over a photo their glass dims to half.
+    expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(CUSTOM_CARD, 2);
     await page.getByRole("radio", { name: "Picture" }).check();
     await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "bg.png", mimeType: "image/png", buffer: PNG });
     await expect.poll(() => backdrop(page)).toBe("picture");
     expect(await veil(page)).toBe(0);
     expect(await panelVeil(page)).toBeCloseTo(PICTURE_PANEL_VEIL, 5);
     expect(PICTURE_PANEL_VEIL).toBe(0.29);
+    expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(CUSTOM_CARD, 2);
   });
 
   test("switching modes changes what is behind the glass, and it stays after a reload", async ({ page }) => {
@@ -237,7 +258,7 @@ test.describe("background modes", () => {
 });
 
 test.describe("see-through in the desktop app (simulated)", () => {
-  test("macOS Liquid Glass: the page is transparent, the gaps stay clear, the panels carry just enough green and the softer words go to bone", async ({ page }) => {
+  test("macOS Liquid Glass: the page is transparent, the gaps stay clear, white cards and ink hold their contrast", async ({ page }) => {
     await asDesktop(page, "liquid");
     await open(page);
     await expect(page.locator("html")).toHaveClass(/see-through/);
@@ -253,48 +274,46 @@ test.describe("see-through in the desktop app (simulated)", () => {
     const clear = seeThroughVeils("liquid", "light", "clear");
     expect(await veil(page)).toBe(clear.page);
     expect(await surfaceAlpha(page, ".backdrop__veil")).toBe(0);
-    // The panels carry the green, only as much as bone words need over a white desktop.
+    // The native glass settings are unchanged. The surface over them is a white card.
     expect(await panelVeil(page)).toBeCloseTo(clear.panel, 5);
     expect(clear.panel).toBeLessThanOrEqual(0.75);
-    expect(await surfaceAlpha(page, ".apple-panel")).toBeCloseTo(GLASS_SMOKE, 2); // §63 G14: the one grey smoke
+    expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(CUSTOM_CARD, 2);
 
-    // The window look's own text colours: the softer ones are bone or lighter here, the rest as everywhere.
-    expect(await textTokens(page)).toEqual(WINDOW_TEXT_TOKENS);
+    // Ink and the quieter helper colours stay the same over every backdrop.
+    expect(await textTokens(page)).toEqual(LIGHT_TEXT);
     // And words written in them are drawn in them: the meta line of a panel, vermilion words, green words.
-    for (const token of ["--ink-3", "--vermilion-ink", "--green-ink", "--green-text"] as const) expect(await drawnIn(page, token), token).toEqual(hexToRgb(WINDOW_TEXT_TOKENS[token]));
-    const behind = seeThroughWorstBackground("liquid", "light", "clear");
-    for (const c of await textColours(page)) expect(contrast(rgbOf(c), behind), c).toBeGreaterThanOrEqual(4.5);
+    for (const token of ["--ink-3", "--vermilion-ink", "--green-ink", "--green-text"] as const) expect(await drawnIn(page, token), token).toEqual(hexToRgb(LIGHT_TEXT[token]));
+    await checkCardContrast(page, clear.page);
 
-    // Frosted: a green frost over the gaps too, and panels that keep AA over it, so it shows less.
+    // Frosted: a white frost over the gaps too, and panels that keep AA over it, so it shows less.
     await page.getByRole("radio", { name: "Frosted" }).check();
     const frosted = seeThroughVeils("liquid", "light", "frosted");
     await expect.poll(() => veil(page)).toBeCloseTo(frosted.page, 5);
     expect(await panelVeil(page)).toBeCloseTo(frosted.panel, 5);
     expect((1 - frosted.page) * (1 - frosted.panel)).toBeLessThan(1 - clear.panel);
     expect(await surfaceAlpha(page, ".backdrop__veil")).toBeCloseTo(frosted.page, 2);
-    for (const c of await textColours(page)) expect(contrast(rgbOf(c), seeThroughWorstBackground("liquid", "light", "frosted")), c).toBeGreaterThanOrEqual(4.5);
+    await checkCardContrast(page, frosted.page);
 
     // Colours and Picture still work inside the app: the page is drawn again, with the usual text colours.
     await page.getByRole("radio", { name: "Colours" }).check();
     await expect(page.locator("html")).not.toHaveClass(/see-through/);
     // the page is drawn again: its ground is the body's, or on a computer html's (neutral, base.css)
     expect(await page.evaluate(() => [document.body, document.documentElement].some((e) => getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)"))).toBe(true);
-    expect(await textTokens(page)).toEqual(TEXT_TOKENS);
+    expect(await textTokens(page)).toEqual(LIGHT_TEXT);
   });
 
   // The glasses nobody has measured yet keep their careful numbers; each still gets its own panel tint.
   for (const glass of ["vibrancy", "acrylic", "mica", "blur"] as const) {
-    test(`${glass} keeps working: its own panel tint, the window text colours, AA over white`, async ({ page }) => {
+    test(`${glass} keeps working: its own panel tint, the window text colours, AA over black and white`, async ({ page }) => {
       await asDesktop(page, glass);
       await open(page);
       await expect(page.locator("html")).toHaveClass(/see-through/);
       await expect(page.locator("html")).toHaveAttribute("data-glass", glass);
       const clear = seeThroughVeils(glass, "light", "clear");
       expect(await panelVeil(page)).toBeCloseTo(clear.panel, 5);
-      expect(await surfaceAlpha(page, ".apple-panel")).toBeCloseTo(GLASS_SMOKE, 2); // §63 G14: the one grey smoke
-      expect(await textTokens(page)).toEqual(WINDOW_TEXT_TOKENS);
-      const behind = seeThroughWorstBackground(glass, "light", "clear");
-      for (const c of await textColours(page)) expect(contrast(rgbOf(c), behind), c).toBeGreaterThanOrEqual(4.5);
+      expect(await surfaceAlpha(page, ".apple-panel.bg-options")).toBeCloseTo(CUSTOM_CARD, 2);
+      expect(await textTokens(page)).toEqual(LIGHT_TEXT);
+      await checkCardContrast(page, clear.page);
     });
   }
 
@@ -313,8 +332,7 @@ test.describe("see-through in the desktop app (simulated)", () => {
     const dark = seeThroughVeils("liquid", "dark", "clear");
     expect(dark).toEqual(seeThroughVeils("acrylic", "dark", "clear"));
     await expect.poll(() => panelVeil(page)).toBeCloseTo(dark.panel, 5);
-    const behind = seeThroughWorstBackground("liquid", "dark", "clear");
-    for (const c of await textColours(page)) expect(contrast(rgbOf(c), behind), c).toBeGreaterThanOrEqual(4.5);
+    await checkCardContrast(page, dark.page);
   });
 
   // The real glass, stood in for: what was measured behind the real window is painted behind the transparent page
@@ -454,7 +472,7 @@ test.describe("see-through in the desktop app (simulated)", () => {
     expect(await backdrop(page)).toBe("frosted");
     // the page is drawn again: its ground is the body's, or on a computer html's (neutral, base.css)
     expect(await page.evaluate(() => [document.body, document.documentElement].some((e) => getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)"))).toBe(true);
-    expect(await textTokens(page)).toEqual(TEXT_TOKENS);
+    expect(await textTokens(page)).toEqual(LIGHT_TEXT);
   });
 });
 
@@ -488,11 +506,7 @@ for (const scheme of ["light", "dark"] as const) {
       const p = await panelVeil(page);
       expect(v).toBeCloseTo(coloursVeils(colours).pageVeil, 5);
       expect(p).toBeCloseTo(coloursVeils(colours).panelVeil, 5);
-      for (const hex of colours) {
-        // As a pane's glass sees it: dimmed by the look's own brightness().
-        const behind = mix(VEIL, dimRgb(mix(VEIL, hexToRgb(hex), v), coloursVeils(colours).brightness), p);
-        for (const c of await textColours(page)) expect(contrast(rgbOf(c), behind), `${c} on ${hex}`).toBeGreaterThanOrEqual(4.5);
-      }
+      await checkCardContrast(page, v, colours.map(hexToRgb));
     });
   }
 }

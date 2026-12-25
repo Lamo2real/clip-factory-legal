@@ -64,8 +64,8 @@ row and tap **Save the link**, or tap **Find it for me** to let Clip Factory loo
 - The developer websites work best on a computer. Use the same browser for every step.
 
 #### 3. Make your TikTok private for now
-- In the TikTok app, press **Profile**, then the menu (three lines).
-- Press **Settings and privacy**, then **Privacy**. Turn on **Private account**.
+- Using **Your Mac posts TikTok**? Stay public and press **I did this**.
+- Else: **Profile** › menu › **Settings and privacy** › **Privacy** › **Private account** on.
 - Until TikTok checks the app, it only posts to private accounts.
 
 ### Part 2: Make your TikTok key
@@ -86,11 +86,11 @@ video.** So fill in steps 7 to 13 first, and press Save only in step 13.
 - Pick your organization. Press **Confirm**.
 
 #### 7. Fill in App details
-- Press **Download the icon** in Clip Factory. Upload that picture as the app icon.
-- App name: copy it. Category: pick the closest one.
-- Description: copy it. TikTok gets its own one: it names the other creators' videos and paid campaigns too.
-- **Terms of Service URL**: copy it. **Privacy Policy URL**: copy it.
 - Don't press **Save** yet. It stays off until **App review** has its text and a video (step 13).
+- Press **Download the icon** in Clip Factory. Upload it as the app icon.
+- Paste the App name and the Description. TikTok gets its own one: it names other creators' videos and paid campaigns.
+- Category: the one that fits best.
+- Paste the **Terms of Service URL** and the **Privacy Policy URL**.
 
 #### 8. Choose Web
 - Under **Platforms**, tick **Web** only. Not **Desktop**, not Android or iOS.
@@ -121,7 +121,9 @@ video.** So fill in steps 7 to 13 first, and press Save only in step 13.
   video.upload: comes with Content Posting API. Clip Factory does not ask for it; it only uses Direct Post.
   video.list: show the views and likes of my own posts on my Clip Factory dashboard.
   user.info.stats: show my follower count on my Clip Factory Money page, only after I say OK."
-- Record your screen for a few seconds: the About page, then the setup page. Upload that video.
+- Record your screen. On a Mac, press Shift, Command and 5, then **Record**.
+- On Windows 11, press the Windows key, Shift and R instead.
+- Show the About page, then the setup page. Press **Stop**. Upload that video.
 - Now press **Save**. You swap in the real demo video later (step 21).
 - Save still won't press? App review needs both: the text and a video.
 
@@ -133,9 +135,8 @@ video.** So fill in steps 7 to 13 first, and press Save only in step 13.
 - Back on TikTok, press **Verify**.
 
 #### 15. Paste Client key and secret
-- Open **Credentials**. Press the copy icon next to **Client key**. Paste it in Clip Factory.
-- Do the same for **Client secret**.
-- Press **Save keys**. This step ticks itself.
+- **Credentials**: copy **Client key**, then **Client secret**, and paste both.
+- Press **Save keys**. You should see **Keys saved**.
 
 ### Part 3: Connect
 
@@ -143,30 +144,29 @@ TikTok only lets you test in a **Sandbox** until it approves the app. So you con
 stay private until TikTok approves the app.
 
 #### 16. Make a Sandbox for testing
-- At the top, switch **Production** to **Sandbox**. Press **Create Sandbox**.
-- Give it a name. Pick "clone Production". Press **Confirm**, then **Apply changes**.
+- A Sandbox is TikTok's practice room. Switch **Production** to **Sandbox**, **Create Sandbox**.
+- Name it, clone Production, **Confirm**, **Apply changes**.
 
 #### 17. Add yourself as a test user
-- Open **Sandbox settings**, then **Target users**. Press **Add account**.
-- Log in with your TikTok account and accept.
-- It can take up to an hour. Refresh the page to check.
+- **Sandbox settings** › **Target users** › **Add account**. Log in and accept.
+- Wait up to 1 hour. Refresh until you see your name.
 
 #### 18. Verify the website in Sandbox too
 - Do step 14 again, with **Sandbox** picked.
 - Drop that file in Clip Factory too.
 
 #### 19. Use the Sandbox keys
-- If you see a different **Client key** in the Sandbox, paste those keys in Clip Factory for now.
+- Compare the Sandbox **Client key** with the one you saved.
+- Different? Go to step 15, press **Change keys**, paste the Sandbox ones.
 
 #### 20. Connect TikTok
-- Press the big **Connect TikTok** button.
-- Log in. Check that it says Clip Factory. Leave every switch on.
-- Press **Continue**. You come back with confetti. This step ticks itself.
-- Status: "Works now, but your TikTok posts stay private until TikTok says yes."
+- Press **Connect TikTok**. Log in. Check it says Clip Factory. Leave every switch on.
+- Press **Continue**. You see **Connected as** your name. Posts stay private for now.
 
 ### Part 4: Go public
 
 #### 21. Record the real demo video
+- Do this only for public posts through TikTok itself. The Mac way posts for everyone now.
 - Use a computer. Connect in the Sandbox, your TikTok still private, **Your Mac posts TikTok** off. Record your screen
   with the address bar in sight.
 - Follow the shot list below, in order. It starts on the About page, then **Connect TikTok** and TikTok's
@@ -213,9 +213,10 @@ The shot list (Clip Factory has a **Copy** button for it):
 - Then press **Connect again**.
 
 #### 24. Ask to post publicly
+- Have your demo video ready: the form does not save.
 - Only after **App review** says **Live** (step 22). In **Production**, open **Content Posting API**. Press **Apply**
   next to **Direct Post**. (Or press **Open TikTok's form**: developers.tiktok.com/application/content-posting-api.)
-- The form has 4 pages and does not save. Paste each answer below into the box with the same name. Clip Factory has a
+- The form has 4 pages. Paste each answer below into the box with the same name. Clip Factory has a
   **Copy** button for each.
 - Page 1, **General Information**: your full name (type your own), the organization name, website and description.
 - Page 2, **API client information**: the app ID (the long number after /app/ in the address bar of your TikTok app

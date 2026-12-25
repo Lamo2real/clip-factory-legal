@@ -21,29 +21,34 @@ import { IconTile } from "./reel/IconTile.tsx";
 import { trapTab } from "./Sheet.tsx";
 
 interface Item {
-  key: "home" | "jobs" | "review" | "library" | "money" | "settings";
+  key: "home" | "jobs" | "review" | "library" | "stats" | "money" | "settings";
   href: string;
   label: string;
   icon: IconName;
 }
 
-// The menu's order (CONTRACTS §100.3): the way a clip goes (make it, check it, find it), then the jobs behind it, the
-// money and the settings. The phone's tab bar shows the first three and Money, and keeps Jobs and Settings in More.
+// The menu's order (CONTRACTS §100.3): the way a clip goes (make it, check it, find it), how the clips do (Statistics, §117),
+// then the jobs behind it, the money and the settings. The phone's tab bar shows the first three and Money, and keeps
+// Jobs, Statistics and Settings in More.
 const ITEMS: Item[] = [
   { key: "home", href: "/", label: "Home", icon: "home" },
   { key: "review", href: "/review", label: "Review", icon: "review" },
   { key: "library", href: "/library", label: "Library", icon: "library" },
+  { key: "stats", href: "/stats", label: "Statistics", icon: "chart" },
   { key: "jobs", href: "/jobs", label: "Jobs", icon: "layers" },
   { key: "money", href: "/money", label: "Money", icon: "coin" },
   { key: "settings", href: "/settings", label: "Settings", icon: "settings" },
 ];
-/** Money is the owner's (§109): a person whose features say no does not get its tab. */
-const shownTo = (me: { features?: { money?: boolean } } | null | undefined) => (item: { key: string }) =>
-  item.key !== "money" || me?.features?.money !== false;
+/**
+ * Money is the owner's (§109): a person whose features say no does not get its tab. Statistics is the owner's alone (§117: it
+ * shows the AI cost), so a member never gets it (no role, an old server, reads as the owner).
+ */
+const shownTo = (me: { role?: "owner" | "member"; features?: { money?: boolean } } | null | undefined) => (item: { key: string }) =>
+  item.key === "money" ? me?.features?.money !== false : item.key === "stats" ? me?.role !== "member" : true;
 /** The phone's four tabs before More (the owner's answer, 2026-12-16). */
 const TABS: Item["key"][] = ["home", "review", "library", "money"];
 /** What More holds on a phone, then Get the app while the app is not installed. */
-const MORE: Item["key"][] = ["jobs", "settings"];
+const MORE: Item["key"][] = ["jobs", "stats", "settings"];
 
 /**
  * `at`: the page the nav lights (Clip Factory's shell gives its kept page: while it is not on screen next to Clips
@@ -83,7 +88,7 @@ const FLIP: CSSProperties = { display: "inline-grid", transform: "rotate(180deg)
 export const SIDEBAR_FADE_MS = 140;
 /** The page follows the sidebar's new edge by transform (--t-move, --ease-move). */
 /** How long the menu's and the tab bar's highlight takes from the old page to the new one, slow in, slow out. */
-export const NAV_GLIDE_MS = 300;
+export const NAV_GLIDE_MS = 140;
 export const PAGE_FOLLOW_MS = 360;
 /** The page's follow slide (WAAPI id). */
 export const PAGE_FOLLOW_ID = "page-follow";
@@ -168,6 +173,12 @@ export function Sidebar({ route }: { route?: Route } = {}) {
       aria-label="Main"
     >
       <div className="sidebar__top">
+        <A href="/" className="brand" aria-label="Clip Factory home">
+          <ClipMark />
+          <span className="brand__name">
+            Clip <em>Factory</em>
+          </span>
+        </A>
         <button
           type="button"
           className="icon-btn sidebar__toggle"
@@ -191,12 +202,6 @@ export function Sidebar({ route }: { route?: Route } = {}) {
             )}
           </span>
         </button>
-        <A href="/" className="brand" aria-label="Clip Factory home">
-          <ClipMark />
-          <span className="brand__name">
-            Clip <em>Factory</em>
-          </span>
-        </A>
       </div>
       <ul className="sidebar__list" id="sidebar-list" data-ws-tab-after={hosted ? "" : undefined}>
         <Glide active=".sidebar__item.is-active" className="glide--menu" as="li" ms={NAV_GLIDE_MS} />
@@ -205,7 +210,9 @@ export function Sidebar({ route }: { route?: Route } = {}) {
             <A
               href={item.href}
               className={`sidebar__item${active === item.key ? " is-active" : ""}`}
+              data-press=""
               data-help={`nav-${item.key}`}
+              data-send-target={item.key}
               aria-current={active === item.key ? "page" : undefined}
               aria-label={sidebarCollapsed ? accessible(item) : undefined}
               data-tip={sidebarCollapsed ? item.label : undefined}
@@ -285,7 +292,8 @@ export function TabBar({ route }: { route?: Route } = {}) {
     setMore(false);
     requestAnimationFrame(() => moreBtn.current?.focus({ preventScroll: true }));
   };
-  const moreLabel = running > 0 ? `More: Jobs, ${plural(running, "job")} working, and Settings` : "More: Jobs and Settings";
+  const jobs = running > 0 ? `Jobs, ${plural(running, "job")} working,` : "Jobs";
+  const moreLabel = shownTo(me)({ key: "stats" }) ? `More: ${running > 0 ? jobs : "Jobs,"} Statistics and Settings` : `More: ${jobs} and Settings`;
   return (
     <nav ref={bar} className="tabbar glass" aria-label="Main" data-bottom-bar="">
       <ul className="tabbar__list">
@@ -297,14 +305,19 @@ export function TabBar({ route }: { route?: Route } = {}) {
               <A
                 href={item.href}
                 className={`tabbar__item${active === item.key ? " is-active" : ""}`}
+                data-press=""
                 data-help={`nav-${item.key}`}
+                data-send-target={item.key}
                 aria-current={active === item.key ? "page" : undefined}
                 aria-label={accessible(item)}
               >
                 <span className="tabbar__icon">
-                  <Icon name={item.icon} size={26} />
+                  <Icon name={item.icon} size={18} />
+                  {item.key === "review" ? <Badge n={review} /> : null}
                 </span>
-                {item.key === "review" ? <Badge n={review} /> : null}
+                <span className="tabbar__label" aria-hidden="true">
+                  {item.label}
+                </span>
               </A>
             </li>
           );
@@ -314,14 +327,19 @@ export function TabBar({ route }: { route?: Route } = {}) {
             ref={moreBtn}
             type="button"
             className={`tabbar__item tabbar__more${inMore ? " is-active" : ""}`}
+            data-press=""
             data-help="nav-more"
+            data-send-target="jobs" // Jobs lives in More on a phone: what is sent there lands on it (lib/press.tsx).
             aria-haspopup="dialog"
             aria-expanded={more}
             aria-label={moreLabel}
             onClick={() => setMore((m) => !m)}
           >
             <span className="tabbar__icon">
-              <Icon name="more" size={26} />
+              <Icon name="more" size={18} />
+            </span>
+            <span className="tabbar__label" aria-hidden="true">
+              More
             </span>
           </button>
         </li>
@@ -335,15 +353,15 @@ export function TabBar({ route }: { route?: Route } = {}) {
 function placeMore(bar: HTMLElement | null): CSSProperties {
   const r = bar?.getBoundingClientRect();
   if (!r) return { right: 16, bottom: 96 };
-  // Its right edge sits over the More tab's right edge (the bar is edge to edge, so the bar's own would be the screen's).
+  // Its right edge sits over the More tab's right edge.
   const more = bar?.querySelector<HTMLElement>(".tabbar__more")?.getBoundingClientRect();
   const edge = more ? more.right : r.right;
-  return { right: Math.max(8, document.documentElement.clientWidth - edge), bottom: Math.max(8, window.innerHeight - r.top + 8) };
+  return { right: Math.max(8, document.documentElement.clientWidth - edge), maxWidth: Math.max(0, edge - 8), bottom: Math.max(8, window.innerHeight - r.top + 8) };
 }
 
 /**
  * The phone's More menu (§103): a small glass menu standing just above the More tab, sized to its tiles (Jobs,
- * Settings, then Get the app while the app is not installed), its right edge on the More tab's. A real dialog: focus goes
+ * Statistics for the owner, Settings, then Get the app while the app is not installed), its right edge on the More tab's. A real dialog: focus goes
  * in, Tab stays inside, Escape, a tap outside or a choice closes it, and focus comes back to More.
  */
 function MoreSheet({
@@ -361,6 +379,7 @@ function MoreSheet({
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const { me } = useSession();
   // Placed from the bar's own box from its first frame: 8 px above it, its right edge on the bar's.
   const [at, setAt] = useState<CSSProperties>(() => placeMore(anchor));
   useLayoutEffect(() => {
@@ -380,7 +399,7 @@ function MoreSheet({
     trapTab(e, box.current);
   };
   const rows: { key: string; href: string; label: string; icon: IconName; note?: string }[] = [
-    ...MORE.map((key) => {
+    ...MORE.filter((key) => shownTo(me)({ key })).map((key) => {
       const item = ITEMS.find((i) => i.key === key)!;
       return { ...item, note: key === "jobs" && running > 0 ? `${running} working` : undefined };
     }),
@@ -424,9 +443,9 @@ function MoreSheet({
  * workspace switch and Live chip sit right above them in both apps (app/WorkspaceDock.tsx, §45.38), so it reads them
  * here. `known`: the session's first answer is in (until then the counts are not the owner's yet).
  */
-export function useFootRows(): { getApp: boolean; jobs: boolean; known: boolean } {
+export function useFootRows(): { getApp: boolean; jobs: boolean; known: boolean; menuCount: number } {
   const { running } = useNavState();
   const { installed } = useInstall();
   const { me } = useSession();
-  return { getApp: !installed, jobs: running > 0, known: me !== null };
+  return { getApp: !installed, jobs: running > 0, known: me !== null, menuCount: ITEMS.filter(shownTo(me)).length };
 }

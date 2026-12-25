@@ -28,7 +28,6 @@ import {
   allSteps,
   checkedOnText,
   gateLine,
-  GUIDES,
   isResultCode,
   resolveValue,
   memberResultCopy,
@@ -39,16 +38,19 @@ import {
   YOUTUBE_PRIVACY_LABEL,
   type GuideStep,
 } from "../../../setup/index.ts";
+import { guideFor } from "../../../setup/member.ts";
 import { burstAfterTick, Rich } from "./bits.tsx";
 import { ChooseAccount } from "./ChooseAccount.tsx";
 import { MemberConnect, memberLine } from "./MemberConnect.tsx";
 import { MemberTikTok } from "./MemberTikTok.tsx";
 import { CheckIt, KeyForm, NO_DRAFT, type KeyDraft } from "./KeyForm.tsx";
 import { StepCard } from "./StepCard.tsx";
+import { needsGuide, useKeysMode } from "./ownKeys.tsx";
 import { useConnecting } from "./useConnecting.ts";
 import { useSetup } from "./useSetup.ts";
 import { VerificationUpload } from "./VerificationUpload.tsx";
 import { WaitingClips } from "./WaitingClips.tsx";
+import { PressLabel } from "../../../lib/press.tsx";
 
 /** When it's done's id: a logged-out platform opens here, on Connect again. */
 const DONE_ID = "setup-done";
@@ -86,7 +88,6 @@ function useDisconnecting(platform: Platform): boolean {
 
 export function SetupPlatform({ platform }: { platform: Platform }) {
   const [back] = useState(() => takeBack(platform));
-  const guide = GUIDES[platform];
   const { data, error, reload, put } = useSetup();
   const setup = data?.platforms.find((p) => p.platform === platform) ?? null;
   const values = data?.values ?? null;
@@ -99,9 +100,17 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   }, []);
   const toast = useToast();
   const { me, saveSettings } = useSession();
-  // A person the owner invited (§110): one Connect button, never the developer steps.
-  const member = me?.role === "member";
+  // A person the owner invited (§110): one Connect button, unless they set this place up with their own app (§124).
+  // `keysMode` is only ever sent to a member, so the page is right even before the session has answered.
+  const member = me?.role === "member" || (!me && setup?.keysMode !== undefined);
+  // A person whose own Mac posts TikTok has no developer steps, unless they started them or ask for them.
   const hash = useHash();
+  const [ownSteps, setOwnSteps] = useState(false);
+  const macOnly = member && setup?.account.source === "mac" && !setup.keys.saved;
+  const macSimple = macOnly && !ownSteps && setup.stepsDone.length === 0 && !hash?.startsWith("step-");
+  const simple = member && (setup?.keysMode !== "own" || macSimple);
+  const guide = guideFor(platform, member);
+  const keys = useKeysMode(put);
   const [result, setResult] = useState<ConnectResult | null>(null);
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [closed, setClosed] = useState<Set<string>>(new Set());
@@ -168,9 +177,9 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
     if (result !== "connected" || !setup || celebrated.current) return;
     celebrated.current = true;
     burstAfterTick(undefined, 140, 0, "pixel");
-    toast.success((member ? memberResultCopy(platform) : resultCopy(platform))[result]);
+    toast.success((simple ? memberResultCopy(platform) : resultCopy(platform))[result]);
     cancelCheer.current = cheerOnNextTap(sounds);
-  }, [result, setup, platform, toast, member]);
+  }, [result, setup, platform, toast, simple]);
   useEffect(() => () => cancelCheer.current?.(), []);
 
   // Resume where the owner left off: bring the current step into view (once per step), or an apple's anchor.
@@ -271,7 +280,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   /** Sends the owner to the platform at once; false when that could not start (the error toast says why). */
   async function connect() {
     if (!setup?.keys.saved) {
-      toast.info(member ? `${guide.name} isn't available yet.` : `Paste your ${guide.name} keys first (step ${stepNumber(guide, "key-paste")}).`);
+      toast.info(simple ? `${guide.name} isn't available yet.` : `Paste your ${guide.name} keys first (step ${stepNumber(guide, "key-paste")}).`);
       return false;
     }
     startConnecting();
@@ -325,6 +334,13 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   function extras(step: GuideStep, primary: boolean) {
     if (!setup) return null;
     const out = [];
+    // Instagram needs a Page: the way to make one is one tap from the step that asks for it (§125).
+    if (platform === "instagram" && step.id === "ready-page")
+      out.push(
+        <LinkButton key="facebook-first" href="/settings/posting/setup/facebook" variant="glass" iconAfter="chevronRight">
+          Open Facebook setup
+        </LinkButton>,
+      );
     if (step.paste)
       out.push(
         <KeyForm key="keys" platform={platform} setup={setup} primary={primary} draft={keyDraft} onDraft={setKeyDraft} onSaved={(s) => stayOpen(step.id, s)} />,
@@ -342,7 +358,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
             disabled={!setup.keys.saved}
             onClick={() => connect()}
           >
-            {`Connect ${guide.name}`}
+            <PressLabel state={connecting ? "busy" : "idle"}>{`Connect ${guide.name}`}</PressLabel>
           </Button>
           {!setup.keys.saved ? (
             <p className="gstep__note">Paste your keys first (step {stepNumber(guide, "key-paste")}).</p>
@@ -410,10 +426,10 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
   if (error && !data) return <ErrorPanel message={error} onRetry={() => void reload()} />;
 
   const name = setup?.account.handle ?? setup?.account.name;
-  const copy = member ? memberResultCopy(platform) : resultCopy(platform);
+  const copy = simple ? memberResultCopy(platform) : resultCopy(platform);
   // Connect again was cancelled or failed, but the account still works: nothing changed, nothing to fix.
   const stillConnected = !!result && result !== "connected" && setup?.account.status === "connected";
-  const fixStep = result && !stillConnected && !member ? resultStep(platform, result) : null;
+  const fixStep = result && !stillConnected && !simple ? resultStep(platform, result) : null;
 
   return (
     <div className="setup-page">
@@ -422,8 +438,13 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           <PlatformMark platform={platform} size={34} />
         </span>
         <div className="setup-head__text">
-          <h1 className="setup-head__title">{member ? `Connect ${guide.name}` : `Set up ${guide.name}`}</h1>
-          {member ? null : (
+          <h1 className="setup-head__title">{simple ? `Connect ${guide.name}` : `Set up ${guide.name}`}</h1>
+          {!simple && setup && !progress.ready && progress.current ? (
+            <p className="setup-head__step">
+              Step {progress.currentNumber} of {progress.steps}
+            </p>
+          ) : null}
+          {simple ? null : (
             <>
               {fullyReady(setup) ? null : <p className="setup-head__meta">{timeLine(guide)}</p>}
               <p className="setup-head__checked">
@@ -436,7 +457,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
             </>
           )}
         </div>
-        {member ? (
+        {simple ? (
           setup?.ready ? <Icon name="checkCircle" size={34} /> : null
         ) : (
           <ProgressRing
@@ -507,14 +528,66 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           <Skeleton className="setup-skel" />
           <Skeleton className="setup-skel" />
         </>
-      ) : member ? (
+      ) : simple ? (
         platform === "tiktok" ? (
-          <MemberTikTok setup={setup} />
+          <>
+            <MemberTikTok setup={setup} />
+            {macOnly ? (
+              <div className="member-ways">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={keys.busy}
+                  onClick={() => {
+                    setOwnSteps(true);
+                    if (setup.keysMode !== "own") void keys.pick(platform, "own");
+                  }}
+                  data-member="own-keys"
+                >
+                  Use my own keys
+                </Button>
+              </div>
+            ) : null}
+            {setup.keysMode && setup.account.status !== "connected" ? (
+              <div className="member-ways">
+                {needsGuide(setup) ? (
+                  <Button variant="glass" size="lg" loading={keys.busy} onClick={() => void keys.pick(platform, "own")} data-member="own-setup">
+                    Set up TikTok
+                  </Button>
+                ) : (
+                  <>
+                    <Button variant="glass" size="lg" icon="link" act="connect" loading={connecting} onClick={() => void connect()} data-member="connect">
+                      <PressLabel state={connecting ? "busy" : "idle"}>Connect TikTok</PressLabel>
+                    </Button>
+                    <Button variant="ghost" size="sm" loading={keys.busy} onClick={() => void keys.pick(platform, "own")} data-member="own-keys">
+                      Use my own keys
+                    </Button>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </>
         ) : (
-          <MemberConnect platform={platform} setup={setup} connecting={connecting} onConnect={() => void connect()} />
+          <MemberConnect
+            platform={platform}
+            setup={setup}
+            connecting={connecting}
+            onConnect={() => void connect()}
+            switching={keys.busy}
+            onOwnKeys={() => void keys.pick(platform, "own")}
+          />
         )
       ) : (
-        guide.parts.map((part) => (
+        <>
+        {member && platform === "tiktok" ? <MemberTikTok setup={setup} /> : null}
+        {member && setup.sharedAvailable ? (
+          <div className="member-ways">
+            <Button variant="ghost" size="sm" loading={keys.busy} onClick={() => void keys.pick(platform, "shared")} data-member="one-tap">
+              Use one tap instead
+            </Button>
+          </div>
+        ) : null}
+        {guide.parts.map((part) => (
           <section className="setup-part" key={part.id} aria-labelledby={`part-${part.id}`}>
             <h2 className="setup-part__title" id={`part-${part.id}`}>
               {part.title}
@@ -543,7 +616,8 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
               })}
             </ol>
           </section>
-        ))
+        ))}
+        </>
       )}
 
       {setup && (setup.account.status === "connected" || reconnect) ? (
@@ -556,7 +630,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
             <div className="done-panel__who">
               <span className="done-panel__name user-text" title={name ?? guide.name}>{name ?? guide.name}</span>
               <span className={`done-panel__state${reconnect ? " is-bad" : ""}`}>
-                {member ? (leaving ? "Disconnecting…" : memberLine(platform, setup)) : doneLine(guide.name, setup, { leaving, macOn: macOn(me?.settings) })}
+                {simple || macOnly ? (leaving ? "Disconnecting…" : memberLine(platform, setup)) : doneLine(guide.name, setup, { leaving, macOn: macOn(me?.settings) })}
               </span>
             </div>
           </div>
@@ -586,7 +660,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
               />
             </div>
           ) : null}
-          {platform === "x" && !member ? (
+          {platform === "x" && !simple ? (
             <p className="callout callout--info">
               <Icon name="info" size={18} />
               <span>{xLeaf} Clip Factory never puts links in X posts (a link costs $0.20).</span>
@@ -600,12 +674,12 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
             </div>
           ) : null}
           <div className="done-panel__actions">
-            {member && platform === "tiktok" ? null : (
+            {member && platform === "tiktok" && (simple ? !setup.sharedAvailable || setup.account.source === "mac" : !setup.keys.saved) ? null : (
               <Button variant={reconnect ? "primary" : "glass"} icon="link" act="connect" loading={connecting} disabled={leaving} onClick={() => connect()} data-setup="connect-again">
-                Connect again
+                <PressLabel state={connecting ? "busy" : "idle"}>Connect again</PressLabel>
               </Button>
             )}
-            {member ? null : <CheckIt platform={platform} check={setup.keys.check} onChecked={put} />}
+            {simple || macOnly ? null : <CheckIt platform={platform} check={setup.keys.check} onChecked={put} />}
             <Button variant="ghost" icon="logout" act={disconnectAct} disabled={leaving} onClick={disconnect}>
               Disconnect
             </Button>

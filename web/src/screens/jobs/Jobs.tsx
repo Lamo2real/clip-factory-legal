@@ -26,6 +26,7 @@ import { useListRise } from "../../lib/listRise.ts";
 import { useLiveArrival } from "../../lib/liveArrival.ts";
 import { crumble, readyBurst, riseOf, useDoneBar, useJustReady, useReturning } from "./jobMotion.ts";
 import "../../styles/jobs-lib.css";
+import "../../styles/vm-home-jobs.css";
 
 /** Show older jobs loads more below: its chevron points and steps down (§20.3 `--act-dir`). */
 const DOWN = { "--act-dir-in": "90deg" } as CSSProperties;
@@ -170,45 +171,43 @@ export function Jobs() {
   return (
     <div className="page">
       <PageHeader
-        title={
-          <>
-            Every <em>job</em>, start to finish
-          </>
-        }
-        lede="Each link or video is one job. Tap one to watch it being made."
+        title="Jobs"
         actions={
           jobs.length ? (
-            <>
-              {average !== null ? (
-                <span className="pill pill--bone jobs-average" data-testid="jobs-average" data-tip="The average cost of one finished video">
-                  <span>Average per video</span>
-                  <span className="job-row__cost">{dollars(average)}</span>
-                </span>
-              ) : null}
-              {selecting ? (
-                <Button
-                  ref={selectButton}
-                  variant="ghost"
-                  icon="x"
-                  className="jobs-select"
-                  onClick={() => {
-                    if (performance.now() - selectAt.current >= 400) stopSelecting();
-                  }}
-                >
-                  Cancel
-                </Button>
-              ) : (
-                <Button ref={selectButton} variant="ghost" icon="check" className="jobs-select" data-help="jobs-select" onClick={startSelecting}>
-                  Select
-                </Button>
-              )}
-              <LinkButton href="/" variant="primary" icon="scissors">
-                Make clips
-              </LinkButton>
-            </>
+            <LinkButton href="/" variant="primary" icon="plus">
+              Make clips
+            </LinkButton>
           ) : undefined
         }
       />
+      {jobs.length ? (
+        <div className="jobs-tools">
+          {average !== null ? (
+            <span className="pill jobs-average" data-testid="jobs-average" data-tip="The average cost of one finished video">
+              <span>Average per video</span>
+              <span className="jobs-average__value">{dollars(average)}</span>
+            </span>
+          ) : null}
+          {selecting ? (
+            <Button
+              ref={selectButton}
+              variant="ghost"
+              size="sm"
+              icon="x"
+              className="jobs-select"
+              onClick={() => {
+                if (performance.now() - selectAt.current >= 400) stopSelecting();
+              }}
+            >
+              Cancel
+            </Button>
+          ) : (
+            <Button ref={selectButton} variant="ghost" size="sm" icon="check" className="jobs-select" data-help="jobs-select" onClick={startSelecting}>
+              Select
+            </Button>
+          )}
+        </div>
+      ) : null}
       {error && !data ? <ErrorPanel message={error} onRetry={reload} /> : null}
       {!data && !error ? (
         <div className="job-list">
@@ -248,6 +247,7 @@ export function Jobs() {
                   <button
                     type="button"
                     className={`icon-btn job-item__delete${lift(arriving, i)}`}
+                    data-press=""
                     aria-label={`Delete job: ${jobTitle(j)}`}
                     data-tip="Delete job"
                     onClick={() => setAsking([j])}
@@ -314,6 +314,7 @@ function PickRow({ job, on, onToggle }: { job: Job; on: boolean; onToggle: () =>
       aria-checked={on}
       aria-label={jobTitle(job)}
       className={`job-row job-row--pick glass tap${on ? " is-on" : ""}`}
+      data-press=""
       onClick={onToggle}
     >
       <RowParts job={job} />
@@ -332,6 +333,7 @@ function JobRow({ job, arriving = false, extra = "", done = null }: { job: Job; 
   return (
     <A
       href={`/jobs/${job.jobId}`}
+      data-press=""
       className={`job-row glass${lift(arriving)}${extra}${done ? " done-sweep" : ""}`}
       data-help={job.status === "failed" ? "failed-job" : undefined}
     >

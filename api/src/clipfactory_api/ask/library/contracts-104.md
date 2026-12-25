@@ -13,8 +13,8 @@ kept list item 13).
   never over the next card; the next card's clip then does the same. A card shorter than its clip has no room, so the
   clip sits as it always did.
 * **V3. How.** CSS only, no scroll script, so no jank and no layout shift. The document is what scrolls and nothing
-  between the card and it clips (no `overflow` other than visible). The clip's column is a size container, so its
-  height is known in CSS (its width is the column's, at most the player's max width, times 16/9). `svh` for the
+  between the card and it clips (no `overflow` other than visible). The card's size container selects the media
+  track (200 or 320 px), capped by the player's max width. Its height is that width times 16/9. `svh` for the
   screen's half, so a sliding toolbar never makes it jump. The clip and its Try again line ride together
   (`.review-card__stick`). Playing, pausing and the captions are untouched (the same `<video>` element).
 * **Tests.** `web/e2e/review-audit.spec.ts` at 1000x650, 1440x900 and 1700x1000: at the card's top, middle and near its

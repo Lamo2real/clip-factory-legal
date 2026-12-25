@@ -283,3 +283,158 @@
     scroll-margin-bottom: calc(var(--h9) + env(safe-area-inset-bottom) + var(--s6));
   }
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): the vehicles' photo drop areas and titles ---------- */
+.stories-app .st-s-caropts__title,
+.stories-app .st-s-jobs__title {
+  font-size: var(--st-fs-h2);
+  font-weight: 500;
+}
+.stories-app .st-s-caropts__grid .st-s-pick__label {
+  font-weight: 550;
+}
+.stories-app .st-s-makecar--big {
+  font-size: var(--st-fs-body);
+  font-weight: var(--st-weight-ui);
+}
+
+/* Outside and Inside side by side where there is room, each a dashed drop area. */
+.stories-app .st-s-photosides {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--s10) var(--s9);
+}
+.stories-app .st-s-photosides__hint {
+  grid-column: 1 / -1;
+  color: var(--st-text-muted);
+  font-weight: 400;
+}
+.stories-app .st-s-photosides > div,
+.stories-app .st-s-photosides .st-s-photos {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.stories-app .st-s-photosides > div {
+  grid-template-rows: 1fr;
+}
+.stories-app .st-s-photos__zone {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s4);
+  padding: var(--s11) var(--s9) var(--s10);
+  border-radius: var(--st-r-control);
+  background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3e%3crect width='100%25' height='100%25' rx='18' fill='none' stroke='%23c9cedb' stroke-width='3' stroke-dasharray='7 6'/%3e%3c/svg%3e") no-repeat;
+  box-shadow: none;
+  text-align: center;
+  transition: background-color 220ms var(--press-ease-out);
+}
+.stories-app .st-s-photos__zone.is-over {
+  background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3e%3crect width='100%25' height='100%25' rx='18' fill='none' stroke='%232b55d6' stroke-width='3' stroke-dasharray='7 6'/%3e%3c/svg%3e") no-repeat, rgb(43 85 214 / 0.06);
+  box-shadow: none;
+}
+.stories-app .st-s-photos__list {
+  justify-content: center;
+}
+.stories-app .st-s-photos__drop {
+  flex: none;
+  color: var(--st-text-strong);
+  font-weight: 550;
+}
+.stories-app .st-s-photos__zone > .st-s-field__hint {
+  flex-basis: auto;
+}
+.stories-app .st-s-photos__add {
+  order: 1;
+  margin-top: var(--s4);
+}
+.stories-app .st-s-photos__pic img,
+.stories-app .st-s-photos__retry img,
+.stories-app .st-s-photos__noimg {
+  border-radius: var(--st-r-inner);
+}
+.stories-app .st-s-photos__item {
+  animation: st-photo-in 240ms var(--press-ease-spring) backwards;
+}
+@keyframes st-photo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+/* A small fan of three cards, the front one blue; it opens a little more on hover and on drag over. */
+.stories-app .st-fan {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 68px;
+  height: 58px;
+  margin-bottom: var(--s4);
+}
+.stories-app .st-fan > i {
+  position: absolute;
+  top: 3px;
+  left: 16px;
+  width: 36px;
+  height: 48px;
+  border-radius: var(--st-r-tiny);
+  background: #c7d4f0;
+  transform-origin: 50% 90%;
+  transition: transform 220ms var(--press-ease-spring);
+}
+.stories-app .st-fan > i:nth-child(1) {
+  transform: translate(-11px, 2px) rotate(-11deg);
+}
+.stories-app .st-fan > i:nth-child(2) {
+  transform: translate(11px, 2px) rotate(11deg);
+}
+.stories-app .st-fan > i:nth-child(3) {
+  background: var(--st-accent);
+  box-shadow: 0 6px 14px rgb(40 50 90 / 0.24);
+}
+/* The front card's mark: a little picture (hills and a sun). */
+.stories-app .st-fan > i:nth-child(3)::before,
+.stories-app .st-fan > i:nth-child(3)::after {
+  content: "";
+  position: absolute;
+  background: #fff;
+}
+.stories-app .st-fan > i:nth-child(3)::before {
+  left: 9px;
+  bottom: 15px;
+  width: 18px;
+  height: 11px;
+  clip-path: polygon(0 100%, 34% 18%, 56% 68%, 72% 44%, 100% 100%);
+}
+.stories-app .st-fan > i:nth-child(3)::after {
+  left: 21px;
+  top: 13px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.stories-app :is(.st-s-photos__zone:hover, .st-eng-drop:hover, .st-s-photos__zone.is-over, .st-eng-drop.is-over) .st-fan > i:nth-child(1) {
+  transform: translate(-17px, 3px) rotate(-17deg);
+}
+.stories-app :is(.st-s-photos__zone:hover, .st-eng-drop:hover, .st-s-photos__zone.is-over, .st-eng-drop.is-over) .st-fan > i:nth-child(2) {
+  transform: translate(17px, 3px) rotate(17deg);
+}
+.stories-app :is(.st-s-photos__zone.is-over, .st-eng-drop.is-over) .st-fan > i:nth-child(3) {
+  transform: translateY(-5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-s-photos__zone,
+  .stories-app .st-fan > i {
+    transition: none;
+  }
+  .stories-app .st-s-photos__item {
+    animation: none;
+  }
+}
+.reduce-motion .stories-app :is(.st-s-photos__zone, .st-fan > i) {
+  transition: none;
+}
+.reduce-motion .stories-app .st-s-photos__item {
+  animation: none;
+}

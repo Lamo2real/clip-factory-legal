@@ -1,0 +1,454 @@
+/* Money, Content Rewards and Get paid in the light look (CONTRACTS §115, ADR-181). The recording's rule: a section's
+   heading and its grey line sit on the page; under it is one level of white cards, never a box inside a box; rows in a
+   card are parted by space and a thin divider; the one main button is the black pill. Loaded by the Money, campaign and
+   Get paid chunks, so it lands after light.css and wins by order. Clip Factory only. */
+
+/* ---------- The page's own heading row (Money): the same title row as every other page ---------- */
+.dash-head {
+  padding-top: 16px;
+}
+@media (min-width: 768px) {
+  .dash-head {
+    padding-top: 16px;
+  }
+}
+.dash-head__text {
+  gap: 8px;
+  padding-inline: 0;
+}
+.dash-head__text > .page-head__title {
+  font-size: var(--fs-h1);
+}
+.dash-grey,
+.dash-through {
+  color: var(--lt-grey);
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  padding-inline: 0;
+}
+.dash-head__link,
+.dash-head__text > .dash-head__link {
+  padding-inline: 0;
+  font-size: var(--fs-small);
+}
+
+/* ---------- Headings: 22 px medium, one grey line under ---------- */
+.cr-all__title,
+.gp-money__title,
+.dash-section-title,
+.gp-section__title,
+.earn__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--lt-ink);
+}
+.cr-all__period,
+.cr-all__note,
+.cr-all__where,
+.cr-all__total-where,
+.cr-all__why,
+.gp-money__line {
+  color: var(--lt-grey);
+}
+
+/* ---------- The page: air between sections, nothing under 13 px ---------- */
+.money-dash,
+.cr-money-page {
+  --fs-xs: 0.8125rem;
+  --fs-cap: 0.8125rem;
+}
+.money-dash {
+  gap: 48px;
+}
+.money-dash .dash-body {
+  gap: 16px;
+}
+@media (max-width: 767px) {
+  .money-dash {
+    gap: 40px;
+  }
+}
+
+/* A section is its heading on the page and its cards: the section itself draws nothing. */
+.money-dash > .cr-all,
+.money-dash > .gp-money,
+.money-dash .dash-clips {
+  gap: 16px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.money-dash > .cr-all.is-loading {
+  min-height: 200px;
+  border-radius: var(--r-card);
+  background: rgb(255 255 255 / 0.5);
+}
+.gp-money__head {
+  gap: 4px;
+}
+.cr-all__head {
+  gap: 4px;
+}
+/* Over a picture, colours or the desktop, loose words keep a plate, as every page title does (§115.9). */
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) .money-dash :is(.cr-all__head, .cr-all__total, .cr-all__left-out, .gp-money__head, .dash-clips__head, .dash-clips > .dash-grey) {
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / var(--card-w));
+}
+
+/* ---------- One white card ---------- */
+.money-dash .cr-all__row,
+.money-dash .cr-all__sentsofar,
+.money-dash .gp-money__rows,
+.money-dash .mclip-list {
+  background: var(--glass-tint);
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+}
+
+/* ---------- All your money: a card for each place ---------- */
+.money-dash .cr-all__rows {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.money-dash .cr-all__row {
+  grid-template-columns: 36px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 12px;
+  padding: 20px;
+}
+.money-dash .cr-all__button {
+  grid-column: 1 / -1;
+  align-self: end;
+  justify-content: flex-end;
+}
+.cr-all__mark,
+.money-dash .gp-money__row .gp-mark,
+.money-dash .earn-card .money-card__mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgb(var(--lt-ink-rgb) / 0.05);
+  box-shadow: none;
+}
+.cr-all__headline {
+  color: var(--lt-grey);
+}
+/* A row's "Sent to your bank" line: under a divider, never a box. */
+.money-dash .cr-all__sent {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lt-line);
+  color: var(--lt-grey);
+}
+.money-dash .cr-all__sentsofar {
+  gap: 6px;
+  padding: 20px;
+}
+.money-dash .cr-all__sent-title {
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.money-dash .cr-all__bank {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+.money-dash .cr-all__reached {
+  margin-top: 0;
+}
+
+/* ---------- Get paid: one card, a row for each place ---------- */
+.money-dash .gp-money__rows {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 32px;
+  padding: 4px 20px;
+}
+.money-dash .gp-money__row {
+  padding-block: 14px;
+  padding-inline-start: 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.money-dash:not(.is-dock) .gp-money__row {
+  padding-inline-end: 0;
+}
+.money-dash .gp-money__row:first-child {
+  border-top: 0;
+}
+/* Two columns by the card's own room, not the window's: the open setup column (§17.13) never squeezes them. */
+.money-dash .gp-money {
+  container: gp-money / inline-size;
+}
+@container gp-money (min-width: 760px) {
+  .money-dash .gp-money__rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .money-dash .gp-money__row:nth-child(2) {
+    border-top: 0;
+  }
+}
+
+/* ---------- Money per clip: one card, rows parted by dividers (no stripes, no boxes) ---------- */
+.money-dash .mclip-list {
+  display: grid;
+  gap: 0;
+  padding: 4px 8px;
+}
+.money-dash .mclip-item + .mclip-item {
+  border-top: 1px solid var(--lt-line);
+}
+.money-dash .mclip-item .mclip {
+  background: none;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.money-dash .mclip-item .mclip:hover {
+  background: rgb(var(--lt-ink-rgb) / 0.035);
+}
+.money-dash .mclip-item .mclip:focus-visible {
+  box-shadow: var(--focus);
+}
+
+/* ---------- Names and numbers ---------- */
+.cr-all__name,
+.cr-all__words > .cr-all__name,
+.gp-money__name,
+.earn-card__title {
+  font-weight: 600;
+}
+.mclip__title {
+  font-weight: 500;
+}
+.cr-all__total-num,
+.dash-kpi__num,
+.cr-all__amount {
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.cr-all__total-label {
+  color: var(--lt-grey);
+}
+/* The total stays the biggest number on the page: Monthly's is the title size, the total is a step above it. */
+.cr-all__total-num {
+  font-size: calc(var(--fs-h1) + 8px);
+}
+
+/* ---------- The number cards: a plain title, a grey line, never a tiny mono caption ---------- */
+.money-dash .dash-kpi__label {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.money-dash .dash-kpi__sub,
+.money-dash .dash-kpi__extra,
+.money-dash .dash-kpi__sub:not(.dash-kpi__apps) {
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  color: var(--lt-grey);
+}
+.money-dash .dash-chip__vs {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+
+/* ---------- Notes: marks and words, no chips ---------- */
+.money-dash .dash-note + .dash-note {
+  padding-top: 16px;
+  border-top: 1px solid var(--lt-line);
+}
+.money-dash .dash-notes {
+  padding: 20px;
+  gap: 16px;
+}
+.money-dash .dash-note__chips {
+  column-gap: 20px;
+}
+.money-dash .dash-shared {
+  padding-inline: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 500;
+  color: var(--lt-grey);
+}
+.money-dash a.dash-shared:hover {
+  color: var(--lt-ink);
+  background: none;
+  box-shadow: none;
+}
+.money-dash .dash-note__mark {
+  background: none;
+  box-shadow: none;
+}
+
+/* ---------- Can I earn?: cards of equal height, thin blue meters ---------- */
+.money-dash .earn {
+  gap: 16px;
+}
+.money-dash .earn__cards {
+  align-items: stretch;
+  gap: 16px;
+}
+.money-dash .earn-card {
+  padding: 20px;
+}
+.money-dash .earn-card.is-ready {
+  box-shadow: var(--card-shadow);
+}
+.money-dash .earn-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--meter-track);
+}
+.money-dash .earn-bar__fill {
+  background: var(--accent);
+}
+.money-dash .earn-goal__text {
+  font-weight: 500;
+}
+.money-dash .earn-card__next {
+  color: var(--lt-grey);
+}
+
+/* ---------- The small words on a tag ---------- */
+.money-tag {
+  font-weight: 500;
+  color: #4a4c57; /* a step darker than the helper grey: the tag sits on the page's pastel too, at AA */
+  background: rgb(var(--lt-ink-rgb) / 0.06);
+}
+
+/* ---------- The filters band (apps and days): one white card, the chosen pill raised ---------- */
+.dash-band {
+  box-shadow: var(--card-shadow);
+}
+
+/* ---------- Text links: the accent blue, medium, no underline (the recording's "Default" blue) ---------- */
+.dash-head__link.text-link,
+.cr-all .text-link,
+.gp-money .text-link {
+  margin: 0;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+  justify-self: start;
+}
+
+/* Nothing posted yet: the same card as the list that will stand there. */
+.money-dash .dash-empty-list {
+  padding: 20px 24px;
+  border-radius: var(--r-card);
+}
+
+/* ---------- Content Rewards pages (campaigns, the finder, one campaign) ---------- */
+.cr-section__title,
+.cr-group__title,
+.setup-part__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--lt-ink);
+}
+.cr-sub {
+  font-weight: 500;
+  color: var(--lt-ink);
+}
+.cr-next__glass {
+  background: none;
+  box-shadow: none;
+}
+
+/* ---------- Money > Content Rewards: the same section: heading on the page, one level of cards ---------- */
+.cr-money-page > .cr-money {
+  gap: 16px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.cr-money .cr-money__lede {
+  margin-top: -8px;
+  color: var(--lt-grey);
+}
+.cr-money .cr-money__steps {
+  gap: 16px;
+}
+.cr-money .cr-tiles {
+  gap: 16px;
+}
+/* (Its cards are the page's cards now, not rows inside one.) */
+/* The Finance question is its own card too (it is no .glass here, and words never lie bare on a window). */
+.cr-money .cr-money__steps > .gstep__picker {
+  padding: 16px 20px;
+  border-radius: var(--r-card);
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
+.cr-money :is(.cr-tile, .gstep, .gstep__picker).glass {
+  --glass-tint: linear-gradient(rgb(255 255 255 / var(--card-w)), rgb(255 255 255 / var(--card-w)));
+  border-color: var(--lt-hair);
+  border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+}
+.cr-money .cr-tile.glass {
+  padding: 20px;
+}
+.cr-money .cr-tile__title {
+  font-weight: 600;
+}
+.cr-money .cr-tile__num {
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.cr-money .cr-tile__hint {
+  color: var(--lt-grey);
+}
+.cr-money .cr-money__list {
+  gap: 0;
+  padding: 4px 20px;
+  background: var(--glass-tint);
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+}
+.cr-money .cr-money__list li {
+  padding: 14px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.cr-money .cr-money__list li + li {
+  border-top: 1px solid var(--lt-line);
+}
+:root:is(.see-through, [data-backdrop="window"], [data-backdrop="picture"], [data-backdrop="colours"]):is(html) .cr-money :is(.dash-section-head, .cr-money__lede, .cr-money__paid, .cr-money > .dash-grey, .cr-money__list + .dash-grey) {
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / var(--card-w));
+}
+
+/* ---------- Money each month, while there is none: the milestone grid in the page's blue ---------- */
+.money-dash .fill-grid {
+  --cell-on: var(--accent);
+  --cell-off: var(--meter-track);
+}
+.page.cr-money-page {
+  padding-top: 40px;
+}
+.cr-money :is(.segmented, .cr-money__steps > .btn),
+.cr-money > .btn {
+  justify-self: start;
+}

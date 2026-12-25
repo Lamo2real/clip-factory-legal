@@ -8,14 +8,14 @@ import { settle } from "./helpers.ts";
 // everywhere it stands for Clips Funded: on Clip Factory's round toggle that goes to Clips Funded (a phone's top bar, and
 // the computer's dock beside a folded sidebar), on the start-up card while Clips Funded's code loads, and in Clips
 // Funded's own rail and top bar. Inside Clips Funded the toggle back to Clip Factory shows Clip Factory's real mark: its
-// green frame on its bone tile with the vermilion light, computed exactly as Clip Factory's own .brand__mark.
+// white frame on its ink tile with the vermilion light, computed exactly as Clip Factory's own .brand__mark.
 
 test.use({ reducedMotion: "reduce" });
 
 /** Clips Funded's warm logo (glass-tokens.css §13): the flat cream tile, the espresso frame, the orange light. */
 const WARM = { tile: "rgb(255, 243, 228)", letter: "rgb(42, 22, 11)", dot: "rgb(255, 138, 61)" };
-/** Clip Factory's own mark (layout.css .brand__mark; tokens.css). */
-const CLIPS = { tile: "rgba(239, 231, 218, 0.92)", letter: "rgb(15, 55, 43)", dot: "rgb(232, 57, 43)" };
+/** Clip Factory's own mark (light.css .brand__mark; tokens.css). */
+const CLIPS = { tile: "rgb(21, 22, 27)", letter: "rgb(255, 255, 255)", dot: "rgb(232, 57, 43)" };
 /** The cut frame's drawing (ClipMark.tsx MARK_FRAME). */
 const FRAME = "M386 224H578V320H482V704H710V800H386Z";
 
@@ -77,9 +77,9 @@ async function clipsBrand(page: Page) {
   expect(brand!.text).toBe("");
   expect(brand!.svg).toBe(1);
   expect(brand!.d, "the cut frame").toBe(FRAME);
-  expect(brand!.tile, "its bone tile").toBe(CLIPS.tile);
+  expect(brand!.tile, "its ink tile").toBe(CLIPS.tile);
   expect(brand!.tileImage).toBe("none");
-  expect(brand!.frame, "its green frame").toBe(CLIPS.letter);
+  expect(brand!.frame, "its white frame").toBe(CLIPS.letter);
   expect(brand!.dot, "its vermilion light").toBe(CLIPS.dot);
   return brand!;
 }

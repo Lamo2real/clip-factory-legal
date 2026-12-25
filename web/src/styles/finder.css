@@ -515,3 +515,73 @@ html:has(.finder-page .cr-pin) {
     transition: none;
   }
 }
+
+/*@light-look*/
+/* The finder in the light look (CONTRACTS §115): suggestion chips are white pills with a small plus; inside a card there
+   is space and a divider, never a grey box. Clip Factory only. */
+.finder-want.glass,
+.finder-state.glass,
+.finder-in.glass {
+  padding: 24px;
+}
+@media (max-width: 767px) {
+  .finder-want.glass,
+  .finder-state.glass,
+  .finder-in.glass {
+    padding: 20px;
+  }
+}
+.finder-want__label,
+.finder-match__name,
+.finder-steps__lead {
+  font-weight: 600;
+}
+.finder-want__line,
+.finder-want__note,
+.finder-want__skip,
+.finder-match__brand,
+.finder-match__tag,
+.finder-asof,
+.finder-state__sub,
+.finder-in__sub {
+  color: var(--lt-grey);
+}
+.finder-state__text,
+.finder-want__noplace {
+  font-weight: 500;
+}
+.finder-chip {
+  border-radius: 999px;
+}
+.finder-chip .upload-chip__check {
+  background: none;
+  box-shadow: none;
+}
+.finder-chip:not(.is-on) .upload-chip__check::before {
+  content: "+";
+  font-size: 1.125rem;
+  line-height: 1;
+  color: var(--lt-grey);
+}
+.finder-match__head {
+  padding-block: 16px;
+}
+.finder-match__why {
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--accent-tint);
+  border-radius: 0;
+  background: none;
+}
+.finder-ask {
+  padding: 24px;
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  background: var(--glass-tint);
+  box-shadow: var(--card-shadow);
+}
+.finder-ask__msg {
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--accent-tint);
+  border-radius: 0;
+  background: none;
+}

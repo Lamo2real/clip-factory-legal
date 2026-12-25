@@ -104,6 +104,7 @@ export const tiktok: SetupGuide = {
           icon: "lock",
           title: "Make your TikTok private for now",
           say: [
+            "Using **Your Mac posts TikTok**? Stay public and press I did this.",
             "In the TikTok app, tap **Profile**, then the menu (three lines).",
             "Tap **Settings and privacy**, then **Privacy**.",
             "Turn on **Private account**.",
@@ -147,10 +148,11 @@ export const tiktok: SetupGuide = {
           icon: "file",
           title: "Fill in App details",
           say: [
-            "Download the icon below, then upload it as the app icon.",
-            "Paste the App name and the Description. Category: pick the one that fits best.",
-            "Paste the **Terms of Service URL** and the **Privacy Policy URL**.",
             "Don't press **Save** yet. It stays off until **App review** has its text and a video (step 13).",
+            "Download the icon below, then upload it as the app icon.",
+            "Paste the App name and the Description.",
+            "Category: pick the one that fits best.",
+            "Paste the **Terms of Service URL** and the **Privacy Policy URL**.",
           ],
           download: { label: "Download the icon", href: "/brand/clip-factory-1024.png" },
           copy: [
@@ -209,8 +211,11 @@ export const tiktok: SetupGuide = {
           title: "Fill in App review, then Save",
           say: [
             "Open **App review**. Paste the text below.",
-            "Record your screen for a few seconds: the About page, then this setup page. Upload that video.",
-            "Now press **Save**. You swap in the real demo video later (step 21).",
+            "Record your screen. On a Mac, press Shift, Command and 5, then **Record**.",
+            "On Windows 11, press the Windows key, Shift and R instead.",
+            "Show the About page, then this setup page. Press **Stop**.",
+            "Upload that video. Now press **Save**.",
+            "You swap in the real demo video later (step 21).",
           ],
           copy: [
             { label: "Review text", value: { ref: "tiktokReviewText" } },
@@ -224,7 +229,8 @@ export const tiktok: SetupGuide = {
           title: "Prove the website is yours",
           say: [
             "Open **URL properties**. Press **Verify properties** with **Production** picked.",
-            "Pick **URL prefix** (not Domain). Paste the address. Press **Verify**.",
+            "Pick **URL prefix** (not Domain).",
+            "Paste the address. Press **Verify**.",
             "Download TikTok's file. Drop it in the box below.",
             "Back on TikTok, press **Verify**.",
           ],
@@ -239,7 +245,8 @@ export const tiktok: SetupGuide = {
           say: [
             "Open **Credentials**.",
             "Press the copy icon next to **Client key**. Paste it below.",
-            "Do the same for **Client secret**. Press **Save keys**.",
+            "Do the same for **Client secret**.",
+            "Press **Save keys**. You should see **Keys saved**.",
           ],
           paste: ["clientId", "clientSecret"],
           auto: "keys",
@@ -255,6 +262,7 @@ export const tiktok: SetupGuide = {
           icon: "layers",
           title: "Make a Sandbox for testing",
           say: [
+            "A Sandbox is TikTok's practice room.",
             "Switch **Production** to **Sandbox**. Press **Create Sandbox**.",
             "Give it a name. Clone Production. Press **Confirm**.",
             "Press **Apply changes**.",
@@ -268,7 +276,7 @@ export const tiktok: SetupGuide = {
           say: [
             "Open **Sandbox settings**, then **Target users**.",
             "Press **Add account**. Log in and accept.",
-            "It can take up to an hour. Refresh the page to check.",
+            "Wait up to 1 hour. Refresh until you see your name.",
           ],
         },
         {
@@ -286,7 +294,11 @@ export const tiktok: SetupGuide = {
           id: "sandbox-keys",
           icon: "key",
           title: "Use the Sandbox keys",
-          say: ["Look at **Credentials** in the Sandbox."],
+          say: [
+            "Look at **Credentials** in the Sandbox.",
+            "Compare the Client key with the one you saved.",
+            "Different? Go to step 15, press **Change keys**, paste the Sandbox ones.",
+          ],
           optional: true,
           ifYouSee: [
             {
@@ -303,6 +315,7 @@ export const tiktok: SetupGuide = {
             "Press **Connect TikTok**. Log in.",
             "Check that it says Clip Factory. Leave every switch on.",
             "Press **Continue**.",
+            "You come back and see **Connected as** your name. Posts stay private for now.",
           ],
           auto: "connected",
         },
@@ -317,10 +330,12 @@ export const tiktok: SetupGuide = {
           icon: "video",
           title: "Record the real demo video",
           say: [
-            "Use a computer. Connect in the Sandbox, your TikTok still private, **Your Mac posts TikTok** off. Record your screen with the address bar in sight.",
-            "Follow the shot list below, in order. It starts on the About page, then **Connect TikTok** and TikTok's screen with **Continue**.",
-            "Then **Upload** one clip, choosing everything by hand in the **TikTok** row. Show each line TikTok wants to see.",
-            "End with the post arriving on your TikTok. Keep it short, about 1 minute. Save it as MP4, under 50 MB.",
+            "Do this only for public posts through TikTok itself. The Mac way posts for everyone now.",
+            "Use a computer. Connect in the Sandbox, your TikTok still private, **Your Mac posts TikTok** off.",
+            "Record your screen with the address bar in sight. Follow the shot list below, in order.",
+            "It starts on the About page, then **Connect TikTok** and TikTok's screen with **Continue**.",
+            "Then **Upload** one clip, choosing everything by hand in the **TikTok** row.",
+            "End with the post arriving on your TikTok. About 1 minute, MP4, under 50 MB.",
           ],
           copy: [
             { label: "Shot list", value: TIKTOK_DEMO_SHOTS },
@@ -366,9 +381,11 @@ export const tiktok: SetupGuide = {
           icon: "shield",
           title: "Ask to post publicly",
           say: [
-            "Only after **App review** says **Live**. In **Production**, open **Content Posting API**. Press **Apply** next to **Direct Post**.",
-            "The form has 4 pages and does not save. Paste each answer below into the box with the same name.",
-            "For how many users, pick the smallest choice. Upload your demo video. Read and tick the 3 boxes. Press **Next**.",
+            "Only after **App review** says **Live**. Have your demo video ready: the form does not save.",
+            "In **Production**, open **Content Posting API**. Press **Apply** next to **Direct Post**.",
+            "The form has 4 pages. Paste each answer below into the box with the same name.",
+            "For how many users, pick the smallest choice. Upload your demo video.",
+            "Read and tick the 3 boxes. Press **Next**.",
             "TikTok's rules ask for apps that many people can use. Clip Factory is only for you. If it says no, posts stay private but still post.",
           ],
           open: { label: "Open TikTok's form", url: `${DEV}/application/content-posting-api` },
@@ -405,3 +422,37 @@ export const tiktok: SetupGuide = {
     },
   ],
 };
+
+// The same texts for a person with their own TikTok app (docs/CONTRACTS.md §125): they never speak as the owner and
+// never name Money, campaigns or a follower count, which a member does not have.
+export const TIKTOK_MEMBER_APP_DESCRIPTION = "My own clipping tool: cuts videos I pick into short clips and posts the ones I approve to my account.";
+
+export const TIKTOK_MEMBER_REVIEW_TEXT = [
+  "user.info.basic (Login Kit): connect my TikTok and show my name and picture in Clip Factory.",
+  "video.publish: post clips I approved with Upload straight to my own TikTok (Direct Post).",
+  "video.upload: comes with Content Posting API. Clip Factory does not ask for it; it only uses Direct Post.",
+  "video.list: show the views and likes of my own posts on my Clip Factory dashboard.",
+].join("\n");
+
+export const TIKTOK_MEMBER_DEMO_SHOTS = TIKTOK_DEMO_SHOTS.split("\n")
+  .filter((l) => !l.includes("Open Money."))
+  .map((l, i) => `${i + 1}. ${l.replace(/^\d+\. /, "").replace(" (or the campaign brief)", "")}`)
+  .join("\n");
+
+export const TIKTOK_MEMBER_AUDIT_DESCRIPTION = [
+  "Clip Factory is a clipping tool. I use it to turn long videos and streams I pick into short vertical clips.",
+  "I use this app for my own TikTok account only.",
+  "I post only the clips I approve, to my own TikTok account, connected with Login Kit. Paid clips are marked as Branded content.",
+].join("\n\n");
+
+export const TIKTOK_MEMBER_AUDIT_DIRECT_POST = TIKTOK_AUDIT_DIRECT_POST.replace(
+  / user\.info\.stats shows my follower count[^\n]*$/,
+  "",
+);
+
+export const TIKTOK_MEMBER_AUDIT_USAGE = "This app is used by me only. So I picked the smallest choice.";
+
+export const TIKTOK_MEMBER_AUDIT_DATA = TIKTOK_AUDIT_DATA.replace("for each person's account", "for my account")
+  .split("\n")
+  .filter((l) => !l.includes("follower count"))
+  .join("\n");

@@ -269,6 +269,7 @@ export function NotesAttach({ attach, hintId, locked, onLocked }: { attach: Atta
       <div className="notes-attach__row">
         <label
           className="notes-attach__add"
+          data-press=""
           onClick={(e) => {
             if (!locked) return;
             e.preventDefault();
@@ -351,7 +352,7 @@ function AttachChip({ chip, thumb, onRemove, onRetry }: { chip: Chip; thumb?: st
           Try again
         </Button>
       ) : null}
-      <button type="button" className="icon-btn attach-chip__remove" aria-label={`Remove ${chip.name}`} onClick={() => onRemove(self.current)}>
+      <button type="button" className="icon-btn attach-chip__remove" data-press="" aria-label={`Remove ${chip.name}`} onClick={() => onRemove(self.current)}>
         <Icon name="x" size={18} />
       </button>
     </li>

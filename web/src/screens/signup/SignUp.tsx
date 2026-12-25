@@ -15,6 +15,7 @@ import { CONSENT_CHECKBOX, CONSENT_DETAILS, CONSENT_PARTS, consentProof } from "
 import { useAction } from "../../lib/motion.ts";
 import { passwordChecks } from "../../lib/welcomeLink.ts";
 import { PasswordInput } from "../PasswordInput.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 
 export type SignUpStep = "form" | "code" | "done";
 
@@ -309,7 +310,7 @@ export function SignUp({
             </p>
           ) : null}
           <Button type="submit" variant="primary" size="lg" block loading={busy} icon="check" act={go}>
-            Confirm
+            <PressLabel state={busy ? "busy" : "idle"} busy="Checking…">Confirm</PressLabel>
           </Button>
           <Button type="button" variant="ghost" block act="retry" onClick={() => void resend()} disabled={busy || wait > 0}>
             {wait > 0 ? `Send a new code (${wait})` : "Send a new code"}
@@ -403,7 +404,7 @@ export function SignUp({
           </p>
         ) : null}
         <Button type="submit" variant="primary" size="lg" block loading={busy} icon="key" act={go} disabled={!ticked}>
-          Sign up
+          <PressLabel state={busy ? "busy" : "idle"} busy="Signing up…">Sign up</PressLabel>
         </Button>
         {!ticked ? (
           <p className="field__hint signup-off" role="status">

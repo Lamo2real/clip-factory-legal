@@ -200,7 +200,7 @@ function SkillRow({ skill }: { skill: Skill }) {
   // Back from Undo (§20.7): the mirror of its leaving.
   const [back] = useState(() => isReturningSkill(skill.skillId));
   return (
-    <A href={skillPath(skill.skillId)} className={`skill-row${pop ? " is-new" : ""}${back ? " is-returning" : ""}`}>
+    <A href={skillPath(skill.skillId)} className={`skill-row${pop ? " is-new" : ""}${back ? " is-returning" : ""}`} data-press="">
       <span className="skill-row__icon" aria-hidden="true">
         <Icon name={skill.format === "zip" ? "layers" : "file"} />
       </span>

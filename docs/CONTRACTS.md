@@ -717,8 +717,8 @@ the traffic lights' band; nothing ever covers the traffic lights.
   * **Windows:** "Download for Windows" → `/downloads/Clip-Factory-Setup.exe`. Secondary: browser install.
   * **Linux / ChromeOS:** browser install (PWA); Linux also `/downloads/Clip-Factory.AppImage` if listed.
   * **Android:** "Install app" via `beforeinstallprompt`; fallback picture steps (menu ⋮ → Install app).
-  * **iPhone / iPad:** Apple allows no direct download: show 3 picture steps (Share icon → "Add to Home Screen" → Add),
-    with the real Share icon drawn inline. In non-Safari iOS browsers, say "Open this page in Safari first".
+  * **iPhone / iPad:** Apple allows no direct download: show picture steps (Share icon → "Add to Home Screen" → Add; the exact taps per version: §127),
+    with the real Share icon drawn inline. Inside another app, say "Open this page in Safari first".
 * Which desktop files exist comes from `/downloads/manifest.json`
   `{version, files:{mac?:{path,size}, windows?:{path,size}, linux?:{path,size}}}` (no-cache). Missing file → fall back to
   browser install for that OS, never a dead link.
@@ -5578,6 +5578,8 @@ for the picker) next to `modelId`. `agentModel` is the default and must be in th
 |---|---|---|---|
 | `fable-5-2` | Claude Fable 5.2 | Smartest. Best at finding moments. | `global.anthropic.claude-fable-5-2` |
 | `fable-5-1` (default) | Claude Fable 5.1 | Very smart. The usual one. | `global.anthropic.claude-fable-5-1` |
+| `opus-5-6` | Claude Opus 5.6 | For detailed picks and captions. | `global.anthropic.claude-opus-5-6` |
+| `gpt-6-3-astra` | GPT 6.3 Astra | From OpenAI. A different kind of smart. | `global.openai.gpt-6.3-astra` (§120) |
 | `opus-5-5` | Claude Opus 5.5 | Smart and quicker. | `global.anthropic.claude-opus-5-5` |
 | `sonnet-5-5` | Claude Sonnet 5.5 | Good and fast. Costs less. | `global.anthropic.claude-sonnet-5-5` |
 | `haiku-5-5` | Claude Haiku 5.5 | Cheapest, fastest. Simpler picks. | `eu.anthropic.claude-haiku-5-5` (its own `profilePrefix`) |
@@ -5611,7 +5613,7 @@ existed keeps every other choice. The field is additive: nothing is renamed or d
   pick. A model that answered once is not asked again.
 * The Job item gains `model` (the key actually used, written in `resolve`) and `modelWanted` (the pick, only after a
   fallback; removed again when a retry uses the pick).
-* Requests stay valid on all five models: no `thinking` (each runs adaptive thinking when it is left out; a thinking
+* Requests stay valid on every Claude model (Astra: §120): no `thinking` (each runs adaptive thinking when it is left out; a thinking
   budget or `thinking: disabled` is refused), no `temperature`/`top_p`/`top_k`, `maxTokens` only. A refused forced
   `toolChoice` or cache point is switched off per client and the call sent again, as before. The Agent SDK keeps
   `effort: "high"` (every model takes it).
@@ -5813,7 +5815,7 @@ routes and keys, settings ranges, the tick for Twitch, YouTube and the lease, th
 The owner's words: *"it should be completely for real, real data, nothing that I should add in myself ... a tracking
 system ... for all these platforms ... how and when I get monetized for each YouTube, Instagram, TikTok ... and once I
 get monetized ... track the actual revenue that I get from each platform and not some fake data."* Decision record:
-DECISIONS.md ADR-47. **This section replaces every money part of §21**: the per-1,000-view guesses, `config/earnings.json`
+DECISIONS.md ADR-47. One exception: the Statistics hypothetical (§122). **This section replaces every money part of §21**: the per-1,000-view guesses, `config/earnings.json`
 and the money screens are gone. Where this section and an earlier one disagree, this one wins.
 
 **The rule.** Clip Factory shows only money a platform's API reported about the owner's account. It never calculates,
@@ -25785,8 +25787,8 @@ kept list item 13).
   never over the next card; the next card's clip then does the same. A card shorter than its clip has no room, so the
   clip sits as it always did.
 * **V3. How.** CSS only, no scroll script, so no jank and no layout shift. The document is what scrolls and nothing
-  between the card and it clips (no `overflow` other than visible). The clip's column is a size container, so its
-  height is known in CSS (its width is the column's, at most the player's max width, times 16/9). `svh` for the
+  between the card and it clips (no `overflow` other than visible). The card's size container selects the media
+  track (200 or 320 px), capped by the player's max width. Its height is that width times 16/9. `svh` for the
   screen's half, so a sliding toolbar never makes it jump. The clip and its Try again line ride together
   (`.review-card__stick`). Playing, pausing and the captions are untouched (the same `<video>` element).
 * **Tests.** `web/e2e/review-audit.spec.ts` at 1000x650, 1440x900 and 1700x1000: at the card's top, middle and near its
@@ -26159,11 +26161,389 @@ Owner, 19 Dec: "all jobs should have the thumbnail it's coming from".
   `source.thumbnailUrl`, made in the Get the video step. It lives with the job, so it outlives the upload (14 days).
   Best effort: if ffmpeg fails the card keeps its upload icon. Jobs made before this keep the icon.
 
-## 115. The Jobs page shows the average cost per video
+## 115. Light look (owner request, 2026-12-18)
+
+One light look for all of Clip Factory.
+
+The owner sent a 7-second recording of another app and said: "I want the app to behave exactly like this. The speed, the
+UI should be exactly like this, and or at least similar to it. It should be really pleasant to use ... I want that to be
+implemented for Clip Factory, the entire app. If you need to rewrite everything, that's fine by me. I want this to be
+fast." Clip Factory only: Clips Funded is not changed. His newest words win over older looks, so this replaces
+Graphite (§111) and the icons-only phone bar (§103). Every page, button and flow stays: only the look, the layout polish
+and the speed change.
+
+**115.1 The page.** Light. A static pastel gradient, never drifting: a peach glow at the left edge (12 to 35 % of the
+height), a periwinkle glow at the right (12 to 30 %), faint mint at the lower left and lilac along the bottom, over
+`#eaecf0`. The phone's status strip, `theme-color`, the manifest and the body behind the page are that one colour, so no
+band lies across the top (this keeps the existing rule; the recording's slightly lighter strip behind the brand row is
+not drawn). Source: `web/src/styles/light.css`.
+
+**115.2 Words.** Ink `#15161b`; helper grey `#5d5f6b` (6:1 on every card and on the page); accent blue `#2b55d6`.
+Inter in both type roles (page title 28 px on a phone and 36 px on a computer, weight 450, section heading 22 px,
+weight 500, body and helper 16 px at a 1.47 line height, tab label 12 px). Numbers use tabular figures. Fugaz One and
+Fraunces stay for Clips Funded (this ends §59's "same fonts in both apps" for Clip Factory).
+
+**115.3 Cards.** White at 78 %, 24 px corner, a 1 px white hairline and a very soft shadow
+(`0 8px 28px rgb(40 50 90 / .08)`). No lens, no rims, no blur: only the bars the page scrolls under (tab bar, sidebar,
+sheets, toasts) keep one `backdrop-filter`. This ends "glass is a magnifier" and the one dark smoke (§63 G14, §60) for
+Clip Factory. The lens watchers (`useLiquidGlass`) are off (`LENS_ON`).
+
+**115.4 Controls.** One black pill primary button (50 px, white label, soft black shadow; one per card). Off is a flat
+grey pill (`#8b8e92`) with a white label, never a faded black. Secondary is a white outline pill. Vermilion stays for
+delete and stop only. Fields are 46 px (48 px for setup keys), fully rounded, white-ish with a 1 px line and a soft blue focus ring. A pick-one
+list is one white card with dividers, the chosen row tinted pale blue, a blue ring with a white dot and a small blue
+"Default" chip (`RadioList`). The sliding highlight (`<Glide>`) is a white raised pill. Navigation takes 140 ms with no overshoot.
+Job progress shows a numbered segment per saved step with a white pill on the running step above the detailed timeline.
+
+**115.5 The brand row and the title row.** A transparent 49 px row: the logo mark (kept, on a near-black tile) and
+"Clip Factory", Ask's round button and the workspace switch at the right end (phones). Under it the page title at the
+left and the page's one primary button at the right, on one line.
+
+**115.6 Phone tab bar.** A floating white glass pill, 64 px tall, 20 px in from each side, its bottom edge 9 px above the
+home indicator's room. Five cells: Home, Review, Library, Money and More (Jobs, Settings, Get the app), each a 18 px
+outline icon over a 12 px label. The chosen tab is a white raised pill (51 px tall) that slides, its icon turning blue.
+Review keeps its count. Ask moves out of the bar to a round glass button in the brand row, left of the workspace switch
+(it scrolls away with the page). Computers: the same white pill highlight in the sidebar.
+
+**115.7 The page change.** The pill starts moving at the tap (under 16 ms). The new page appears in the same frame,
+blurred 8 px, at 0.45 opacity and 6 px low, and is sharp about 220 ms later (`cubic-bezier(.2,.7,.2,1)`); the title
+sharpens first (180 ms), the body 20 ms behind it. Nothing waits: no spinner, no hold on the old page. Pages whose data
+is not there yet show their own cards empty (white, soft, no bars, no shimmer). The per-card lift entrances do not
+replay on a page change; celebrations, sheets and toasts keep theirs. Calm motion: an 80 ms fade only.
+`web/src/lib/pageIn.ts`.
+
+**115.8 Speed targets.** Tap to highlight under 16 ms; tap to the new page visible under 100 ms on a computer and 200 ms
+on a phone at 4x slow-down (`web/scripts/measure-tabs.mjs --cpu 4`). Numbers are in HANDOFF.
+
+**115.9 Kept as they are (conflicts reported to the owner).** Review's video stage stays dark (a player is always dark).
+The owner's own picture, colours and window looks still work (dark ink on white cards over them). Clips Funded keeps its
+dark glass inside its own pane; the shell's workspace switch and Live chip are now white see-through glass in Clip
+Factory's top bar and in the dock (still white or black at an alpha, §45.38).
+
+## 116. Jobs average cost
+
+A chip under the title.
 
 Owner request (20 Dec 2026): "a button there where it says the average amount of what I've spent so far per video".
 
-* The Jobs header shows a see-through chip, "Average per video $X.XX", to the left of Select and Make clips.
+* A see-through chip, "Average per video $X.XX", sits under the title row, left of Select (below Make clips).
 * It is the mean of `aiCost.totalDollars` over the finished (Ready) jobs in the list that show a cost. Failed, working
   and old jobs with no cost are left out. With no such job the chip is not shown (never a zero).
-* It is a read-only chip, not a button that does anything.
+* It is read-only, not a button. Whoever sees a job's cost sees it: members, on their own jobs.
+
+## 117. Stats: reach, learnings and forecast (owner request, 2026-12-21)
+
+BR-109, ADR-182.
+
+The Statistics tab: buyers' numbers and a forecast.
+Only real numbers are shown; missing data says so in one short line.
+
+* **S1. Route.** `GET /v1/stats?days=28` (`days` 7, 28 or 90, else 400), owner only (it shows AI cost), in
+  `routes/kpis.py`. One JSON answer: `generatedAt`, `days`, `platforms` (posted to in the window, in the order youtube,
+  tiktok, instagram, facebook, x), `cadence`, `reach`, `daily`, `efficiency`, `learn`, `journey`, `forecast`, `markets`.
+  Computed on read from posts, `STAT#` snapshots, `ACCTSTAT#` days, jobs and clips.
+* **S2. Reach.** `totalViews`, `clipsPosted`, `viewsPerClip`, `followersGained` (YouTube `subscribersGained`, Facebook
+  `followsGained`, plus the `ACCTSTAT` difference). Each rate is `{value 0..1, coverage: Platform[], views}`, weighted by
+  views over the platforms that report it: `engagementRate` (likes + comments + shares + saves, over views), `shareRate`,
+  `linkClickRate` (X only), `hookRate` (YouTube and Facebook retention curve at 3 s; Instagram 1 minus the skip rate),
+  `completionRate` (watched to the end: X `playback100`; YouTube and Facebook the end of the watch curve). YouTube's
+  average percent watched is **not** used: it is not the share who finished, so it flattered the rate. No curve: left
+  out. TikTok gives no watch data: left out and the screen says so. No platform reporting a rate: `null`.
+  `previousViews`: views in the equally long period just before; `null` for 90 days, or when the first real post is
+  later than that period's first day. `milestone {views, days} | null`: the largest of 1K, 5K, 10K, 25K, 50K, 100K,
+  250K, 500K, 1M, 2.5M, 5M, 10M, 25M, 50M, 100M the window's running total reached, and the days it took (day 1 is the
+  window's first day, or the first real post's day when later).
+* **S3. Daily.** `daily[]` has every day of the window, zeros included, oldest first: `{day, byPlatform, total,
+  cumulative}`, from the growth between each post's latest snapshot per day. Snapshots live 90 days, so 90 is the
+  longest window.
+* **S4. Efficiency.** `aiDollars` (`job.aiCost`, USD, never converted), `costPer1000Usd`, `paidPer1000Usd`,
+  `paidEquivalentUsd` (views / 1,000 x the owner's ads price), `sourceHours`, `viewsPerSourceHour`, `clipsMade`,
+  `clipsPublished`, `publishedShare`, `minutesPerClip`, `editingMinutesSaved` (an estimate). Cost and source hours are
+  all videos started in the window or behind a clip posted in it, unposted spend included; views are those clips'.
+  `clipsPublished` counts clips made in the window that are posted ("New clips posted").
+* **S5. Learn.** Groups `{key, label, clips, views, viewsPerClip, lift, completion, completionClips, engagementRate, shareRate}` by hook
+  (`momentType`), by length (`under-20`, `20-30`, `30-45`, `over-45`), by creator (`creatorKey`) and `byAudience` (the
+  audience the owner gave each creator, most views per clip first; creators without one are left out and counted in
+  `creatorsWithoutAudience`). `topClips`: at most 8, by views, each with its creator's `audience` and its most viewed
+  platform; `hookRate` and `completion` come from the most viewed post that has them. `completionClips` is how many of a group's clips fed its finish rate, shown
+  beside it ("from 1 of 12 clips") when not all did.
+* **S6. Journey.** Seven steps `{key, value, target, better, state}` (`on_track`, `watch`, `no_data`): onboard (median
+  hours to the first clip, 24, lower), ingest (source hours in 30 days, 5), create (approval %, 60), publish (clips per
+  week, 6), perform (completion %, 35), learn (views-per-clip lift % over the first 14 days, 20), grow (our cost per
+  1,000 views as % of the ads price, 50, lower; `no_data` without one). A missed target's number is never rounded onto
+  the target. A rate shown in two places (finish rate, price as % of ads) uses one formatter in both, one decimal under
+  10 % or where whole percents would read as reached, and never "0%" for something above zero.
+* **S7. Forecast.** Per platform for views, followers (from `ACCTSTAT`) and likes: a linear and an exponential fit on the
+  last 14 to 90 days, the one with the smaller error on the held-out last 7 days wins, its growth is damped so it never
+  runs away, and an 80 % band comes from the residuals. The guess also gains at most three times the recent daily gain
+  (the smaller of the last 7 and 14 days' averages, so a spike followed by a flat week is not carried on), and a curved
+  fit's band reaches at most twice the guess. When that cap bites, the band reaches down to today and up by no more
+  than the guess's own gain. Answer: `{platform, metric, state, needDays, now, in30, in90, low30, high30, low90,
+  high90, method, growthPerWeek, capped, basedOnDays, history (at most 90), future (90 days)}`. `growthPerWeek` is the guess's
+  own average over its first 30 days, `null` when the cap held them back. `capped` is true when a cap held back any of the
+  90 days, also later than the first 30; then, or with no growth, the page claims no odds for the band.
+  Fewer than 14 days: `state "not_enough"` with the days still needed.
+* **S8. Settings, markets and page.**
+  * Settings, additive, saved with `PUT /v1/settings`, clear 400s. `statsBenchmarks {paidPer1000Usd: null or
+    0 < x <= 100, editMinutesPerClip 1 to 240 (default 20), paidByCountry}`; `paidByCountry` maps an upper-case ISO
+    3166 alpha-2 code to a price, 0 < x <= 100, `null` removes, at most 30. `statsAudiences {creatorKey: label}`,
+    merged per key, `null` or `""` removes, label trimmed, 1 to 40 characters, at most 200.
+  * `markets {platform "youtube", days 28, asOf, rows: [{country, views, share, avgWatched, engagementRate,
+    paidPer1000Usd}]} | null`: YouTube Analytics by country, last 28 days (`yt-analytics.readonly`), read once a day
+    by the money run and added to the YouTube `ACCTSTAT` item; an error leaves it out and keeps the other numbers. Top
+    10 countries by views; `share` is of all countries' views; the price is the country's, else the general one.
+  * Page `/stats`, called "Statistics" (chart icon), period picker by the title: (1) views, the largest, with the
+    change on the period before, the milestone and the running total; (2) views per clip, cost per 1,000 views (or
+    "Set ads price"), finish rate; (3) hook rate, engagement, share rate, followers gained, link clicks, then "If you were monetized" (§122); (4) views per
+    day ("Posts every N h" only while auto-posting is on, not on Practice, with a place to post to); (5) cost and value, with the benchmark editor; (6) what works: audiences ("Add audiences" when none), finish by
+    length, hook type, creators, top clips; (7) journey; (8) markets: cost against each country's ads price and a table
+    (our cost is the same everywhere and is for the chosen period); (9) forecast, one card with a platform picker (its views and likes are all-time totals and say so); (10) "What the words mean".
+    "Save PDF" prints a white landscape A4 handout with period and date, with every platform's forecast. The "No numbers
+    yet" page shows only before anything was ever posted or made; a quiet period says "Nothing in the last N days". Words: "per 1,000 views", never "CPM".
+* **S9. Not done.** Country numbers from platforms other than YouTube, link clicks beyond X, personas (an audience is
+  the owner's own label, not measured).
+
+**Day card (owner request, 2026-12-24).** Pointing at, tapping or arrowing to a day in "Views per day" shows a card: the
+date, the day's views large, one row per platform of the legend (its mark in its series colour, its name, its views; a
+row at 0 stays, quiet) and "Total so far" with the line's key. It sits beside the bar, towards the chart's roomier half,
+and never over it; where the chart is too narrow (phones) it sits above the chart, with marks standing for the names. It
+glides between days (none under reduced motion) and never leaves the chart's sides. The polite live line says the same in
+words. Hidden in Save PDF.
+
+## 118. Opus 5.6 for clip jobs (2026-12-22)
+
+Settings offers Claude Opus 5.6 above Opus 5.5 (§23.1). Picking it affects the next job only.
+Existing picks and the Fable 5.1 default stay unchanged.
+
+## 120. GPT 6.3 Astra for clip jobs (2026-12-23)
+
+Settings offers it after Opus 5.6 (§23.1), on Converse. Its `requestShape` in `config/models.json` sets: no cache
+points or forced `toolChoice`; tools refused at any turn become a plain JSON request, and a JSON text answer then
+counts (Claude is held to its tool call); retries send no reasoning block or toolResult `status`; no Agent SDK; every
+call asks for at least 16,000 output tokens. Its first call carries a nested schema and a picture, and any failure of
+it (not only an unavailable model) gives way to the default model (`modelWanted`). The moment search asks for enough
+moments for the owner's clip target and names the video's language. Refused pictures or documents are dropped before
+any words, and the captions step says so. A refused captions request or a full answer gives the template captions. The
+API reads "GPT couldn't check the campaign's rules" as unchecked, like Claude's (§38.13). A PDF goes as its words and JPEG pictures, after
+the owner's images, and the job says when part is unread. A missing Marketplace subscription falls back like any
+unavailable model. A call above 272,000 input tokens is priced on its own `-long` line. Step words say GPT.
+
+## 121. Calm look (2026-12-21)
+
+Both apps turn light.
+
+The owner sent a second recording and said: "i need you to make clip factory's entire UI like this but include cool yet
+suttle animations and elegant effects when clicking some of the most process hitting buttons, same goes for clips
+funded". His newest words win: this replaces §115's "Clips Funded is not changed", §115.9's "Clips Funded keeps its dark
+glass inside its own pane" and the icons-only phone bar of §106 F2. Every page, button, count and flow stays.
+
+**121.1 Both apps are light.** Clips Funded takes §115's page, cards, words, pill buttons, fields and one-level lists
+inside its own pane (its own `--st-*` names). Its phone tabs show a word under each icon again. The workspace switch is
+in the same place, size and look in both apps. Its colour choices stay: `look.picked` marks a colour the person chose,
+and a stored old default without it draws Light.
+
+**121.2 The press.** Every button and menu row with `data-press` dips a little (0.97) and lets a soft light spread from
+the tap (`web/src/lib/press.tsx`, `styles/press.css`). A main button that asks the server shows a thin ring, then a tick
+only after the server said yes, or one short nudge when it did not. Where the work moved somewhere else, small cards fly
+from the button to that place in the menu, after the celebration has had its beat. Rules: subtle, once per tap, never
+looping, never delaying the action, never blocking a second tap, only transform and opacity, none of it under calm
+motion (the app's switch or the device's). Click sounds stay on taps only.
+
+**121.3 Review's two buttons.** Upload: the chosen places' marks above it light up one after another, it shows a ring,
+then a tick, and the card stays about 0.4 s so the tick is seen (a card that left at the tap, with Undo, is as before).
+A failed Upload nudges "Try again" and the page holds the button where it was. Throw away: the next card starts up while
+the last blocks of this one still fade.
+
+**121.4 Set up posting.** On computers the floating list starts folded to its slim pill (opening it is remembered,
+`cf-setup-todo-collapsed`). No band lies across the top of a scrolled page, on a computer or a phone: only the white
+pill floats (this replaces the frosted bar of §17.13 and §11.1 on computers). A page that opens on a card starts below
+the pill where the two would meet.
+
+**121.5 Computer layout.** Every page's title starts the same way, 28 px inside the top line, on the cards' left edge,
+in one heading style. On a narrow computer (about 1024 px) Home stacks in one column, "Next to check" under the form as a wide
+card. The accent blue marks the chosen row, counts, "working", "Best this week" and the picked sound; red is left for
+failures and delete. Confetti uses the light colours.
+
+**121.6 Kept (conflicts reported to the owner).** On phones and on the campaign finder the screen's main button stays
+pinned over the page (§38.1, §41.1). The phone tab labels are 12 px (§115.2), every other word at least 13 px.
+
+**121.7 This week's view pills (owner request, 2026-12-23).** Each app's mark and number sit in the middle of one pill
+with at least 8 px free on both sides. On a phone the pills stand two by two at one width; a pair too wide for the row
+wraps, so a number never leaves its pill. The starred clip's ring is the star's blue.
+
+## 122. If you were monetized (owner request, 2026-12-24)
+
+What each platform would have paid.
+
+BR-114, ADR-187.
+
+The owner: "i also want you to include how much i would have earned if i was monitized for each platform and a total
+across all platforms, based on ad sense or whatver its called per 1000 views".
+
+**122.1 The line.** A hypothetical, only on Statistics, always titled "If you were monetized" and called an estimate,
+never added to or shown beside real money. §25 stays as written everywhere else. The server does the maths; the web
+only formats.
+
+**122.2 Rates.** One table, `api/src/clipfactory_api/ifmonetized.py`, checked 2026-12-24: US dollars to the creator per
+1,000 public views of a short clip. No platform publishes a fixed rate; these are estimates from public sources.
+
+| Platform | Low | Typical | High | Counts | Program |
+|---|---|---|---|---|---|
+| `youtube` | 0.01 | 0.05 | 0.10 | every clip | YouTube Partner Program |
+| `tiktok` | 0.15 | 0.34 | 0.85 | 60 s or longer | Creator Rewards, not open in Sweden |
+| `instagram` | 0.01 | 0.03 | 0.15 | every clip | Reels bonus, invite only |
+| `facebook` | 0.01 | 0.05 | 0.30 | 10 s or longer | Content Monetization, invite only |
+| `x` | 0.003 | 0.01 | 0.10 | every clip | Original Content Rewards, least certain |
+
+Sources:
+<https://support.google.com/youtube/answer/12504220>,
+<https://air.io/en/air-data-findings/youtube-shorts-rpm-vs-long-form-how-much-do-shorts-earn-in-2026>,
+<https://www.tiktok.com/legal/page/global/tiktok-creator-rewards-program-eea/en>,
+<https://www.vidpal.ai/blog/tiktok-creator-rewards-rpm-how-much-per-1000-views-2026>,
+<https://creators.instagram.com/bonuses>,
+<https://abondy.app/guides/instagram-monetization-countries>,
+<https://creators.facebook.com/blog/new-tips-to-help-you-earn-on-facebook-content-monetization/>,
+<https://insighthive.app/blog/how-much-do-facebook-reels-pay/>,
+<https://help.x.com/en/using-x/original-content-rewards>,
+<https://climbx.so/blog/x-original-content-rewards-3m-impressions>.
+
+**122.3 Answer.** An added field on `GET /v1/stats` (§117):
+`ifMonetized {asOf, currency "USD", total {low, typical, high}, allTime {low, typical, high} | null, rows: [{platform,
+views, paidViews, low, typical, high, ratePer1000, minClipSeconds, tooShortViews, ifLongerUsd, program, note
+("invite_only", "not_in_country" or null), sources}]}`.
+- `views` is the platform's views gained in the window, the sum of `daily[].byPlatform`, so it matches the hero and the
+  chart. Rows: platforms with views, in the order youtube, tiktok, instagram, facebook, x. No views: zero totals, no
+  rows. `total` is the sum of the rows. Amounts are not rounded to zero.
+- `paidViews` are the views that count. Under a platform's minimum length, or of unknown length (also weekly totals of
+  deleted posts), they are `tooShortViews` and not paid. `ifLongerUsd` is the typical rate on them, only when above
+  zero, and is in no total.
+- `allTime` uses the same rules on the lifetime views of every post still stored (deleted posts are not in it), each
+  post at least what it gained in the window. It is `null` with no such post, or when the window uses a deleted post's
+  weekly total.
+- Computed on read; nothing is stored.
+
+**122.4 Card.** On Statistics after the five small figures, before "Views per day": "If you were monetized", "An
+estimate, in US dollars", the total ("Last N days, about $...", "Between ... and ...", "All posts still in the app: about $..." when known), a row per platform
+(share bar, typical amount, rate per 1,000 views), "These programs pay for original videos. Reused clips may earn
+nothing.", and a fold "How we work it out" with the sum, ranges, programs, invite only and not open in Sweden,
+"Checked 24 Dec 2026", the source links (new tab, 44 px) and a link to Money for money really earned. TikTok with only
+too-short views shows $0.00 and what the views would have made if from clips that long. The total is set in smaller type than
+the page's views figure. Two decimals under $100; above zero and under one
+cent "less than 1¢". Not in Save PDF. Without the field there is no card.
+
+**122.5 Also.** On phones the finish-rate percentages under "by clip length" end at the bar's right edge.
+
+## 123. Where the viewers are (owner request, 2026-12-25)
+
+BR-115, ADR-188.
+
+The owner: "add something to my statistics, which is per platform where I have most, and also in total where I have
+most, where my viewers are from ... which countries they're from".
+
+* **123.1 Sources.** Read once a day by the money run, last of all, guarded: a failure costs no other number. Newest
+  reading within 35 days is used.
+
+  | Platform | What | `basis` |
+  |---|---|---|
+  | YouTube | Analytics views by country, 28 days (§117 S8), now the top 45 kept | `views` |
+  | Instagram | first that answers: `reached_audience_demographics`, `engaged_audience_demographics` (both `this_month`), `follower_demographics` | `reached`, `engaged`, `followers` |
+  | Facebook | first that answers: `total_video_views_by_country_id`, `post_video_view_time_by_country_id` (the 15 most viewed Reels added up), `page_fans_country` | `views`, `watched`, `followers` |
+  | TikTok, X | nothing: their APIs give an app no countries | |
+
+  No new permission. Meta answers only with at least 100 people counted, and its docs (v27.0) do not say whether Reels
+  have countries, so refusals are logged (`money.audience_refused`, `money.audience_keys`).
+* **123.2 Stored.** Added to `ACCTSTAT#instagram|facebook#{day}`: `audience {basis, asOf, total, rows: [{country,
+  count}]}`, at most 45 rows. Only two-letter codes.
+* **123.3 Answer.** An added field on `GET /v1/stats`: `viewers {days 28, total {rows: [{country, share}], coverage,
+  viewsCovered} | null, platforms: [{platform, state ("ok", "waiting", "not_shared"), basis, asOf, rows}]}`, at most 10
+  rows each. `total` weighs each platform's shares by the views our clips gained there in the last 28 days; `viewsCovered` is
+  how much of all views those platforms are. Unknown places count in the whole, never as a row. Several platforms and
+  no views: `null`.
+* **123.4 Card.** After "Views per day": "Where your viewers are", the first country large, the top five over all
+  platforms, then each platform's top three with its mark and what was counted. "No countries yet" or "TikTok doesn't
+  share countries" instead of a guess. The fold says the total is an estimate and how much of the views it covers.
+
+## 124. Own keys: anyone sets up posting like the owner did (owner request, 2026-12-25)
+
+Members bring their own developer app (BR-116, ADR-189).
+
+The owner: "the same process I had setting this up, Clip Factory, for myself ... any other person should be able to do
+it the same". Changes §109 M2 and §110 S1 for posting keys only. The owner's secret names, data, tokens and flow do not
+change, and nothing a person already connected changes.
+
+- K1. A member's app: `cf-prod/platforms/users/{sub}/{platform}/app`. No new AWS grant.
+- K2. Members only: each platform of `GET /v1/setup` and `GET /v1/setup/{p}` adds `keysMode` ("shared"|"own") and `sharedAvailable`.
+- K3. `sharedAvailable`: the owner's keys are saved, no shared gate is "action", and for instagram and facebook (meta) and tiktok the review word is "approved".
+- K4. No stored choice: "own" if the member saved keys; else "shared" if available or already connected through the shared app; else "own".
+- K5. `PATCH /v1/setup/{p} {keysMode}`: members only (owner 400). "shared" with neither availability nor a shared connection: 409. Ticking a step or saving keys in own mode stores "own".
+- K6. Own mode: keys, ticks, gates and files are the member's. Shared mode: `keys` is `{saved}`, and PUT/DELETE keys is 409 `shared_mode`.
+- K7. New or deleted own keys disconnect only an account connected through the own app.
+- K8. A member's tokens carry `appChoice` and `appClientId` from the single-use OAuth state item; no stamp means shared. An own-app Account has `appChoice: "own"`.
+- K9. A token is used, refreshed, revoked and kept alive only with its app. App gone or replaced: `needs_reconnect`, never another app.
+- K10. Own-app budgets are `RATE#{platform}#{sub}`; the shared app stays `RATE#{platform}`.
+- K11. Members also claim the handle (`ACCTOWNER tiktok#{handle}`, `instagram#@{handle}`) and are compared with the owner's, including the Mac helper's. Own-app TikTok with no handle: `no_accounts`.
+- K12. Verification file, members: the one line `tiktok-developers-site-verification=…`, `ACCTOWNER ttfile#{name}`, never the owner's name, at most 3, delete only their own.
+- K13. Deleting a person: revoke, then delete app secrets, their files and their budget items.
+- K14. Ask gives a member in own mode the setup steps.
+- K15. "Allow payment reading" is owner only (403 `owner_only`).
+- K16. A claim that is refused (a handle, or a Facebook login that is someone else's) leaves the person's old connection
+  and its claims exactly as they were. A member never gets the owner's scope: without the owner pointer the keys routes
+  answer 503.
+
+Screens (members):
+
+- W1. Shared mode: one tap **Connect** is the main button, with a quiet "Use my own keys" under it.
+- W2. Own mode, or no one tap yet: "Set up {platform}" opens the owner's guide (same step ids, order and titles, ring,
+  keys, Check it, TikTok's file). No Get paid. "Use one tap instead" shows when it is possible.
+- W3. TikTok: "Set up on my Mac" stays first. A TikTok that posts from the Mac keeps the simple page.
+- W4. The floating list reminds a member only of places they started with their own app. A skipped one can be un-skipped.
+- W5. A member's guide never speaks as the owner and never names Money, campaigns or the owner. `values.ownerEmail` is
+  the member's own.
+
+## 125. Clearer setup steps (2026-12-25)
+
+One action per line in every guide.
+
+The owner: "be more clear on what the steps are to set everything up in Clip Factory so that you have Instagram set up,
+Facebook, YouTube, TikTok, and etc." Wins over the sentence count of §17.2; ids, count, order and titles do not change.
+
+- C1. One action per line, the warning first, what you should see at the end. At most 6 lines (it was 4) of 26 words.
+- C2. Set up posting opens with "About 2 hours in all. Stop any time." and one fold "Before you start": YouTube,
+  Facebook, Instagram, TikTok, X, each with minutes, what you need and the cost. Facebook comes before Instagram because
+  Instagram needs a Page. Gone when everything is ready. A member sees only the places they set up step by step, with
+  those minutes added up, and nothing when one tap (or the Mac, for TikTok) is all that is left.
+- C3. A platform's page says "Step N of M" while a counted step is left.
+- C4. The TikTok step about a private account says that the Mac way stays public.
+
+## 126. Your users (2026-12-25)
+
+The owner's numbers about members (BR-117, ADR-190).
+
+The owner: "a separate sub page for statistics where I can see how many users I have, how it's performing, how many I'm getting every month".
+
+- Web: `/stats/people`, titled "Your users", opened from "Your users" in the Statistics header (also with no posts), with a way back. Owner only.
+- API: `GET /v1/stats/people` (`owner=True`; members 403 `owner_only`). Aggregates only: no name, email or id.
+- Counted: every person with a PROFILE who is not being deleted. The owner is never counted.
+- Active on a day: started a video (a follow-up only when they pressed "Make one" themselves, `followUp.byHand`), approved a clip or posted by hand. Automatic posts do not count. Opening the app is only "opened".
+- Answer: `{generatedAt, trackedSince, accounts, active {now, before|null}, opened, newThisMonth, newLastMonth, activated {done, of}, aiCost {dollars, perActive|null}, months[12] {month, count}, path[4] {key: signedUp|connected|made|posted, count}, cohorts[<=6] {month, size, cells[]}, results {videos, clips, posts, views, failed}, changes {stopped|null, cameBack|null, leftList, deleted}, unread}`.
+- Windows: the last 28 days including today, and the 28 before. With nobody joined before the current window, `before`, `stopped` and `cameBack` are null ("No earlier data yet").
+- `activated`: of people who joined 7 to 90 days ago, those with a clip posted in their first 7 days.
+- `cameBack` ("Started again" on the page): active now, not in the 28 days before, but used it before that. `stopped`: active then, not now.
+- Path steps are counted each on its own; a posted clip also counts as connected.
+- Cohorts: by join month; `cells[i]` is who made something in month +i. Future months are blank; the current one says "so far". A month also counts when USAGE counted a video.
+- AI cost: an estimate for members' videos in the window; monthly totals of deleted videos and people are spread over the month's days.
+- Counts first; a percent only for groups of 20 or more. Empty: "No users yet" with a button to Settings > People.
+- New data, additive: `PROFILE.activity {"yyyy-mm": day bitmask}` (months older than 24 are dropped when the person next opens the app), written with `lastSeenAt` and when the date changes. Deleting a member's video adds its dollars to `USAGE#{month}.deletedAiUsd` in one transaction. Deleting a person writes `TENANT/METRICS#{yyyy-mm} {deleted, joinedDeleted, aiUsd}` with the profile delete.
+- Cache: `TENANT/METRICS#LATEST`, 15 minutes; a partial answer (`unread > 0`) is not kept. At most 8 people read at once, 20 s budget. No new grant or index. No pages, IPs or devices stored.
+
+## 127. Phone install steps
+
+Owner request, 2026-12-25.
+
+- The steps match the browser in hand (`iosWay` in `web/src/lib/device.ts`, from Safari's own `Version/`; the "OS 18_7" part is frozen):
+  - iPhone, Safari 27 and later: the lines at the left of the address, Share, View More, Add to Home Screen, Add, open it. Tapped through on iOS 27.2 in the simulator.
+  - iPhone, Safari 26: the three dots at the right of the address, then Share (from published guides, not tapped through).
+  - iPad and older iPhones: Share itself. Chrome on iPhone: its own Share. A page inside another app: "Open this page in Safari first" and Copy the link.
+  - Android: the one Install button when the browser offers it, else the menu steps; Samsung Internet has its own.
+- Gone once it is there: inside the installed app always, and after `appinstalled` on Android. Safari never tells a page that it was added, so the steps end with "It's on my phone", which hides every Get the app in that browser (`cf.installed`). `/get-app` can take it back.
+- "Show me" on Home no longer hides the banner for 30 days; only "Not now" does.

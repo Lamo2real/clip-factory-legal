@@ -82,6 +82,7 @@ _KEYLIKE = re.compile(r"[A-Za-z0-9_\-+/=]{24,}")
 _SPACES = re.compile(r"\s+")
 _X_OF_N = re.compile(r"\b(\d{1,4}) of (\d{1,4})\b")
 _CLAUDE = re.compile(r"claude-([a-z]+)-(\d+)-(\d+)")
+_GPT = re.compile(r"openai\.gpt-(\d+(?:\.\d+)?)(?:-([a-z]+))?")
 
 
 def scrub(text: str, limit: int) -> str:
@@ -114,10 +115,18 @@ def clock(seconds: float) -> str:
 
 def model_name(model_id: str) -> str:
     """A model id as words: ``global.anthropic.claude-opus-5-5`` → "Claude Opus 5.5"; Nova → "Nova"."""
+    g = _GPT.search(model_id or "")
+    if g:
+        return f"GPT {g.group(1)} {(g.group(2) or '').capitalize()}".strip()
     m = _CLAUDE.search(model_id or "")
     if m:
         return f"Claude {m.group(1).capitalize()} {m.group(2)}.{m.group(3)}"
     return "Nova" if "nova" in (model_id or "") else "the AI"
+
+
+def maker(model_id: str) -> str:
+    """What a job's AI is called in a sentence: "GPT" for OpenAI's models, else "Claude"."""
+    return "GPT" if "openai." in (model_id or "") else "Claude"
 
 
 def _int(v: Any) -> int | None:
@@ -161,6 +170,7 @@ class LiveStatus:
         self._dirty = False
         self._last_write: float | None = None
         self._thinking = 0  # model calls in flight
+        self.ai = "Claude"  # who the step's words name (``using``)
         # Clips being cut right now (the render step cuts several at once): clip index → (seconds done, length) or
         # None before ffmpeg reports. The line follows the lowest index, so two clips' numbers never mix.
         self._cuts: dict[int, tuple[float, float] | None] = {}
@@ -181,7 +191,7 @@ class LiveStatus:
             s = dict(self.state)
             if kind == "step":
                 key = str(v.get("key") or "")
-                s = {"step": key, "text": STEP_TEXT.get(key, "Working")}
+                s = {"step": key, "text": STEP_TEXT.get(key, "Working").replace("Claude", self.ai)}
                 self._thinking = 0
                 self._cuts.clear()
             elif kind == "note":
@@ -250,7 +260,7 @@ class LiveStatus:
                 i, n = _int(v.get("i")), _int(v.get("n"))
                 if i and n:
                     s["text"] = {
-                        "check": f"Checking clip {i} of {n} with Claude",
+                        "check": f"Checking clip {i} of {n} with {self.ai}",
                         "captions": f"Writing captions for clip {i} of {n}",
                         "save": f"Saving clip {i} of {n}",
                     }[kind]
@@ -409,6 +419,13 @@ def emit(kind: str, **v: Any) -> None:
         live.emit(kind, **v)
     except Exception as e:  # the line is a nicety; the job never fails over it
         log("warn", "job.live_emit_failed", kind=kind, error=type(e).__name__)
+
+
+def using(model_id: str) -> None:
+    """The running job's model, so the steps' words name the right AI."""
+    live = _CURRENT.get()
+    if live is not None:
+        live.ai = maker(model_id)
 
 
 @contextlib.contextmanager

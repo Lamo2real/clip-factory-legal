@@ -67,11 +67,11 @@ export function DraftRow({ draft, onDelete, i = 0, arriving = false }: { draft: 
         <span className="st-s-run__meta">{ago(draft.updatedAt)}</span>
       </span>
       <span className="st-s-run__go">
-        <button type="button" className="st-btn" aria-label={`${DRAFT_WORDS.remove} ${draft.name}`} onClick={onDelete}>
+        <button data-press="" type="button" className="st-btn" aria-label={`${DRAFT_WORDS.remove} ${draft.name}`} onClick={onDelete}>
           <SIcon name="trash" size={20} />
           {DRAFT_WORDS.remove}
         </button>
-        <A href={href} className="st-btn" aria-label={`${DRAFT_WORDS.open} ${draft.name}`}>
+        <A data-press="" href={href} className="st-btn" aria-label={`${DRAFT_WORDS.open} ${draft.name}`}>
           {DRAFT_WORDS.open}
         </A>
       </span>

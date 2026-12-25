@@ -19,8 +19,10 @@ import { CR_LOAD_FAILED, CR_SETUP_PATH, crCardLine, crSetupCount, crSetupDone, c
 import { crBridge } from "../../../lib/crConnect.ts";
 import { staggerStyle } from "../../../lib/drawIn.tsx";
 import { MemberList } from "./MemberList.tsx";
+import { BeforeYouStart } from "./ownKeys.tsx";
 import { useSetup } from "./useSetup.ts";
 import { useSkips } from "./useSkips.ts";
+import { PressLabel, usePressState } from "../../../lib/press.tsx";
 
 export const setupPath = (p: Platform) => `/settings/posting/setup/${p}`;
 
@@ -48,6 +50,7 @@ function OwnerSetupList() {
   const failed = !!error && !data;
   return (
     <>
+      {failed || data?.platforms.every((p) => fullyReady(p)) ? null : <BeforeYouStart />}
       {failed ? null : (
         // One card for the count: the ring, and the floating list's state as its one short line. #setup-todo stays an
         // anchor here, so search, Ask and the settings tree still land on the list's state.
@@ -87,7 +90,7 @@ function OwnerSetupList() {
               // One glass card per platform: the link, and under a hairline its Skip or Un-skip line (§17.13).
               <li key={p} className={`setup-card-wrap${data ? " glass" : ""}`} style={staggerStyle(i)}>
                 {data ? (
-                  <A href={setupPath(p)} className={`setup-card${setup?.ready ? " is-ready" : ""}${isSkipped ? " is-skipped" : ""}`} data-platform={p} data-help={`setup-${p}`}>
+                  <A href={setupPath(p)} className={`setup-card${setup?.ready ? " is-ready" : ""}${isSkipped ? " is-skipped" : ""}`} data-platform={p} data-help={`setup-${p}`} data-press="">
                     <span className={`setup-card__mark is-${p}`}>
                       <PlatformMark platform={p} size={28} />
                     </span>
@@ -157,18 +160,15 @@ function OwnerSetupList() {
 export function CrCardPart() {
   const cr = useCr();
   const toast = useToast();
-  const [retrying, setRetrying] = useState(false);
+  const press = usePressState();
   if (cr.state === "missing" || cr.state === "loading") return null;
   // Try again shows it is trying; if it still can't load, a toast says why (the card's line alone would not change).
   async function retry() {
-    setRetrying(true);
-    try {
-      await cr.reload();
-    } finally {
-      setRetrying(false);
-    }
+    await cr.reload();
     const now = crSnapshot();
-    if (now.state === "error" && !now.data) toast.error(now.error);
+    if (now.state !== "error" || now.data) return true;
+    toast.error(now.error);
+    return false;
   }
   const conn = cr.state === "ok" ? cr.data.connection : (cr.data?.connection ?? null);
   const n = crSetupCount(conn);
@@ -206,13 +206,13 @@ export function CrCardPart() {
                 </span>
               </div>
               <p className="setup-card__skip" data-cr="retry">
-                <Button size="md" variant="glass" icon="retry" act="retry" loading={retrying} onClick={retry}>
-                  Try again
+                <Button size="md" variant="glass" icon="retry" act="retry" loading={press.state === "busy"} onClick={() => press.run(retry)}>
+                  <PressLabel state={press.state}>Try again</PressLabel>
                 </Button>
               </p>
             </>
           ) : (
-            <A href={CR_SETUP_PATH} className={`setup-card cr-setup-card${n === 3 ? " is-cr-ready" : ""}`} data-cr="card" data-help="cr-setup-card">
+            <A data-press="" href={CR_SETUP_PATH} className={`setup-card cr-setup-card${n === 3 ? " is-cr-ready" : ""}`} data-cr="card" data-help="cr-setup-card">
               <span className="setup-card__mark cr-mark" aria-hidden="true">
                 <Icon name="coin" size={28} />
               </span>

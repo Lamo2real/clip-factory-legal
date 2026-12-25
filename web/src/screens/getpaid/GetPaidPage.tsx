@@ -48,6 +48,8 @@ import { GetPaidStep, MainAction, whoSaid, type StepState } from "./GetPaidStep.
 import { intoView, SentRows } from "./SentRows.tsx";
 import { StatusPill } from "./StatusPill.tsx";
 import { startWhop, WhopCard } from "./WhopCard.tsx";
+import "../../styles/money-light.css";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 
 export const PICK_COUNTRY = "Pick your country to see its rules.";
 /** The Finance question's id: the server's link to it (getpaid/status.py's FINANCE) ends in `#cr-finance`. */
@@ -81,6 +83,7 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
   const [allowing, setAllowing] = useState(false);
   const [needKeys, setNeedKeys] = useState(false);
   const [checking, setChecking] = useState(false);
+  const checkPress = usePressState();
   const [stopping, setStopping] = useState(false);
   const stopAct = useAction("disconnect");
   const scrolled = useRef<string | null>(null);
@@ -632,8 +635,10 @@ export function GetPaidPage({ place }: { place: GetPaidPlace }) {
         </h2>
         <div className="done-panel__actions">
           {place === "youtube" || place === "contentrewards" ? (
-            <Button variant="glass" icon="retry" act="retry" loading={checking} onClick={checkNow}>
-              Check now
+            <Button variant="glass" icon="retry" act="retry" loading={checking} onClick={() => checkPress.run(checkNow)}>
+              <PressLabel state={checkPress.state === "busy" ? "idle" : checkPress.state} done="Checked">
+                Check now
+              </PressLabel>
             </Button>
           ) : null}
           {/* Also while it needs a reconnect: the token is still kept until he stops it (§40.6). */}

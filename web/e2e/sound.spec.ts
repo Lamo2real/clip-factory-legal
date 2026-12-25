@@ -46,6 +46,15 @@ test.describe("on a phone", () => {
     expect(counts.clicks).toBe(0);
     expect(await log(page)).toEqual([]);
 
+    // A tap during inertial scrolling only stops the scroll. Wait for a stable
+    // viewport before the separate tap, and check that momentum stayed silent.
+    await expect.poll(() => page.evaluate(async () => {
+      const y = scrollY;
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      return y === scrollY;
+    })).toBe(true);
+    expect(await log(page)).toEqual([]);
+
     // A tap on an enabled control.
     // (Library: Jobs lives in More on a phone, §100.3)
     const tab = page.locator("nav.tabbar").getByRole("link", { name: "Library" });
