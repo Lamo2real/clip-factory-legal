@@ -137,10 +137,10 @@ function MemberCard({ platform, index }: { platform: Platform; index: number }) 
 export function MemberList() {
   const { data, error, reload } = useSetup();
   const done = data?.platforms.filter((p) => p.account.status === "connected").length ?? 0;
-  const stepsLeft = !!data?.platforms.some((p) => needsGuide(p) && !fullyReady(p));
+  const stepsLeft = (data?.platforms ?? []).filter((p) => needsGuide(p) && !fullyReady(p)).map((p) => p.platform);
   return (
     <>
-      {stepsLeft ? <BeforeYouStart /> : null}
+      <BeforeYouStart need={stepsLeft} />
       {error && !data ? <ErrorPanel message={error} onRetry={() => void reload()} /> : null}
       {error && !data ? null : (
         <>

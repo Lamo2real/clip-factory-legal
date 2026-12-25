@@ -4,6 +4,8 @@ import { useState } from "react";
 import { api } from "../../../api/index.ts";
 import { friendlyMessage } from "../../../api/errors.ts";
 import type { KeysMode, Platform, PlatformSetup } from "../../../api/types.ts";
+import { Icon } from "../../../components/Icon.tsx";
+import { PlatformMark } from "../../../components/PlatformMark.tsx";
 import { useToast } from "../../../components/Toasts.tsx";
 import { navigate } from "../../../lib/router.ts";
 import { GUIDES } from "../../../setup/index.ts";
@@ -41,20 +43,33 @@ const BEFORE: [Platform, string][] = [
   ["x", "Costs money: about $1.50 for 100 clips. Need: a card."],
 ];
 
-export function BeforeYouStart() {
+/** `need`: the places this person sets up step by step (the owner: all five). Nothing when TikTok is the only one: the
+ * Mac way needs no steps. */
+export function BeforeYouStart({ need = BEFORE.map(([p]) => p) }: { need?: readonly Platform[] }) {
+  if (!need.some((p) => p !== "tiktok")) return null;
+  const minutes = need.reduce((n, p) => n + GUIDES[p].minutes, 0);
   return (
     <div className="setup-before glass" data-help="setup-before">
-      <p className="setup-before__line">About 2 hours in all. Stop any time.</p>
+      <p className="setup-before__line">{minutes >= 105 ? `About ${Math.round(minutes / 60)} hours` : `About ${minutes} minutes`} in all. Stop any time.</p>
       <details className="cr-fold">
-        <summary>Before you start</summary>
-        <ol>
-          {BEFORE.map(([p, need]) => (
-            <li key={p}>
-              <strong>{GUIDES[p].name}</strong>: {GUIDES[p].minutes} minutes. {need}
-            </li>
-          ))}
-        </ol>
-        <p>Use one computer and one browser.</p>
+        <summary className="cr-fold__q">
+          <Icon name="info" size={18} />
+          <span>Before you start</span>
+          <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+        </summary>
+        <div className="cr-fold__body">
+          <ul className="setup-before__list">
+            {BEFORE.filter(([p]) => need.includes(p)).map(([p, line]) => (
+              <li key={p}>
+                <PlatformMark platform={p} size={18} />
+                <span>
+                  <strong>{GUIDES[p].name}</strong>, {GUIDES[p].minutes} minutes. {line}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p>Use one computer and one browser.</p>
+        </div>
       </details>
     </div>
   );

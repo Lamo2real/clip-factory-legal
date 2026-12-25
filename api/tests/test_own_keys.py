@@ -373,3 +373,30 @@ def test_only_the_owner_allows_payment_reading(call: Call) -> None:
     owner_keys(call, "youtube")
     status, body = call("POST", "/v1/accounts/youtube/connect", {"grant": "payments"}, sub=OTHER)
     assert (status, body["error"]["code"]) == (403, "owner_only")
+
+
+def test_a_refused_facebook_login_leaves_the_old_page_alone(
+    people: db.Store,  # noqa: F811
+    oauth_env: OAuthEnv,
+) -> None:
+    def page(page_id: str, fb_user: str) -> Linked:
+        token = {"accessToken": "AT", "userId": fb_user}
+        return Linked("connected", token=token, account={"accountId": page_id, "handle": "Page"})
+
+    callback.save(people, oauth_env, MEMBER, "facebook", page("page-1", "fb-1"))
+    assert tenant.claim_account(people, "33333333-4444-5555-6666-777777777777", "meta", "fb-2")
+    with pytest.raises(callback.AccountTaken):
+        callback.save(people, oauth_env, MEMBER, "facebook", page("page-2", "fb-2"))
+    assert tenant.account_holder(people, "facebook", "page-1") == MEMBER
+    assert tenant.account_holder(people, "facebook", "page-2") is None
+
+
+def test_a_member_never_gets_the_owners_scope(
+    call: Call, secrets_client: FakeSecretsManager, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner_keys(call, "youtube")
+    before = secret(secrets_client, "youtube")
+    monkeypatch.setattr(tenant, "secret_scope", lambda store, user_id: "")  # as if the owner pointer were gone
+    assert call("PUT", "/v1/setup/youtube/keys", MINE["youtube"], sub=OTHER)[0] == 503
+    assert call("DELETE", "/v1/setup/youtube/keys", sub=OTHER)[0] == 503
+    assert secret(secrets_client, "youtube") == before

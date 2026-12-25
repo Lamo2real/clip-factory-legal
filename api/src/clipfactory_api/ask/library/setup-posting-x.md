@@ -30,8 +30,8 @@ Clip Factory stops posting to X at **$10 a month**, and never puts links in X po
 - The developer websites work best on a computer. Use the same browser for every step.
 
 #### 3. Ask a grown-up for a card
-- X charges a little for every post.
-- You need a normal credit or debit card. Prepaid cards get no bonus.
+- X costs money: about $1.50 for 100 clips.
+- Get a normal credit or debit card. Ask a grown-up.
 
 ### Part 2: Make your X key
 
@@ -41,18 +41,14 @@ Clip Factory stops posting to X at **$10 a month**, and never puts links in X po
 - In the use-case box, copy the X use case.
 
 #### 5. Buy a few credits
-- Open **Billing**, then **Credits**. Save the card.
-- Buy the smallest amount. Set a spending limit of $10.
-- Leave auto-recharge OFF. (X matches your first auto-recharge up to $50. Clip Factory still says leave it off,
-  so a busy month can never spend more than you planned.)
-- X may add $20 for free after the first purchase.
+- **Billing** › **Credits**. Save the card with your grown-up.
+- Buy the smallest amount. Set a spending limit of $10. Auto-recharge OFF.
+- You should see your credit balance. X may add $20 free after the first purchase.
 
 #### 6. Create the app
-- Open **Apps**. Press **Create App** (or **New App**).
-- Name: copy the App name. Taken? Add your name.
-- Description: copy the X use case. Press **Create**.
-- Clip Factory does NOT need the API Key, API Secret, Bearer Token or Access Token.
-- If the box shows a **Client ID** and **Client Secret**, paste them now (step 10). Then press **Close**.
+- **Apps** › **Create App** (or **New App**). Paste the name and description. **Create**.
+- A box with keys opens. See **Client ID** and **Client Secret**? Paste them in step 10 first.
+- Then **Close**. You don't need the other keys.
 
 #### 7. Open the sign-in settings
 - Open your app, then **Keys & Tokens**.
