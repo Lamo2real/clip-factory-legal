@@ -4,14 +4,15 @@
 // what the tick asked of it, and a test may set:
 //   mac.account  the account a lane's profile is logged in to: "@name", {handle, uid}, or {[laneId]: one of those}.
 //                Its pages then have TikTok's session cookie and the passport answer names that account.
+//   mac.rows     what Studio › Posts lists (none by default).
 //   mac.text     what TikTok's page says (its visible text: "Verify to continue" is a puzzle).
 //   mac.ownerLogsInAfterMs  a visible window (the owner's) has the session this long after it opened; a hidden
 //                Chrome on the same profile still reads logged out (24 Nov 2026: the session wasn't kept).
 //   mac.onOpen   called with {lane, visible} each time a Chrome opens (something the owner does meanwhile).
-export const mac = { opened: [], windows: [], closedPorts: [], clearedPorts: [], quits: 0, quitsAt: [], visits: [], account: null, text: "", ownerLogsInAfterMs: null, sessionShownAt: null, onOpen: null };
+export const mac = { opened: [], windows: [], closedPorts: [], clearedPorts: [], quits: 0, quitsAt: [], visits: [], account: null, text: "", ownerLogsInAfterMs: null, sessionShownAt: null, onOpen: null, rows: [] };
 
 export function resetMac() {
-  Object.assign(mac, { opened: [], windows: [], closedPorts: [], clearedPorts: [], quits: 0, quitsAt: [], visits: [], account: null, text: "", ownerLogsInAfterMs: null, sessionShownAt: null, onOpen: null });
+  Object.assign(mac, { opened: [], windows: [], closedPorts: [], clearedPorts: [], quits: 0, quitsAt: [], visits: [], account: null, text: "", ownerLogsInAfterMs: null, sessionShownAt: null, onOpen: null, rows: [] });
 }
 
 const one = (a) => (!a ? null : typeof a === "string" ? { handle: a } : a);
@@ -66,7 +67,8 @@ function tiktokPage(laneId, visible) {
     getByRole: () => nothing(),
     getByText: () => nothing(),
     locator: () => nothing(),
-    $$eval: async () => [],
+    // Studio › Posts' rows (mac.rows: {id, href, text}); the account check reads only their links.
+    $$eval: async (_selector, fn) => (String(fn).includes("parentElement") ? mac.rows : mac.rows.map((r) => r.href)),
     evaluate: async (fn) => {
       const code = String(fn);
       const account = accountOf(laneId);

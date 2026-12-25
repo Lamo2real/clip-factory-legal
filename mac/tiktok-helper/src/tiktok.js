@@ -65,6 +65,9 @@ export const REASONS = {
   // 1.3.0, Clip Factory's lane: the disclosure didn't come out as the job says (on, off, or the wrong label).
   label: "Your Mac couldn't set TikTok's Branded content label the way this clip needs, so it didn't post. Tap Try again.",
   videoGone: "The video is gone. Make it again, then tap Try again.",
+  // Never twice on a guess: a clip Post may have been pressed for before.
+  pressedBefore: "Your Mac may have pressed Post for this before and doesn't see it on TikTok. Check your TikTok. Not there? Tap Try again.",
+  cantSee: "Your Mac couldn't read your TikTok posts, so it didn't press Post again. Tap Try again.",
 };
 
 /**
@@ -248,6 +251,12 @@ async function readPosts(page) {
     if (!prev || r.text.length > prev.text.length) seen.set(r.id, r);
   }
   return [...seen.values()];
+}
+
+/** Can these rows answer "is it on TikTok?": every row has its words, or Studio itself says there are none. */
+async function clearList(page, rows) {
+  if (rows.length) return rows.every((r) => String(r.text || "").trim());
+  return /\bno (posts|videos|content)\b/i.test(await visibleText(page));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -770,18 +779,27 @@ export async function post(page, job, file, onStep, opts = {}) {
   const { moved } = await checkAccount(page, opts);
   const session = await sessionHash(page);
   const before = moved ? await listPosts(page) : await readPosts(page);
+  const { press } = opts;
   if (kind !== "ws") {
     // A Clips Funded lane never matches older posts by caption (an older story's post could look like this one);
     // it relies on the server's never-twice rule and the baseline saved at pressing.
     const existing = findExisting(before, job.caption);
     if (existing) return { link: postLink(existing.href), sure: true, existing: true };
-  } else if (Array.isArray(opts.earlier) && opts.earlier.length) {
+  } else if (press?.known || opts.earlier?.length) {
     // The owner's Try again after a press ("Post it again? Only if it's not on your TikTok"): a row with this
     // caption that is new since that first press is that first post, so it is on TikTok already and nothing is
     // posted again. The Only me copy and older stories were there before the first press, so they never count.
-    const earlier = new Set(opts.earlier);
+    const earlier = new Set(opts.earlier || []);
     const first = findExisting(before.filter((r) => !earlier.has(r.id)), job.caption);
     if (first) return { link: postLink(first.href), sure: true, existing: true };
+  }
+  if (press) {
+    // Post may have been pressed for it before and no row is it. That only counts when the list could be read, and
+    // never presses again unless the owner asked (plan.js pressCheck).
+    if (!(await clearList(page, before))) throw new Stop(REASONS.cantSee, { unknown: true });
+    // A Clips Funded lane that lost that press can't tell an older story's row from this post's.
+    if (kind === "ws" && !press.known && findExisting(before, job.caption)) throw new Stop(REASONS.pressedBefore);
+    if (!press.mayPress) throw new Stop(REASONS.pressedBefore);
   }
   const baseline = before.map((r) => r.id);
 

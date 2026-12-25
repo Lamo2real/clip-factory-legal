@@ -33,11 +33,13 @@ import {
   beatTargets,
   claimFields,
   earlierIds,
+  ledgerPress,
   loginCheckDue,
   loginHold,
   nextAction,
   pickWork,
   pingExtras,
+  pressCheck,
   triedHere,
   wsAction,
   wsPingBody,
@@ -216,7 +218,9 @@ export function postOpts(lane, job) {
   // Rule 1 both ways: every other lane's account is refused (Clip Factory's for a Clips Funded job, Clips Funded's
   // for a Clip Factory clip).
   const others = otherAccounts(lane.root, lane.id);
-  const earlier = lane.kind === "ws" && job.pressedBefore ? lane.state.ledger[job.clipId]?.earlier : null;
+  const entry = lane.state.ledger[job.clipId];
+  const press = pressCheck(job, entry);
+  const earlier = lane.kind === "ws" && press ? entry?.earlier : null;
   return {
     kind: lane.kind,
     target,
@@ -224,6 +228,8 @@ export function postOpts(lane, job) {
     notHandles: others.handles,
     notUids: others.uids,
     ...(Array.isArray(earlier) && earlier.length ? { earlier } : {}),
+    // ``known``: this Mac's ledger holds that press, so it knows which rows are older than it.
+    ...(press ? { press: { ...press, known: ledgerPress(entry) !== null } } : {}),
     onWho: (res) => lane.onWho(res, target),
   };
 }
@@ -529,7 +535,13 @@ async function doPost(lane, job, { fresh = false, fr, relogged = false, queue = 
   // A fresh claim starts counting again; a resumed try counts on. A fresh claim also forgets the last try's press,
   // baseline and step (claimFields).
   const tries = (fresh ? 0 : mine.tries || 0) + 1;
-  lane.remember(job.clipId, claimFields({ device: state.device, tries, fresh, earlier: earlierIds(mine) }));
+  const pressed = ledgerPress(mine);
+  lane.remember(job.clipId, {
+    ...claimFields({ device: state.device, tries, fresh, earlier: earlierIds(mine) }),
+    // The claim forgets the last try's press, never that there was one (pressCheck).
+    ...(pressed ? { maybePressedAt: new Date(pressed).toISOString() } : {}),
+    ...(fresh && mine.pendingDone ? { pendingDone: null } : {}),
+  });
   // 1.3.0: the privacy this job sets, so tidy() lets the kept video go once the post is up with it.
   if (lane.kind === "clips") lane.remember(job.clipId, { privacy: job.privacy || "PUBLIC_TO_EVERYONE" });
   // The job's beat, from the claim until doPost returns (a logged-out try handed on to the next doPost keeps it).
@@ -583,7 +595,7 @@ async function doPost(lane, job, { fresh = false, fr, relogged = false, queue = 
       const retried = await beat.step(step, gate).catch((error) => {
         // This callback has not returned, so the button click cannot have happened.
         // On the next tick a server-side pressedAt still forces find-only recovery.
-        if (gate) lane.remember(job.clipId, { step: "authorization_failed" });
+        if (gate) lane.remember(job.clipId, { step: "authorization_failed", pressedAt: null });
         throw error;
       });
       await fr.step(STEP_WORDS[step] || step);
@@ -625,7 +637,7 @@ async function doPost(lane, job, { fresh = false, fr, relogged = false, queue = 
     await beat.stop();
     if (e instanceof Stop && e.unknown && !pressed && tries < MAX_TRIES) {
       // The account couldn't be read this time (nothing was posted): try again on a later tick, then stop.
-      log("post.who_unknown", { account: lane.id, ...jobIds(lane, job), tries });
+      log("post.who_unknown", { account: lane.id, ...jobIds(lane, job), tries, said: e.reason });
     } else if (e instanceof Stop) {
       if (e.detail) log("post.stop_detail", { account: lane.id, ...jobIds(lane, job), ...e.detail });
       if (e.wrongAccount) lane.event("wrong_account", { ...jobIds(lane, job), seen: e.seen, target: postTarget(lane, job) });
@@ -871,7 +883,7 @@ async function wsLanes({ api, state, settings: given, config, tokens, now, clips
       const action = wsAction(args);
       const entry = { id: lane.id, lane, status, helper, queue, target, args, action, loginRequest: helper?.loginRequest?.at || null };
       await lane.api.ping(pingFor(entry, { resumeDone }));
-      log("tick", { account: lane.id, action: action.action, publishingJobId: action.job?.clipId, waiting: queue.length, reason: action.reason, until: action.until });
+      log("tick", { account: lane.id, action: action.action, look: action.look, publishingJobId: action.job?.clipId, waiting: queue.length, reason: action.reason, until: action.until });
       for (const skip of action.skipped || []) log("never_twice.skip", { account: lane.id, ...skip });
       out.push(entry);
     } catch (e) {
@@ -1146,7 +1158,7 @@ export async function tick() {
       if (!(e instanceof ApiError && e.status === 400)) throw e;
       await api.ping(checkIn);
     }
-    log("tick", { action: action.action, clipId: action.job?.clipId, waiting: queue.length, reason: action.reason, until: action.until });
+    log("tick", { action: action.action, look: action.look, clipId: action.job?.clipId, waiting: queue.length, reason: action.reason, until: action.until });
     for (const skip of action.skipped || []) log("never_twice.skip", skip);
     // The one-time backfill ends by itself once no backlog clip is left (then the owner's rule again: runs and Uploads).
     // Only when the switch is on (an off switch reads as an empty queue) and the read really holds no backlog clip.
