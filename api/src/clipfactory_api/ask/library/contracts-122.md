@@ -1,5 +1,7 @@
 ## 122. If you were monetized (owner request, 2026-12-24)
 
+What each platform would have paid.
+
 BR-114, ADR-187.
 
 The owner: "i also want you to include how much i would have earned if i was monitized for each platform and a total

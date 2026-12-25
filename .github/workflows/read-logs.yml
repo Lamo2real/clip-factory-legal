@@ -76,7 +76,12 @@ jobs:
               then ($j | {level, event, job, jobId, step, index, what, kind, error, errorType, timedOut, outcome, status,
                           code, platform, result, reason, starts, sent, type, stopped, started, superseded, seconds, free, height, estBytes,
                           owners, days, rules, jsonrpc, signedIn, membership, runId, slot, mode, clips, note, ran,
-                          clipId, clipIds, where, awsCode, method, path,
+                          clipId, clipIds, where, awsCode, method, path, basis, metric, periods,
+                          rows: (.rows | if type == "number" then . else null end),
+                          skipped: (.skipped | if type == "number" then . else null end),
+                          platforms: (.platforms | if type == "number" then . else null end),
+                          errors: (.errors | if type == "number" then . else null end),
+                          done: (.done | if type == "number" or type == "boolean" then . else null end),
                           record: ((.record // null) | if type == "object" then ({status, errorType, metrics: (.metrics // null | if type == "object" then {durationMs, initDurationMs, billedDurationMs, maxMemoryUsedMB, memorySizeMB} | with_entries(select(.value != null)) else null end)} | with_entries(select(.value != null))) else null end),
                           errorMessage: ((.errorMessage // null) | if . then .[0:300] else null end),
                           eventType, routeKey, integrationError, authorizerError,
@@ -182,15 +187,16 @@ jobs:
           # Content Rewards (CONTRACTS §38/§39): cr.* events come from cf-prod-api, cf-prod-clip-flow and cf-prod-stats,
           # campaigns.* from cf-prod-campaigns. Auto-posting (§46): autopost.* from cf-prod-autopost (the hourly run) and
           # cf-prod-api (Practice run now, Private test run). The regex matches the JSON "event" value, also when Lambda
-          # wraps the line.
-          for fn in cf-prod-job-flow cf-prod-api cf-prod-clip-flow cf-prod-hooks cf-prod-campaigns cf-prod-stats cf-prod-autopost; do
-            echo "::group::/aws/lambda/$fn: job, posting, connect, Content Rewards and auto-posting events, errors, timeouts"
+          # wraps the line. Money (§25): money.* and money.audience_* (countries: the basis, the metric, Meta's error code;
+          # only counts and states, never an amount or a name) from cf-prod-money.
+          for fn in cf-prod-job-flow cf-prod-api cf-prod-clip-flow cf-prod-hooks cf-prod-campaigns cf-prod-stats cf-prod-autopost cf-prod-money; do
+            echo "::group::/aws/lambda/$fn: job, posting, connect, Content Rewards, auto-posting and money events, errors, timeouts"
             if [ -z "$(aws logs describe-log-groups --log-group-name-prefix "/aws/lambda/$fn" \
                   --query "logGroups[?logGroupName=='/aws/lambda/$fn'].logGroupName" --output text)" ]; then
               echo "no log group /aws/lambda/$fn"; echo "::endgroup::"; continue
             fi
             query "/aws/lambda/$fn" "fields @timestamp, @logStream, @message
-              | filter @message like /(?i)error|exception|traceback|timeout|timed out|job_flow\\.|clip_flow\\.|publish\\.|oauth\\.|hooks\\.|secrets\\.|callback|heartbeat|retry|event\\W{1,8}(cr|campaigns|autopost)\\./
+              | filter @message like /(?i)error|exception|traceback|timeout|timed out|job_flow\\.|clip_flow\\.|publish\\.|oauth\\.|hooks\\.|secrets\\.|callback|heartbeat|retry|event\\W{1,8}(cr|campaigns|autopost|money)\\./
               $job_filter
               | sort @timestamp asc | limit 2000"
             echo "::endgroup::"

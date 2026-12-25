@@ -180,7 +180,9 @@ export function macRow(job: PublishingJob, ctx: MacRowContext | null): MacRow | 
   // on my Mac), then Try again.
   const social = /Social accounts/i.test(mac.reason ?? "");
   const login = loginReason(mac.reason);
-  return { chip, tone: "coral", line: W.rowFailedWords(shortReason(mac.reason)), buttons: social ? ["social", "try_again"] : login ? ["set_up", "try_again"] : ["try_again"], look: "failed" };
+  // Post was pressed on an earlier try: it may be on TikTok, so he can say so, and Try again asks first.
+  const again: MacButton[] = mac.pressedBefore ? ["on_tiktok", "again_ask"] : ["try_again"];
+  return { chip, tone: "coral", line: W.rowFailedWords(shortReason(mac.reason)), buttons: social ? ["social", ...again] : login ? ["set_up", ...again] : again, look: "failed" };
 }
 
 /** A waiting or working Mac post: Review reads the posts again every 10 seconds while there is one. */

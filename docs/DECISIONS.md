@@ -2935,6 +2935,8 @@ likes, comments and shares; views are their own two choices.
 
 ## ADR-106 Upload to starts with every set-up place; no pick is remembered between clips
 
+Every set-up place is ticked.
+
 - **Context.** The owner's Review
   card showed only Facebook ticked with four places set up: the device pick saved after an earlier Upload (or Where clips go) beat the most-reach default.
 - **Decision.** `defaultUploadTo(ready)` returns every ready place (a campaign clip: the places it pays for). Taps change that one card only. `cf-upload-to` is neither read nor written. Where clips go stays in Settings and for the server, unchanged; auto-posting is untouched (§46).
@@ -2959,6 +2961,8 @@ likes, comments and shares; views are their own two choices.
 - **Decision.** `"24"`.
 
 ## ADR-111 Your take: own commentary on every clip, text plus a Polly voice
+
+Each clip gets your own take.
 
 - **Context.** In 2026 YouTube, Instagram, Facebook and TikTok show plain re-uploaded clips to fewer people; a crop and captions no longer count as original. The owner: "Yes, build it".
 - **Decision.** The model writes one short take per moment in the owner's style (§55). It is drawn above the captions and read by an Amazon Polly neural voice, mixed over the ducked clip sound. On by default; campaign clips and copies get none.
@@ -4210,3 +4214,21 @@ would otherwise leave with its tick.
   because small groups make percents jump.
 - **Limits.** Opened days start on 25 Dec 2026. Deleted videos leave the totals. Past a few thousand people this needs a
   scheduled job.
+
+## ADR-184 Mac sign-in
+
+Setup checks the sign-in.
+
+A saved sign-in can expire. Reuse the helper's existing refresh and rotation under the setup lock before opening
+Chrome. Ask for a new sign-in on `SignInNeeded` only. This keeps temporary connection failures from triggering
+a new login and keeps the background schedule unchanged.
+
+## ADR-191 One press
+
+Post is never pressed twice.
+
+Retry a transient server or network failure inside the same claim. Never repeat the click.
+Save a verified Studio link before reporting success so a lost reply needs no new upload.
+
+A helper that may have pressed Post keeps that fact across claims and looks on TikTok before any new post (§128). An
+unreadable list is no answer. Asking the owner once more costs a tap; a second copy cannot be taken back.

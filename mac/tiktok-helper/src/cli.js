@@ -26,7 +26,7 @@
 import { client, wsClient } from "./api.js";
 import { frame, yourTurn } from "./frame.js";
 import { askAndSaveLogin, forgetLogin, hasLogin, loginWindow } from "./login.js";
-import { accessToken, appConfig, freshTokens, readRefreshToken, saveRefreshToken, tokenSource } from "./auth.js";
+import { accessToken, appConfig, freshTokens, readRefreshToken, saveRefreshToken, signedInForSetup, tokenSource } from "./auth.js";
 import * as chrome from "./chrome.js";
 import { backLine, freshBacks, loginBack, sendBack } from "./hold.js";
 import { WS_ID, clipsLane, normalizeWsJob, wsFileName, wsLane } from "./lanes.js";
@@ -57,12 +57,12 @@ async function signIn(config) {
 
 async function setup() {
   const config = await appConfig();
+  let signedIn = await signedInForSetup(config);
   const prefix = `CognitoIdentityServiceProvider.${config.userPoolClientId}.`;
   const { browser, page } = await chrome.open(clipsLane(loadState(), null), { visible: true });
   const context = page.context();
   let tiktok = await loggedIn(page);
   const wasIn = tiktok;
-  let signedIn = Boolean(await readRefreshToken());
   if (!tiktok) await page.goto("https://www.tiktok.com/login?lang=en");
   let app = null;
   if (!signedIn) {

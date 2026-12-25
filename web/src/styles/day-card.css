@@ -1,0 +1,102 @@
+/* The picked day's card (components/DayCard.tsx: the Statistics and Money charts): beside its bar, or above the chart
+   where there is no room (tipPlace). It glides from day to day, and only fades in the first time. */
+.sx-tip {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  z-index: 2;
+  inline-size: 232px;
+  transform: translate(var(--tip-x, 0), -50%);
+  transition: transform 180ms var(--ease-out);
+  pointer-events: none;
+}
+.sx-tip[data-side="above"] {
+  inset-block: auto calc(100% + 8px);
+  inline-size: min(288px, 100%);
+  transform: translateX(var(--tip-x, 0));
+}
+.sx-tip__card {
+  display: grid;
+  padding: 16px;
+  border-radius: var(--r8);
+  /* Over bars and words: solid, so nothing reads through the numbers. */
+  background: rgb(var(--smoke-rgb));
+  box-shadow: var(--glass-shadow-float);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  line-height: 20px;
+  animation: sx-tip-in 160ms var(--ease-out);
+}
+@keyframes sx-tip-in {
+  from {
+    opacity: 0;
+  }
+}
+.sx-tip__day {
+  color: var(--ink-2);
+}
+.sx-tip__sum {
+  color: var(--ink-2);
+}
+.sx-tip__num {
+  color: var(--ink);
+  font-family: var(--font-num);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 36px;
+}
+.sx-tip__rows {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px 16px;
+}
+.sx-tip__row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.sx-tip__mark {
+  display: grid;
+  place-items: center;
+}
+.sx-tip__val {
+  font-family: var(--font-num);
+  font-weight: 600;
+  text-align: right;
+}
+.sx-tip__row.is-zero .sx-tip__name,
+.sx-tip__row.is-zero .sx-tip__val {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+/* Above the chart (a phone) each mark stands for its name, three to a row, so the card stays low. */
+.sx-tip[data-side="above"] .sx-tip__rows.is-compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+.sx-tip[data-side="above"] .sx-tip__rows.is-compact .sx-tip__row {
+  grid-template-columns: 18px auto;
+  justify-content: start;
+}
+.sx-tip[data-side="above"] .sx-tip__rows.is-compact .sx-tip__name {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-tip {
+    transition: none;
+  }
+  .sx-tip__card {
+    animation: none;
+  }
+}
+/* What a row or a footer says in words (Money's "No data" and whose estimate it is). */
+.sx-tip__note {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+}
+@media print {
+  .sx-tip {
+    display: none;
+  }
+}

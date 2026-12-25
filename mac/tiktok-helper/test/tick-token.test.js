@@ -140,6 +140,10 @@ function clipFactory({ clipsQueue = [], wsQueue = [], clipsHelper = null, wsHelp
     "POST /v1/clips/c1/tiktok/mac/stopped": (body) => stop(lanes.clips, "c1", body),
     "POST /v1/clips/c1/tiktok/mac/logged-in": () => loggedIn(lanes.clips, "c1", "needsYouClipId"),
     "GET /v1/posts?clipId=c1": () => ({ posts: [] }),
+    "POST /v1/clips/c1/tiktok/mac/done": () => {
+      lanes.clips.queue = lanes.clips.queue.filter((j) => j.clipId !== "c1");
+      return { clip: {}, posts: [] };
+    },
     [`GET ${W}/tiktok/mac?version=${VERSION}`]: () => ({
       on: true,
       helper: lanes.ws.helper,
@@ -684,4 +688,109 @@ test("a puzzle while logged in is a stop with no code; a server from before §47
   stops = server.calls.filter((c) => c.route === "POST /v1/clips/c1/tiktok/mac/stopped");
   assert.deepEqual(stops.map((c) => [c.status, c.body.code]), [[400, "login"], [200, undefined]]);
   assert.equal(server.lanes.clips.helper.state, "needs_you");
+});
+
+// --- Never twice: a press may have happened (23 Dec 2026) -----------------------------------------------------------
+// On 22 Dec Post was pressed for a clip and it never showed on TikTok. The next day the helper made a new post of it.
+// Once a press may have happened, it looks in Studio › Posts first, and only a clear "not there" plus the owner's Try
+// again may press again.
+
+const PRESSED_AT = "2026-11-23T03:00:00.000Z"; // the day before START
+const PRESSED_ENTRY = { c1: { device: "mac-tick-token", step: "finding", tries: 1, pressedAt: PRESSED_AT, baseline: ["7000000000000000001"], sentStep: "pressing" } };
+const row = (n, text, handle = "lamo.clips") => ({ id: `700000000000000000${n}`, href: `https://www.tiktok.com/@${handle}/video/700000000000000000${n}`, text });
+const OTHER_ROWS = [row(1, "a cat video")];
+const STOPS = "POST /v1/clips/c1/tiktok/mac/stopped";
+const uploadVisits = () => mac.visits.filter((v) => v.url.includes("/tiktokstudio/upload")).length;
+const ledger = () => JSON.parse(fs.readFileSync(path.join(base, "state.json"), "utf8")).ledger.c1;
+
+/** One tick on a Mac logged in as @lamo.clips, with ``rows`` in Studio › Posts. */
+async function pressTick(t, { entry = null, job = {}, rows = OTHER_ROWS, more = [] } = {}) {
+  freshMac({ ...CF_ACCOUNT, ledger: entry || {} });
+  t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: START });
+  mac.account = { clips: "@lamo.clips" };
+  mac.rows = rows;
+  mac.more = [...more];
+  const server = clipFactory({ clipsQueue: [{ ...clipsJob, ...job }] });
+  await onClock(t, tick);
+  return server;
+}
+const stopsOf = (server) => server.calls.filter((c) => c.route === STOPS).map((c) => c.body.reason);
+
+test("this Mac pressed Post yesterday and the clip waits again with no Try again after it: it looks, never uploads, and asks", async (t) => {
+  const server = await pressTick(t, { entry: PRESSED_ENTRY });
+  assert.equal(uploadVisits(), 0);
+  assert.deepEqual(stopsOf(server), [REASONS.pressedBefore]);
+  assert.equal(ledger().maybePressedAt, PRESSED_AT); // the claim never forgets the press
+
+  // His Try again after that: it looks once more, still not there, and only now makes a new post.
+  server.tryAgain("clips", "c1");
+  server.lanes.clips.queue[0].againAt = new Date(Date.now()).toISOString();
+  await onClock(t, tick);
+  assert.equal(uploadVisits(), 1);
+});
+
+test("a press yesterday, and Studio's list shows the clip: its link is kept and nothing is uploaded", async (t) => {
+  const server = await pressTick(t, { entry: PRESSED_ENTRY, rows: [...OTHER_ROWS, row(2, "hi")] });
+  assert.equal(uploadVisits(), 0);
+  const done = server.calls.find((c) => c.route === "POST /v1/clips/c1/tiktok/mac/done");
+  assert.equal(done.body.link, "https://www.tiktok.com/@lamo.clips/video/7000000000000000002");
+});
+
+for (const [name, rows] of [["no rows at all", []], ["rows without their words", [row(1, "")]]]) {
+  test(`his Try again after a press, but Studio's list is unreadable (${name}): not a clear answer, so no upload`, async (t) => {
+    const again = { pressedBefore: PRESSED_AT, againAt: "2026-11-24T02:00:00.000Z" };
+    const server = await pressTick(t, { job: again, rows });
+    assert.equal(uploadVisits(), 0);
+    assert.deepEqual(stopsOf(server), []); // tried again on a later tick, then (the third time) it asks
+    await onClock(t, tick);
+    await onClock(t, tick);
+    assert.equal(uploadVisits(), 0);
+    assert.deepEqual(stopsOf(server), [REASONS.cantSee]);
+  });
+}
+
+test("his Try again after a press (the server's record, this Mac's file lost) and a clear list without it: a new post", async (t) => {
+  await pressTick(t, { job: { pressedBefore: PRESSED_AT, againAt: "2026-11-24T02:00:00.000Z" } });
+  assert.equal(uploadVisits(), 1);
+});
+
+test("a press the server never agreed to (authorization_failed) is no press: the clip goes as usual", async (t) => {
+  const entry = { c1: { ...PRESSED_ENTRY.c1, step: "authorization_failed", sentStep: "settings" } };
+  await pressTick(t, { entry, rows: [] });
+  assert.equal(uploadVisits(), 1);
+});
+
+test("a Clips Funded post tried again after a press, with this Mac's file lost: a row with its words is not a clear no", async (t) => {
+  freshMac({
+    ...CF_ACCOUNT,
+    ws: { stories: { port: 9340, ledger: {}, posted: [], lastPressedAt: null, account: { handle: "@clips.funded", setUpAt: "2026-11-23T20:00:00.000Z" } } },
+  });
+  t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: START });
+  mac.account = { "ws:stories": "@clips.funded" };
+  mac.rows = [row(3, "the heist", "clips.funded")];
+  const server = clipFactory({ wsQueue: [{ ...wsJob, pressedBefore: PRESSED_AT, againAt: "2026-11-24T02:00:00.000Z" }] });
+  await onClock(t, tick);
+  assert.equal(uploadVisits(), 0);
+  const stops = server.calls.filter((c) => c.route === `POST ${W}/publishing/pj-1/mac/stopped`);
+  // It saw a row with these words, so it says that (never "doesn't see it") and names the way out: It's on TikTok.
+  assert.deepEqual(stops.map((c) => c.body.reason), [WS_REASONS.sameWords]);
+  assert.match(WS_REASONS.sameWords, /It's on TikTok/);
+});
+
+// Studio › Posts may show only its first rows until it is scrolled: "not there" is said only of the whole list.
+const AGAIN = { pressedBefore: PRESSED_AT, againAt: "2026-11-24T02:00:00.000Z" };
+
+test("his Try again after a press, and the post sits further down Studio's list: it is found, nothing is uploaded", async (t) => {
+  const server = await pressTick(t, { job: AGAIN, more: [[row(3, "a dog video")], [row(2, "hi")]] });
+  assert.equal(uploadVisits(), 0);
+  const done = server.calls.find((c) => c.route === "POST /v1/clips/c1/tiktok/mac/done");
+  assert.equal(done.body.link, "https://www.tiktok.com/@lamo.clips/video/7000000000000000002");
+});
+
+test("his Try again after a press, and Studio's list never ends: not a clear answer, so no upload", async (t) => {
+  const endless = Array.from({ length: 1000 }, (_, i) => [{ ...row(1, "an old video"), id: `71000000000000${10000 + i}` }]);
+  await pressTick(t, { job: AGAIN, more: endless });
+  await onClock(t, tick);
+  await onClock(t, tick);
+  assert.equal(uploadVisits(), 0);
 });

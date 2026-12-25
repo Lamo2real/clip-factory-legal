@@ -688,27 +688,6 @@ a.dash-shared:hover {
     animation: none;
   }
 }
-.dash-tip {
-  position: absolute;
-  top: -6px;
-  translate: -50% -100%;
-  padding: var(--s6) var(--s3);
-  border-radius: var(--r8);
-  /* Over the bars: nearly solid, lit from above like a menu. */
-  background: var(--glass-light-menu), rgb(var(--smoke-rgb) / 0.94);
-  box-shadow: var(--light-rim-sm), var(--light-shadow-3);
-  color: var(--ink);
-  font-size: var(--fs-xs);
-  font-weight: 650;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.dash-tip[data-align="start"] {
-  translate: -12px -100%;
-}
-.dash-tip[data-align="end"] {
-  translate: calc(-100% + 12px) -100%;
-}
 .dash-chart__under {
   display: flex;
   flex-wrap: wrap;

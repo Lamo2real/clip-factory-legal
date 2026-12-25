@@ -11,6 +11,7 @@ import { friendlyMessage } from "./api/errors.ts";
 import { A } from "../components/ui.tsx";
 import { Glide } from "../components/Glide.tsx";
 import { usePoll } from "../lib/hooks.ts";
+import { PressLabel, usePressState } from "../lib/press.tsx";
 import { calmNow, DRAW_TOKENS, useDrawIn } from "../lib/drawIn.tsx";
 import { storiesApi } from "./api/client.ts";
 import { Count, RoundGlassButton } from "./glass/index.ts";
@@ -405,16 +406,31 @@ export function StLoading({ label = "Getting it ready…" }: { label?: string })
   );
 }
 
-/** Something did not load: the sentence the server gave, and Try again, on a coral-tinted glass card. */
-export function StError({ message, onRetry }: { message: string; onRetry?: () => void }) {
+/**
+ * Something did not load: the sentence the server gave, and Try again, on a coral-tinted glass card. The button shows
+ * it is trying, and shakes when `onRetry` answers false: a second failure reads the same sentence, so without this the
+ * tap would seem to do nothing.
+ */
+export function StError({ message, onRetry }: { message: string; onRetry?: () => unknown }) {
+  const press = usePressState();
+  const busy = press.state === "busy";
   return (
     <div className="st-error st-glass st-glass--tinted" role="alert">
       <StMascot mood="oops" tone="coral" size={84} />
       <p>{message}</p>
       {onRetry ? (
-        <StButton main onClick={onRetry}>
-          <StIcon name="retry" size={20} />
-          Try again
+        <StButton
+          main
+          aria-disabled={busy || undefined}
+          onClick={() => {
+            if (!busy) void press.run(onRetry);
+          }}
+        >
+          {/* No tick: a load that worked takes this card away, and not every loader says whether it worked. */}
+          <PressLabel state={press.state === "done" ? "idle" : press.state} busy="Trying…">
+            <StIcon name="retry" size={20} />
+            Try again
+          </PressLabel>
         </StButton>
       ) : null}
     </div>
@@ -546,7 +562,7 @@ function dashSnap(ws: string): DashSnap {
 }
 
 /** The dashboard of `ws`, polled every 15 s (§45.16.4) while something shows it (not while Clip Factory is on screen). */
-export function useDashboard(ws: string): DashSnap & { reload: () => void } {
+export function useDashboard(ws: string): DashSnap & { reload: () => Promise<boolean> } {
   const active = useAppActive();
   const snap = useSyncExternalStore(
     (fn) => {
@@ -561,7 +577,8 @@ export function useDashboard(ws: string): DashSnap & { reload: () => void } {
     if (active && Date.now() - (dashAt.get(ws) ?? 0) > 2000) refreshDashboard(ws).catch(() => undefined);
   }, [ws, active]);
   usePoll(() => refreshDashboard(ws), active, 15_000);
-  return { ...snap, reload: () => void refreshDashboard(ws).catch(() => undefined) };
+  // (false: it failed again, for the button that asked)
+  return { ...snap, reload: () => refreshDashboard(ws).then(() => true, () => false) };
 }
 
 /** Test hook: forget the shared dashboard. */

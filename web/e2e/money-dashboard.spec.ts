@@ -414,8 +414,11 @@ test.describe("flows", () => {
     await plot.scrollIntoViewIfNeeded();
     const box = (await plot.boundingBox())!;
     await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
-    await expect(page.locator(".dash-tip")).toContainText("Mon 16 Nov · $");
-    await expect(page.locator(".dash-tip")).toContainText("Apps' estimates");
+    const card = page.locator(".dash-chart .sx-tip__card");
+    await expect(card.locator(".sx-tip__day")).toHaveText("Mon 16 Nov");
+    await expect(card.locator(".sx-tip__sum")).toHaveText(/^\$\d/);
+    await expect(card.locator(".sx-tip__row .mark")).toHaveCount(2);
+    await expect(card).toContainText("Apps' estimates");
     await expect(page.locator(".dash-chart [aria-live]")).toContainText("Mon 16 Nov");
     await page.getByRole("button", { name: "Show as a list" }).click();
     await expect(page.locator(".dash-chart__list li")).toHaveCount(30);

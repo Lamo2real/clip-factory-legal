@@ -84,6 +84,15 @@ results cf-prod-autopost \
   '{"level": "info", "event": "autopost.planned", "ts": "2026-11-22T10:00:01+00:00", "runId": "2026-11-22T10:00:00.000Z#scheduled", "mode": "live", "clips": 1, "note": ""}' \
   '{"level": "error", "event": "autopost.owner_failed", "ts": "2026-11-22T10:00:02+00:00", "userId": "user-secret-42", "slot": "2026-11-22T10:00:00.000Z", "error": "Boom"}'
 
+# cf-prod-money: the viewer countries' lines and the run's counts. Fields that are not counts or states (an example
+# key, a list of error texts) are left out.
+results cf-prod-money \
+  '{"level": "info", "event": "money.audience_refused", "ts": "2026-11-22T11:00:00+00:00", "platform": "instagram", "metric": "engaged_audience_demographics", "code": "100"}' \
+  '{"level": "warning", "event": "money.audience_keys", "ts": "2026-11-22T11:00:01+00:00", "basis": "views", "skipped": 2, "example": "odd-key-secret"}' \
+  '{"level": "info", "event": "money.run", "ts": "2026-11-22T11:00:02+00:00", "platforms": 5, "rows": 12, "errors": 0}' \
+  '{"level": "warning", "event": "money.time_budget", "ts": "2026-11-22T11:00:03+00:00", "owners": 3, "done": 1}' \
+  '{"level": "warning", "event": "money.windows_failed", "ts": "2026-11-22T11:00:04+00:00", "periods": "28,7", "errors": "error-text-secret", "rows": ["row-secret"]}'
+
 # Three CRCONN items: the pilot case (refused, email sent, steps as a string set), a connected one (steps as a list,
 # sign-in date far ahead) and a connected one past its sign-in date (the setup page says sign in again).
 cat >"${work}/crconn.json" <<'JSON'
@@ -123,11 +132,11 @@ fi
 
 # 2. cf-prod-campaigns and cf-prod-stats are read, next to the groups read before.
 missing=""
-for fn in cf-prod-job-flow cf-prod-api cf-prod-clip-flow cf-prod-hooks cf-prod-campaigns cf-prod-stats cf-prod-autopost; do
+for fn in cf-prod-job-flow cf-prod-api cf-prod-clip-flow cf-prod-hooks cf-prod-campaigns cf-prod-stats cf-prod-autopost cf-prod-money; do
   [ -f "${work}/queries/q-${fn}" ] || missing="${missing} ${fn}"
 done
 if [ -z "$missing" ]; then
-  ok "the Lambda log groups read include cf-prod-campaigns, cf-prod-stats and cf-prod-autopost"
+  ok "the Lambda log groups read include cf-prod-campaigns, cf-prod-stats, cf-prod-autopost and cf-prod-money"
 else
   not_ok "no query for:${missing}"
 fi
@@ -146,6 +155,9 @@ for q in "${work}"/queries/q-cf-prod-*; do
     || ! matches "$re" '{"level": "info", "event": "autopost.planned", "runId": "x#scheduled"}' \
     || ! matches "$re" '{"message": "{\"level\": \"info\", \"event\": \"autopost.tick\"}"}' \
     || ! matches "$re" '{"level": "warning", "event": "stats.read_failed", "platform": "facebook", "status": 400, "code": "100", "error": ""}' \
+    || { [ "$q" = "${work}/queries/q-cf-prod-money" ] \
+      && ! { matches "$re" '{"level": "info", "event": "money.run", "rows": 1}' \
+        && matches "$re" '{"level": "info", "event": "money.audience_refused", "code": "100"}'; }; } \
     || matches "$re" '{"level": "info", "event": "stats.polled", "note": "ocr.done", "descr.": 1}'; then
     bad="${bad} $(basename "$q")"
   fi
@@ -176,6 +188,18 @@ if grep -q '"event":"autopost.planned","runId":"2026-11-22T10:00:00.000Z#schedul
   ok "autopost.* lines are printed (runId, mode, clips, note, slot, error) without the owner's id"
 else
   not_ok "auto-posting lines missing or carrying the owner's id: $(grep -n autopost "$log" || true)"
+fi
+
+# 4b2. Money lines: the countries' basis, metric and code and the run's counts, never an example key or error text.
+if grep -q '"event":"money.audience_refused","code":"100","platform":"instagram","metric":"engaged_audience_demographics"' "$log" \
+  && grep -q '"event":"money.audience_keys","basis":"views","skipped":2' "$log" \
+  && grep -q '"event":"money.run","rows":12,"platforms":5,"errors":0' "$log" \
+  && grep -q '"event":"money.time_budget","owners":3,"done":1' "$log" \
+  && grep -q '"event":"money.windows_failed","periods":"28,7"}' "$log" \
+  && ! grep -qE 'odd-key-secret|error-text-secret|row-secret' "$log"; then
+  ok "money.* lines are printed (basis, metric, code, counts) without example keys or error texts"
+else
+  not_ok "money lines wrong: $(grep -n money "$log" || true)"
 fi
 
 # 4c. Speed numbers: time per route from the HTTP API's access log, and run times with cold starts of both API Lambdas,

@@ -99,7 +99,7 @@ fn size_of(f: &Value, duration: f64) -> Option<u64> {
     let approx = f.get("filesize_approx").and_then(Value::as_u64);
     exact.or(approx).or_else(|| {
         let tbr = f.get("tbr").and_then(Value::as_f64)?;
-        (duration > 0.0).then(|| (tbr * 1000.0 / 8.0 * duration) as u64)
+        (duration > 0.0).then_some((tbr * 1000.0 / 8.0 * duration) as u64)
     })
 }
 

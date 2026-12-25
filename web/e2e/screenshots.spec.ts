@@ -351,7 +351,7 @@ for (const size of [
 }
 
 // Action motions mid-way (docs/CONTRACTS.md §20.10): in the /__motion gallery, the six main kinds are tapped and
-// paused at 50 % with document.getAnimations(), then the gallery grid is captured, light and dark, 375 and 1440 px.
+// paused at 50 % with document.getAnimations(), then the grid of action kinds is captured, light and dark, 375 and 1440 px.
 for (const width of [375, 1440] as const) {
   for (const scheme of ["light", "dark"] as const) {
     test.describe(`motion ${width} ${scheme}`, () => {
@@ -361,7 +361,7 @@ for (const width of [375, 1440] as const) {
         await settle(page);
         for (const kind of ["send", "keep", "delete", "refresh", "save", "copy"]) await tapAct(page.locator(`[data-kind="${kind}"]`));
         await pauseActs(page, 0.5);
-        await page.locator(".motion-gallery__grid").screenshot({ path: join(dir, `motion-mid-${scheme}-${width}.png`) });
+        await page.locator('[data-gallery="actions"]').screenshot({ path: join(dir, `motion-mid-${scheme}-${width}.png`) });
       });
     });
   }

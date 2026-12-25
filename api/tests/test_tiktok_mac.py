@@ -3102,3 +3102,68 @@ def test_content_rewards_counts_its_30_minutes_from_the_macs_press(
         iso(pressed + timedelta(minutes=25)),
         iso(pressed + timedelta(minutes=30)),
     )
+
+
+def test_retry_press_rechecks_switches_and_preserves_the_original_press(
+    call: Call, store: db.Store, clock: Clock
+) -> None:
+    _mac_on(call)
+    call("PUT", "/v1/settings", {"autoPost": {"on": True}})
+    clip_id = _mac_clip(store, source="auto")["clipId"]
+    assert _claim(call, clip_id)[0] == 200
+    path = f"/v1/clips/{clip_id}/tiktok/mac/step"
+    retry = {"device": DEVICE, "step": "pressing", "retryPress": True, "attempt": 1}
+    assert call("POST", path, {**retry, "attempt": None})[0] == 400
+    assert call("POST", path, {**retry, "step": "finding"})[0] == 400
+    assert call("POST", path, {**retry, "retryPress": "yes"})[0] == 400
+    assert _step(call, clip_id, "pressing")[0] == 200
+    first = _raw_post(store, clip_id)["macPressedAt"]
+    clock.now = NOW + timedelta(seconds=2)
+    assert call("POST", path, retry)[0] == 200
+    assert _raw_post(store, clip_id)["macPressedAt"] == first
+    assert call("POST", path, {**retry, "attempt": 2})[0] == 409
+    call("PUT", "/v1/settings", {"autoPost": {"on": False}})
+    assert call("POST", path, retry)[0] == 409
+    call("PUT", "/v1/settings", {"autoPost": {"on": True}})
+    _mac_on(call, False)
+    assert call("POST", path, retry)[0] == 409
+    assert _step(call, clip_id, "finding")[0] == 200
+    _mac_on(call)
+    assert call("POST", path, retry)[0] == 409
+
+
+def test_what_the_helpers_never_twice_check_reads_after_a_try_again(call: Call, store: db.Store, clock: Clock) -> None:
+    """§128: a press the server recorded comes back as ``pressedBefore`` and survives the next claim; a stop the server
+    saw no press for gives only ``againAt``, so the helper's own ledger is what remembers that press."""
+    _mac_on(call)
+    pressed = _mac_clip(store)["clipId"]
+    unseen = _mac_clip(store)["clipId"]
+    for clip_id in (pressed, unseen):
+        assert _claim(call, clip_id)[0] == 200
+    assert _step(call, pressed, "pressing")[0] == 200
+    first = _raw_post(store, pressed)["macPressedAt"]
+    for clip_id in (pressed, unseen):
+        path = f"/v1/clips/{clip_id}/tiktok/mac/stopped"
+        assert call("POST", path, {"device": DEVICE, "reason": "No."})[0] == 200
+    assert _retry(call, pressed, {})[0] == 409  # never again by itself
+    clock.now = NOW + timedelta(minutes=31)
+    assert _retry(call, pressed, {"notOnTikTok": True})[0] == 200
+    assert _retry(call, unseen, {})[0] == 200
+    status, body = _claim(call, pressed)
+    assert status == 200
+    assert (body["job"]["pressedBefore"], body["job"]["againAt"]) == (first, iso(clock.now))
+    status, body = _claim(call, unseen)
+    assert status == 200
+    assert body["job"]["againAt"] == iso(clock.now)
+    assert "pressedBefore" not in body["job"]
+
+
+def test_a_members_mac_can_never_retry_the_owners_press(call: Call, store: db.Store) -> None:
+    from conftest import OTHER
+
+    _mac_on(call)
+    clip_id = _mac_clip(store)["clipId"]
+    assert _claim(call, clip_id)[0] == 200
+    body = {"device": DEVICE, "step": "pressing", "retryPress": True, "attempt": 1}
+    assert call("POST", f"/v1/clips/{clip_id}/tiktok/mac/step", body, sub=OTHER)[0] == 404
+    assert "macPressedAt" not in _raw_post(store, clip_id)

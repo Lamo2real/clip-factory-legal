@@ -25,6 +25,33 @@ export function neverTwice(job) {
 }
 
 /**
+ * When this Mac's own ledger says Post may have been pressed for a clip or job (ms), or null. Every claim carries it
+ * on as ``maybePressedAt``. A pressing the server never agreed to (``authorization_failed``) was never clicked. Ids
+ * from before an earlier press with no time left (an older helper's ledger) read as 0: a press, long ago.
+ */
+export function ledgerPress(entry) {
+  const times = [entry?.maybePressedAt, entry?.step === "authorization_failed" ? null : entry?.pressedAt]
+    .map((t) => (t ? Date.parse(t) : NaN))
+    .filter(Number.isFinite);
+  if (times.length) return Math.max(...times);
+  return Array.isArray(entry?.earlier) && entry.earlier.length ? 0 : null;
+}
+
+/**
+ * Never twice on a guess: null when nothing says Post was ever pressed for it. Otherwise the helper reads Studio ›
+ * Posts first and posts only when that list clearly does not hold it, and ``mayPress`` says the owner asked for it:
+ * the server's ``pressedBefore`` (``neverTwice`` already held it to a Try again after the find window), or, for a
+ * press only this Mac remembers, a Try again at least that long after it.
+ * @returns {{mayPress: boolean}|null}
+ */
+export function pressCheck(job, entry) {
+  if (job.pressedBefore) return { mayPress: true };
+  const at = ledgerPress(entry);
+  if (at === null) return null;
+  return { mayPress: Date.parse(job.againAt || "") >= at + FIND_FOR_MS };
+}
+
+/**
  * @param {object} args
  * @param {boolean} args.on            Clip Factory's switch (tiktokMac.on)
  * @param {Array<object>} args.queue   MacJob[] from GET /v1/tiktok/mac, in the server's order
@@ -44,7 +71,11 @@ export function nextAction(args) {
     if (why && !skipped.some((s) => s.clipId === job.clipId)) skipped.push({ clipId: job.clipId, why });
     return !why;
   };
-  const result = pick(args, may);
+  let result = pick(args, may);
+  // A post or resume of a clip that may have been pressed before looks in Studio › Posts first (pressCheck).
+  if ((result.action === "post" || result.action === "resume") && pressCheck(result.job, args.state.ledger?.[result.job.clipId])) {
+    result = { ...result, look: true };
+  }
   return skipped.length ? { ...result, skipped } : result;
 }
 
@@ -197,7 +228,7 @@ export function claimFields({ device, tries, fresh, earlier = null }) {
 /** The Studio ids from before every press of this job so far (its ledger entry): what ``earlier`` keeps. */
 export function earlierIds(entry) {
   const ids = [...(Array.isArray(entry?.earlier) ? entry.earlier : [])];
-  if (entry?.pressedAt && Array.isArray(entry.baseline)) for (const id of entry.baseline) if (!ids.includes(id)) ids.push(id);
+  if (entry?.pressedAt && entry.step !== "authorization_failed" && Array.isArray(entry.baseline)) for (const id of entry.baseline) if (!ids.includes(id)) ids.push(id);
   return ids.slice(-500);
 }
 
