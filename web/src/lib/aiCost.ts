@@ -31,9 +31,11 @@ export function minutes(m: number): string {
 }
 
 /** The average a finished job cost, over the jobs that show a cost (Jobs header chip); null when none do. */
-export function averageCost(jobs: readonly Pick<Job, "status" | "aiCost">[]): number | null {
-  const costs = jobs.filter((j) => j.status === "ready").flatMap((j) => aiCostOf(j)?.totalDollars ?? []);
-  return costs.length ? costs.reduce((a, b) => a + b, 0) / costs.length : null;
+export function averageCost(jobs: readonly Pick<Job, "status" | "aiCost">[]): { dollars: number; estimated: boolean } | null {
+  const costs = jobs.filter((j) => j.status === "ready").flatMap((j) => aiCostOf(j) ?? []);
+  if (!costs.length) return null;
+  // One estimate in it makes the average an estimate (§51: an estimate says "about").
+  return { dollars: costs.reduce((a, c) => a + c.totalDollars, 0) / costs.length, estimated: costs.some((c) => c.estimated) };
 }
 
 /** The small line in the Jobs list. */

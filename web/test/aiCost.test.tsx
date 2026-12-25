@@ -96,10 +96,15 @@ describe("What this cost", () => {
 });
 
 describe("averageCost (the Jobs header chip)", () => {
-  const job = (status: Job["status"], total?: number) =>
-    ({ status, aiCost: total === undefined ? undefined : { ...cost, totalDollars: total } }) as Pick<Job, "status" | "aiCost">;
+  const job = (status: Job["status"], total?: number, estimated = false) =>
+    ({ status, aiCost: total === undefined ? undefined : { ...cost, totalDollars: total, estimated } }) as Pick<Job, "status" | "aiCost">;
   it("averages the finished jobs that show a cost", () => {
-    expect(averageCost([job("ready", 10), job("ready", 20), job("ready"), job("failed", 100), job("running", 50)])).toBe(15);
+    expect(averageCost([job("ready", 10), job("ready", 20), job("ready"), job("failed", 100), job("running", 50)])).toEqual({ dollars: 15, estimated: false });
+  });
+  it("is an estimate when any cost in it is one", () => {
+    expect(averageCost([job("ready", 10), job("ready", 20, true)])).toEqual({ dollars: 15, estimated: true });
+    // an estimate that is not averaged (a failed job) does not mark the figure
+    expect(averageCost([job("ready", 10), job("failed", 20, true)])).toEqual({ dollars: 10, estimated: false });
   });
   it("is null when no finished job shows a cost", () => {
     expect(averageCost([job("ready"), job("failed", 5)])).toBeNull();

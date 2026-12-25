@@ -279,13 +279,16 @@ html .page:has(> .jobs-tools) {
 }
 html .jobs-tools {
   margin: 0;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 /* §116: the average cost, a small see-through chip left of Select. */
 html .jobs-tools .jobs-average {
-  gap: 6px;
+  /* On a narrow phone the chip gives way, the figure going under its words, so it stays left of Select. */
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
   /* the cards' own see-through white, so it never lies bare on the desktop window (§22) */
@@ -293,6 +296,9 @@ html .jobs-tools .jobs-average {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8);
   color: var(--lt-grey);
   font-variant-numeric: tabular-nums;
+}
+html .jobs-tools .jobs-select {
+  flex: none;
 }
 html .jobs-average__value {
   color: var(--lt-ink);

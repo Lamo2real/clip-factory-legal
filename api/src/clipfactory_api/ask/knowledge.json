@@ -1,5 +1,5 @@
 {
- "version": "abcacd74dd00",
+ "version": "d99887248732",
  "parts": [
   {
    "id": "app-map",
@@ -723,7 +723,7 @@
    "id": "contracts-116",
    "title": "CONTRACTS: 116. Jobs average cost",
    "line": "A chip under the title.",
-   "chars": 591
+   "chars": 810
   },
   {
    "id": "contracts-117",
