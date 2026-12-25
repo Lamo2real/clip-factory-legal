@@ -376,6 +376,8 @@ h1.getapp__title {
 }
 
 .art {
+  /* A drawing of the phone's own screen: dark words on light paper in both looks (--on-bone turns white in the light look). */
+  --art-ink: #1c1c1c;
   display: flex;
   align-items: center;
   gap: var(--s3);
@@ -387,7 +389,7 @@ h1.getapp__title {
   padding: var(--s4) var(--s2);
   border-radius: var(--r8);
   /* A drawing of Safari: a bone browser card, with Safari's own blue. */
-  color: var(--on-bone);
+  color: var(--art-ink);
   text-shadow: none;
   background: #f7f2e8;
   box-shadow: var(--light-shadow-2);
@@ -399,7 +401,7 @@ h1.getapp__title {
   flex: 1;
   height: 12px;
   border-radius: var(--r9);
-  background: rgb(var(--smoke-rgb) / 0.16);
+  background: rgb(28 28 28 / 0.16);
 }
 .art__hit {
   position: relative;
@@ -451,7 +453,7 @@ h1.getapp__title {
   max-width: 100%;
   padding: var(--s6);
   border-radius: var(--r8);
-  color: var(--on-bone);
+  color: var(--art-ink);
   text-shadow: none;
   background: #f7f2e8;
   box-shadow: var(--light-shadow-2);
@@ -468,10 +470,10 @@ h1.getapp__title {
 }
 .art__row--dim {
   min-height: 12px;
-  background: rgb(var(--smoke-rgb) / 0.12);
+  background: rgb(28 28 28 / 0.12);
 }
 .art__row.art__hit {
-  color: var(--on-bone);
+  color: var(--art-ink);
   text-shadow: none;
   font-size: 0.78rem;
   font-weight: 650;
