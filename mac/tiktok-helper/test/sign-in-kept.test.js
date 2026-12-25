@@ -1,15 +1,19 @@
 // The sign-in survives a bad network, a stalled Mac and a new process every minute (§119). Offline: a fake Cognito
 // (fetch) and a fake Keychain tool; nothing touches the real Keychain or ~/Library.
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { after, beforeEach, test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cf-sign-in-kept-"));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 const security = path.join(dir, "security");
-// One file per Keychain account (item-<account>). fail-<account> holds how many writes are still to fail.
+// One file per Keychain account (item-<account>). fail-<account> holds how many writes are still to fail;
+// noread-<account> makes reads fail as a locked Keychain does (not 44, which means "no such item").
 fs.writeFileSync(security, `#!/bin/sh
 cd "$(dirname "$0")" || exit 1
 cmd=$1; account=; value=
@@ -21,7 +25,9 @@ while [ $# -gt 0 ]; do
   shift
 done
 case "$cmd" in
-  find-generic-password) cat "item-$account" 2>/dev/null || exit 44 ;;
+  find-generic-password)
+    [ -e "noread-$account" ] && exit 36
+    cat "item-$account" 2>/dev/null || exit 44 ;;
   add-generic-password)
     n=$(cat "fail-$account" 2>/dev/null || echo 0)
     if [ "$n" -gt 0 ]; then echo $((n - 1)) > "fail-$account"; exit 1; fi
@@ -34,7 +40,7 @@ process.env.CF_TT_SECURITY = security;
 process.env.CF_TT_BASE = path.join(dir, "base");
 
 const auth = await import("../src/auth.js");
-const { freshTokens, saveSignIn, forgetRefreshToken, signedInForSetup, tokenSource, SignInNeeded } = auth;
+const { freshTokens, saveHeld, saveSignIn, forgetRefreshToken, signedInForSetup, tokenSource, SignInNeeded } = auth;
 
 const config = { userPoolClientId: "client-a", region: "test" };
 const item = (name) => path.join(dir, name);
@@ -67,7 +73,7 @@ const status = (code, type) => () => Response.json({ __type: type }, { status: c
 const call = (server, options = {}, conf = config) => freshTokens(conf, server.fetchImpl, { timing, ...options });
 
 beforeEach(async () => {
-  for (const f of fs.readdirSync(dir)) if (/^(item|fail)-/.test(f)) fs.rmSync(item(f));
+  for (const f of fs.readdirSync(dir)) if (/^(item|fail|noread)-/.test(f)) fs.rmSync(item(f));
   await saveSignIn("refresh-0");
 });
 
@@ -196,6 +202,88 @@ test("a Keychain that keeps refusing: the new token is held, told, and saved as 
   assert.equal((await call(server)).token, "access-2");
   assert.deepEqual(server.sent, ["refresh-0", "refresh-1"]);
   assert.equal(stored(), "refresh-2");
+});
+
+/** A swap whose new token the Keychain refuses: it is left held in this process. */
+async function holdOne(server, meanwhile = () => {}) {
+  fs.writeFileSync(item("fail-refresh-token"), "4");
+  await call({
+    fetchImpl: async (url, options) => {
+      meanwhile();
+      return server.fetchImpl(url, options);
+    },
+  });
+  assert.equal(stored(), "refresh-0");
+}
+
+test("a held token is saved before the process ends", async () => {
+  await holdOne(cognito());
+  fs.writeFileSync(item("fail-refresh-token"), "2");
+  assert.equal(await saveHeld({ timing }), true);
+  assert.equal(stored(), "refresh-1");
+});
+
+test("a Keychain that still refuses at the end is logged, and nothing is thrown", async () => {
+  await holdOne(cognito());
+  fs.writeFileSync(item("fail-refresh-token"), "99");
+  assert.equal(await saveHeld({ timing }), false);
+  assert.match(fs.readFileSync(path.join(process.env.CF_TT_BASE, "helper.log"), "utf8"), /signin\.not_kept/);
+});
+
+test("a held token never undoes a sign-out or a newer sign-in", async () => {
+  await holdOne(cognito());
+  fs.rmSync(item("item-refresh-token")); // uninstall, from another process
+  await saveHeld({ timing });
+  assert.equal(stored(), null);
+  await saveSignIn("refresh-0");
+  await holdOne(cognito());
+  fs.writeFileSync(item("item-refresh-token"), "newer");
+  await saveHeld({ timing });
+  assert.equal(stored(), "newer");
+});
+
+test("a Keychain read that fails does not drop the held token", async () => {
+  const server = cognito();
+  await holdOne(server);
+  fs.writeFileSync(item("noread-refresh-token"), "");
+  fs.writeFileSync(item("fail-refresh-token"), "99");
+  assert.equal((await call(server)).token, "access-2");
+  assert.deepEqual(server.sent, ["refresh-0", "refresh-1"]);
+  fs.rmSync(item("noread-refresh-token"));
+  fs.rmSync(item("fail-refresh-token"));
+  await saveHeld({ timing });
+  assert.equal(stored(), "refresh-2");
+});
+
+test("nor one that fails while the new token is being refused", async () => {
+  const server = cognito();
+  await holdOne(server, () => fs.writeFileSync(item("noread-refresh-token"), ""));
+  fs.rmSync(item("noread-refresh-token"));
+  await call(server);
+  assert.deepEqual(server.sent, ["refresh-0", "refresh-1"]);
+  assert.equal(stored(), "refresh-2");
+});
+
+// The command line itself, all faked: Keychain, network, folder, home. `status` opens no browser.
+test("a command saves a held token before it exits", async () => {
+  const fake = path.join(dir, "fake-net.mjs");
+  fs.writeFileSync(fake, `
+    const real = setTimeout;
+    globalThis.setTimeout = (fn, ms, ...rest) => real(fn, Math.min(ms, 20), ...rest);
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      if (u.endsWith("/config.json")) return Response.json({ region: "test", userPoolClientId: "client-a", apiUrl: "https://api.invalid" });
+      if (u.includes("cognito-idp")) return Response.json({ AuthenticationResult: { AccessToken: "a", RefreshToken: "refresh-1", ExpiresIn: 900 } });
+      if (u.endsWith("/workspaces")) return Response.json({ workspaces: [] });
+      return Response.json({ queue: [] });
+    };
+  `);
+  // The swap's write and its 4 retries fail; only a last try at the end can keep the token.
+  fs.writeFileSync(item("fail-refresh-token"), "5");
+  const cli = path.join(import.meta.dirname, "..", "src", "cli.js");
+  const env = { ...process.env, HOME: dir, CF_TT_APP_URL: "https://app.invalid" };
+  await promisify(execFile)(process.execPath, ["--import", pathToFileURL(fake).href, cli, "status"], { env });
+  assert.equal(stored(), "refresh-1");
 });
 
 test("two swaps at once spend the token once", async () => {

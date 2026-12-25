@@ -26,7 +26,7 @@
 import { client, wsClient } from "./api.js";
 import { frame, yourTurn } from "./frame.js";
 import { askAndSaveLogin, forgetLogin, hasLogin, loginWindow } from "./login.js";
-import { accessToken, appConfig, freshTokens, readRefreshToken, saveSignIn, signedInForSetup, tokenSource } from "./auth.js";
+import { accessToken, appConfig, freshTokens, readRefreshToken, saveHeld, saveSignIn, signedInForSetup, tokenSource } from "./auth.js";
 import * as chrome from "./chrome.js";
 import { backLine, freshBacks, loginBack, sendBack } from "./hold.js";
 import { WS_ID, clipsLane, normalizeWsJob, wsFileName, wsLane } from "./lanes.js";
@@ -474,3 +474,5 @@ try {
   console.error(String(e.message || e));
   process.exitCode = 1;
 }
+// A rotated sign-in the Keychain refused lives only in this process: one more try before it ends (§119).
+await saveHeld();

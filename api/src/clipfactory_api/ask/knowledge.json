@@ -1,5 +1,5 @@
 {
- "version": "3454102fac9b",
+ "version": "13a087edc0f1",
  "parts": [
   {
    "id": "app-map",
@@ -789,7 +789,7 @@
    "id": "contracts-119",
    "title": "CONTRACTS: 119. Mac sign-in (2026-12-23)",
    "line": "Setup checks the sign-in.",
-   "chars": 995
+   "chars": 1035
   },
   {
    "id": "contracts-128",

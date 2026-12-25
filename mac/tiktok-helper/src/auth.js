@@ -53,12 +53,13 @@ export async function appConfig(fetchImpl = fetch) {
   return c;
 }
 
+/** The item; null when there is none; undefined when the Keychain could not be read (locked, no answer). */
 async function readItem(account) {
   try {
     const { stdout } = await run(SECURITY, ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account, "-w"]);
     return stdout.trim() || null;
-  } catch {
-    return null;
+  } catch (e) {
+    return e.code === 44 ? null : undefined; // 44: macOS's "no such item"
   }
 }
 
@@ -103,6 +104,7 @@ async function keepRefreshToken(token, pauses) {
 async function currentRefreshToken() {
   const stored = await readRefreshToken();
   if (!unsaved) return stored;
+  if (stored === undefined) return unsaved.token; // a failed read says nothing: keep it
   if (stored !== unsaved.from) {
     unsaved = null; // signed in again since, or signed out
     return stored;
@@ -110,6 +112,28 @@ async function currentRefreshToken() {
   const { token } = unsaved;
   if (await keepRefreshToken(token, [])) unsaved = null;
   return token;
+}
+
+/**
+ * The last try before a process ends, and a held token with it: every command calls this on its way out. False: the
+ * Keychain never took it. Never throws.
+ */
+export async function saveHeld({ timing = {} } = {}) {
+  if (!unsaved) return true;
+  const times = { ...TIMING, ...timing };
+  try {
+    await withTokenLock(async () => {
+      for (let i = 0; unsaved; i++) {
+        await currentRefreshToken(); // writes it, unless signed out or in again since
+        if (!unsaved || i >= times.savePauseMs.length) break;
+        await sleep(times.savePauseMs[i]);
+      }
+    }, times.lockMs);
+  } catch (e) {
+    log("signin.save_retry", { error: String(e.message || e) });
+  }
+  if (unsaved) log("signin.not_kept", { reason: "The helper stopped before the Keychain took the new sign-in." });
+  return !unsaved;
 }
 
 /** The kept access token, when it is this sign-in's and this app's and still has time on it. */
@@ -275,7 +299,8 @@ export async function freshTokens(config, fetchImpl = fetch, { force = false, st
       saved = await keepRefreshToken(result.RefreshToken, times.savePauseMs);
       if (saved) unsaved = null;
       else {
-        unsaved = { token: result.RefreshToken, from: await readRefreshToken() };
+        // ``from``: what the Keychain still holds, known without reading it (that read can fail too).
+        unsaved = { token: result.RefreshToken, from: unsaved ? unsaved.from : refresh };
         event("signin_not_saved", { account: "clips", reason: "The Keychain did not take the new Clip Factory sign-in." });
       }
     }
