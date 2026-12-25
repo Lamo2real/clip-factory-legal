@@ -1,5 +1,5 @@
 {
- "version": "1f8d6d8e9539",
+ "version": "749164e62c05",
  "parts": [
   {
    "id": "app-map",
@@ -80,8 +80,8 @@
   {
    "id": "contracts-9",
    "title": "CONTRACTS: 9. Lambdas (one zip `api/dist/lambda.zip`, Python 3.13, arm64, package `clipfactory_api`)",
-   "line": "cf-prod-api · clipfactoryapi.http.handler · HTTP API (all routes) · TABLENAME, MEDIABUCKET, AGENTRUNTIMEARN, JOBFLOWARN, CLIPFLOWARN, VECTORBUCKET, VECTORINDEX,",
-   "chars": 3478
+   "line": "One zip serves every Lambda.",
+   "chars": 3508
   },
   {
    "id": "contracts-10",
@@ -488,8 +488,8 @@
   {
    "id": "contracts-77",
    "title": "CONTRACTS: 77. Make more like a hit: when a clip goes viral, study it and make 1 more like it (owner request, 2026-12-14)",
-   "line": "The owner's request: \"every time you upload and something goes viral, then that doesn't matter which platform it is,",
-   "chars": 12414
+   "line": "A hit gets one more like it.",
+   "chars": 12444
   },
   {
    "id": "contracts-78",
@@ -608,8 +608,8 @@
   {
    "id": "contracts-97",
    "title": "CONTRACTS: 97. The requirements say what was built, the diagram shows both apps, old setup steps warn (owner request, 2026-12-14)",
-   "line": "The owner (14 Dec): \"use all other skills ... fulfill the business requirements ... and then finish the project\".",
-   "chars": 2776
+   "line": "Docs match what was built.",
+   "chars": 2804
   },
   {
    "id": "contracts-98",
@@ -644,8 +644,8 @@
   {
    "id": "contracts-103",
    "title": "CONTRACTS: 103. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)",
-   "line": "The owner sent two iPhone 17 screenshots of Money and said: \"the text is just everywhere, and there's no structure to",
-   "chars": 9424
+   "line": "No band, a small tab bar.",
+   "chars": 9451
   },
   {
    "id": "contracts-104",
@@ -720,6 +720,12 @@
    "chars": 4935
   },
   {
+   "id": "contracts-116",
+   "title": "CONTRACTS: 116. Jobs average cost",
+   "line": "A chip under the title.",
+   "chars": 810
+  },
+  {
    "id": "contracts-117",
    "title": "CONTRACTS: 117. Stats: reach, learnings and forecast (owner request, 2026-12-21)",
    "line": "The Statistics tab: buyers' numbers and a forecast.",
@@ -746,8 +752,8 @@
   {
    "id": "contracts-122",
    "title": "CONTRACTS: 122. If you were monetized (owner request, 2026-12-24)",
-   "line": "The owner: \"i also want you to include how much i would have earned if i was monitized for each platform and a total",
-   "chars": 4188
+   "line": "What each platform would have paid.",
+   "chars": 4225
   },
   {
    "id": "contracts-123",
@@ -778,6 +784,18 @@
    "title": "CONTRACTS: 127. Phone install steps",
    "line": "Owner request, 2026-12-25.",
    "chars": 1110
+  },
+  {
+   "id": "contracts-119",
+   "title": "CONTRACTS: 119. Mac sign-in (2026-12-23)",
+   "line": "Setup checks the sign-in.",
+   "chars": 578
+  },
+  {
+   "id": "contracts-128",
+   "title": "CONTRACTS: 128. Press once (2026-12-25)",
+   "line": "Lost replies (2026-12-23)",
+   "chars": 3316
   },
   {
    "id": "adr-01",
@@ -1400,8 +1418,8 @@
   {
    "id": "adr-106",
    "title": "DECISIONS: ADR-106 Upload to starts with every set-up place; no pick is remembered between clips",
-   "line": "card showed only Facebook ticked with four places set up: the device pick saved after an earlier Upload (or Where clips go) beat the most-reach default.",
-   "chars": 653
+   "line": "Every set-up place is ticked.",
+   "chars": 684
   },
   {
    "id": "adr-107",
@@ -1430,8 +1448,8 @@
   {
    "id": "adr-111",
    "title": "DECISIONS: ADR-111 Your take: own commentary on every clip, text plus a Polly voice",
-   "line": "In 2026 YouTube, Instagram, Facebook and TikTok show plain re-uploaded clips to fewer people; a crop and captions no longer count as original. The owner: \"Yes, ",
-   "chars": 903
+   "line": "Each clip gets your own take.",
+   "chars": 934
   },
   {
    "id": "adr-112",
@@ -1900,6 +1918,18 @@
    "title": "DECISIONS: ADR-190 User numbers come from stored data",
    "line": "The owner wants to see how many people use the app",
    "chars": 597
+  },
+  {
+   "id": "adr-184",
+   "title": "DECISIONS: ADR-184 Mac sign-in",
+   "line": "Setup checks the sign-in.",
+   "chars": 332
+  },
+  {
+   "id": "adr-191",
+   "title": "DECISIONS: ADR-191 One press",
+   "line": "Post is never pressed twice.",
+   "chars": 457
   },
   {
    "id": "architecture-overview",
@@ -2632,6 +2662,18 @@
    "title": "BUSINESS_REQUIREMENTS: BR-117: Your users (2026-12-25)",
    "line": "A page under Statistics, for the owner only (CONTRACTS §126).",
    "chars": 396
+  },
+  {
+   "id": "business-br-111-mac-sign-in",
+   "title": "BUSINESS_REQUIREMENTS: BR-111: Mac sign-in",
+   "line": "Setup checks the sign-in.",
+   "chars": 366
+  },
+  {
+   "id": "business-br-112-tiktok-uploads",
+   "title": "BUSINESS_REQUIREMENTS: BR-112: TikTok uploads",
+   "line": "No clip is posted twice.",
+   "chars": 255
   }
  ],
  "actions": [
