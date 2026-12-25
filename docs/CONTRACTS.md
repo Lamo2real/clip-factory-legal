@@ -718,7 +718,7 @@ the traffic lights' band; nothing ever covers the traffic lights.
   * **Linux / ChromeOS:** browser install (PWA); Linux also `/downloads/Clip-Factory.AppImage` if listed.
   * **Android:** "Install app" via `beforeinstallprompt`; fallback picture steps (menu ⋮ → Install app).
   * **iPhone / iPad:** Apple allows no direct download: show picture steps (Share icon → "Add to Home Screen" → Add; the exact taps per version: §127),
-    with the real Share icon drawn inline. In non-Safari iOS browsers, say "Open this page in Safari first".
+    with the real Share icon drawn inline. Inside another app, say "Open this page in Safari first".
 * Which desktop files exist comes from `/downloads/manifest.json`
   `{version, files:{mac?:{path,size}, windows?:{path,size}, linux?:{path,size}}}` (no-cache). Missing file → fall back to
   browser install for that OS, never a dead link.

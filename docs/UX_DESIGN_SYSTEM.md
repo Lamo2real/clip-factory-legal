@@ -1345,7 +1345,7 @@ Anatomy, top to bottom, inside one `.glass--strong` card:
    | Windows | "Download for Windows · 7 MB" | quiet link "or install from this browser" |
    | Linux, ChromeOS | "Install app" (browser install); Linux also "Download for Linux" when listed | – |
    | Android | "Install app" | if the browser gives no prompt: picture steps "Tap ⋮ → Install app" |
-   | iPhone, iPad | no button: three numbered picture steps | in a non-Safari browser, step 0: "Open this page in Safari first" |
+   | iPhone, iPad | no button: numbered picture steps | inside another app, step 0: "Open this page in Safari first" |
 
 4. **First-open hint** (Mac and Windows only, small text with an info icon), because the builds are unsigned
    ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)):
