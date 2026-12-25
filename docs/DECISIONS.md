@@ -4189,7 +4189,7 @@ would otherwise leave with its tick.
 - **Decision.** Show each platform's shares with what was counted. The total weighs shares by each platform's views, is
   called an estimate and says how much of all views it covers. TikTok is not switched to a Business account for this:
   the owner's paid-programme rules advise against one.
-- **Known limit.** Whether Facebook gives countries for Reels is only known from the first daily run's log.
+- **Known limit.** Facebook refused both Reel numbers (2026-12-25), so follower countries come last, not yet tried live.
 
 ## ADR-189 A person may bring their own developer app
 

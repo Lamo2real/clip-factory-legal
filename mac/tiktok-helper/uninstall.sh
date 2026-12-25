@@ -11,7 +11,7 @@ plist="$HOME/Library/LaunchAgents/com.clipfactory.tiktok-helper.plist"
 launchctl bootout "gui/$(id -u)/com.clipfactory.tiktok-helper" 2>/dev/null || true
 rm -f "$plist"
 if [ "${1:-}" = "--all" ]; then
-  for account in refresh-token tiktok-username tiktok-password; do
+  for account in refresh-token access-token tiktok-username tiktok-password; do
     security delete-generic-password -s "Clip Factory TikTok helper" -a "$account" >/dev/null 2>&1 || true
   done
   rm -rf "$base"

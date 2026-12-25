@@ -50,15 +50,20 @@ export function Viewers({ data }: { data: StatsViewers }) {
   const first = total?.rows[0];
   const top = first?.share ?? 0;
   const part = total && total.viewsCovered !== null && total.viewsCovered < 0.995 ? ` It covers ${fmtRate(total.viewsCovered)} of your views.` : "";
+  // Followers are never called viewers: the total says when some, or all, of it is followers.
+  const followers = platforms.filter((p) => p.basis === "followers" && total?.coverage.includes(p.platform)).length;
+  const who = !total || followers === 0 ? "viewers" : followers === total.coverage.length ? "followers" : "viewers and followers";
+  const shown = platforms.filter((p) => p.state === "ok");
+  const onlyFollowers = shown.length > 0 && shown.every((p) => p.basis === "followers");
   return (
     <section className="sx-card glass sx-vw" aria-labelledby="sx-vw-h" data-help="stats-viewers">
-      <SectionHead id="sx-vw-h" title="Where your viewers are" note={total ? <Coverage platforms={total.coverage} /> : undefined} />
+      <SectionHead id="sx-vw-h" title={onlyFollowers ? "Where your followers are" : "Where your viewers are"} note={total ? <Coverage platforms={total.coverage} /> : undefined} />
       {total && first ? (
         <div className="sx-vw__grid">
           <div className="sx-vw__first">
-            <span className="sx-vw__small">Most viewers</span>
+            <span className="sx-vw__small">{who === "followers" ? "Most followers" : who === "viewers" ? "Most viewers" : "Most people"}</span>
             <p className="sx-vw__top">{countryName(first.country)}</p>
-            <span className="sx-vw__small">{fmtRate(first.share)} of viewers, all platforms together</span>
+            <span className="sx-vw__small">{fmtRate(first.share)} of {who}, all platforms together</span>
           </div>
           <ol className="sx-vw__rows" aria-label="All platforms together">
             {total.rows.slice(0, TOTAL_ROWS).map((r) => (

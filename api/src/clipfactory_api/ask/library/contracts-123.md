@@ -12,11 +12,12 @@ most, where my viewers are from ... which countries they're from".
   |---|---|---|
   | YouTube | Analytics views by country, 28 days (§117 S8), now the top 45 kept | `views` |
   | Instagram | first that answers: `reached_audience_demographics`, `engaged_audience_demographics` (both `this_month`), `follower_demographics` | `reached`, `engaged`, `followers` |
-  | Facebook | first that answers: `total_video_views_by_country_id`, `post_video_view_time_by_country_id` (the 15 most viewed Reels added up), `page_fans_country` | `views`, `watched`, `followers` |
+  | Facebook | first that answers: `total_video_views_by_country_id`, `post_video_view_time_by_country_id` (the 15 most viewed Reels added up), the Page's `page_follows_country` | `views`, `watched`, `followers` |
   | TikTok, X | nothing: their APIs give an app no countries | |
 
-  No new permission. Meta answers only with at least 100 people counted, and its docs (v27.0) do not say whether Reels
-  have countries, so refusals are logged (`money.audience_refused`, `money.audience_keys`).
+  No new permission. Meta answers only with at least 100 people counted. In production (2026-12-25) it refused both Reel
+  numbers and `page_fans_country`, which it removed (2025-11-15) for `page_follows_country`. Logged:
+  `money.audience_refused`, `money.audience_empty`, `money.audience_keys`.
 * **123.2 Stored.** Added to `ACCTSTAT#instagram|facebook#{day}`: `audience {basis, asOf, total, rows: [{country,
   count}]}`, at most 45 rows. Only two-letter codes.
 * **123.3 Answer.** An added field on `GET /v1/stats`: `viewers {days 28, total {rows: [{country, share}], coverage,
@@ -26,4 +27,4 @@ most, where my viewers are from ... which countries they're from".
   no views: `null`.
 * **123.4 Card.** After "Views per day": "Where your viewers are", the first country large, the top five over all
   platforms, then each platform's top three with its mark and what was counted. "No countries yet" or "TikTok doesn't
-  share countries" instead of a guess. The fold says the total is an estimate and how much of the views it covers.
+  share countries" instead of a guess. A total with followers in it says "followers", or "viewers and followers"; with only followers shown, the title does too. The fold says the total is an estimate and how much of the views it covers.

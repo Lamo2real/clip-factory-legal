@@ -14,6 +14,7 @@ export const SETTINGS = path.join(BASE, "settings.json"); // trial limit, spacin
 export const LOG = path.join(BASE, "helper.log"); // one line per event
 export const EVENTS = path.join(BASE, "events.log"); // only stops and posts: what the owner (or a session) acts on
 export const LOCK = path.join(BASE, "run.lock");
+export const TOKEN_LOCK = path.join(BASE, "token.lock"); // one refresh-token swap at a time (auth.js)
 // 1.4.0: a person's own Mac (the installer writes BASE/member): their clips are kept in the helper's own folder, not in
 // their Downloads, and a stop is told in a Mac notification (there is no frame app on their Mac). The owner's Mac has
 // no such file: Downloads and the frame stay exactly as they were.
@@ -41,4 +42,6 @@ export const SECURITY = process.env.CF_TT_SECURITY || "/usr/bin/security";
 // helper's own folder, and a stop is a Mac notification. The owner's Mac behaves as before.
 // 1.4.1: never a second press on a guess: a clip Post may have been pressed for is looked for in Studio › Posts first
 // (§128), setup checks the saved Clip Factory sign-in (§119), and a lost pressing reply is retried.
-export const VERSION = "1.4.1";
+// 1.4.2: the sign-in survives (§119): the access token is kept in the Keychain between ticks, a lost refresh reply is
+// retried inside Cognito's grace period, a failed Keychain write is retried, and only one process swaps at a time.
+export const VERSION = "1.4.2";
