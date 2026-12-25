@@ -26,7 +26,7 @@
 import { client, wsClient } from "./api.js";
 import { frame, yourTurn } from "./frame.js";
 import { askAndSaveLogin, forgetLogin, hasLogin, loginWindow } from "./login.js";
-import { accessToken, appConfig, freshTokens, readRefreshToken, saveRefreshToken, signedInForSetup, tokenSource } from "./auth.js";
+import { accessToken, appConfig, freshTokens, readRefreshToken, saveSignIn, signedInForSetup, tokenSource } from "./auth.js";
 import * as chrome from "./chrome.js";
 import { backLine, freshBacks, loginBack, sendBack } from "./hold.js";
 import { WS_ID, clipsLane, normalizeWsJob, wsFileName, wsLane } from "./lanes.js";
@@ -50,7 +50,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * here, so a sign-in problem shows at once, as before.
  */
 async function signIn(config) {
-  const tokens = tokenSource(() => freshTokens(config));
+  const tokens = tokenSource((stale) => freshTokens(config, fetch, { stale }));
   await tokens.get();
   return tokens;
 }
@@ -84,7 +84,7 @@ async function setup() {
         }, prefix)
         .catch(() => null);
       if (token) {
-        await saveRefreshToken(token);
+        await saveSignIn(token);
         // Only the helper refreshes it from now on: the page forgets this sign-in (rotation would undo one of them).
         await app
           .evaluate((p) => {

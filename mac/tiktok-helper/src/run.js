@@ -1048,7 +1048,7 @@ export async function tick() {
     const config = await appConfig();
     // One token source for the whole tick: a login wait (20 minutes) outlasts an access token (15), so every call
     // gets a fresh one when it needs it (24 Nov 2026: the beats and the stop of a tick that waited sent 401s).
-    const tokens = tokenSource(() => freshTokens(config));
+    const tokens = tokenSource((stale) => freshTokens(config, fetch, { stale }));
     try {
       await tokens.get();
     } catch (e) {

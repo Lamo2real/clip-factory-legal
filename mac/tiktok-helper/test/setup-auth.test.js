@@ -11,6 +11,7 @@ const saved = path.join(dir, "saved");
 const security = path.join(dir, "security");
 fs.writeFileSync(security, `#!/bin/sh
 cd "$(dirname "$0")" || exit 1
+case "$*" in *access-token*) exit 44 ;; esac # only the refresh token here (the kept one: sign-in-kept.test.js)
 case "$1" in
   find-generic-password) cat saved ;;
   add-generic-password) for arg do value=$arg; done; printf '%s' "$value" > saved ;;
@@ -18,6 +19,7 @@ case "$1" in
 esac
 `, { mode: 0o700 });
 process.env.CF_TT_SECURITY = security;
+process.env.CF_TT_BASE = path.join(dir, "base"); // the swap lock, never ~/Library
 const { signedInForSetup } = await import("../src/auth.js");
 const config = { userPoolClientId: "test-client", region: "test" };
 const read = () => fs.readFileSync(saved, "utf8");

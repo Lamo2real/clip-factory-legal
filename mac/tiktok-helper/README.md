@@ -201,7 +201,7 @@ The owner shares the app with people he invites. Each person runs the helper on 
   (event `account_taken`). Only that person's own clips are fetched, and only for that handle.
 - **Mac only.** There is no Windows helper (it drives Chrome through macOS launchd and Keychain). The app tells
   Windows and phone visitors "Mac only for now" and does not offer the download.
-- **Updates.** The helper's `VERSION` is 1.4.1. The server's `MAC_BRAND_FROM` stays 1.3.0 (1.4.0 changed no label
+- **Updates.** The helper's `VERSION` is 1.4.2. The server's `MAC_BRAND_FROM` stays 1.3.0 (1.4.0 changed no label
   behaviour), so the owner's 1.3.0 helper keeps working.
 
 ## Setup (the owner's own steps, on his command)
@@ -228,6 +228,10 @@ waits for a running tick and holds `run.lock`, so a tick never touches the windo
 If Clip Factory asks you to sign in again, run the same `setup` command. Since 1.4.1 it checks the saved
 Clip Factory sign-in first. If it has expired, sign in again on the Clip Factory tab. If the connection fails,
 the helper keeps your saved sign-in and stops before opening Chrome. Try again when you are online.
+
+Since 1.4.2 a bad network or a slow Mac no longer signs you out so easily: the helper keeps the short access token in
+the login keychain too and swaps the sign-in about every 13 minutes, not every minute, and it asks again at once when
+a reply is lost.
 
 ## Clips Funded (1.2.0, §47.10)
 
