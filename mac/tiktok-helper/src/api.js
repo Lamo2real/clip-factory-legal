@@ -69,8 +69,10 @@ export function client(apiUrl, token, fetchImpl = fetch) {
       }
     },
     // ``attempt`` (the claim's number, MacJob.attempt) makes an older try of this Mac unable to write (§47.3).
-    step: (clipId, device, step, attempt) =>
-      call("POST", `${clip(clipId)}/tiktok/mac/step`, { device, step, ...withAttempt(attempt) }),
+    step: (clipId, device, step, attempt, retryPress = false) =>
+      call("POST", `${clip(clipId)}/tiktok/mac/step`, {
+        device, step, ...withAttempt(attempt), ...(retryPress ? { retryPress: true } : {}),
+      }),
     done: (clipId, device, link, attempt) =>
       call("POST", `${clip(clipId)}/tiktok/mac/done`, { device, ...(link ? { link } : {}), ...withAttempt(attempt) }),
     // ``code`` (§47.11): "login" only for a stop that is a TikTok login problem and nothing else; sent only when given.

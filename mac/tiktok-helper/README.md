@@ -47,7 +47,10 @@ The interactive login dialogs keep their own indicator.
 - The owner's Try again on a pressed post moves `pressedAt` to `pressedBefore` and sets `againAt`. The helper posts
   such a job only when `againAt` is at least 30 minutes after `pressedBefore` (after the find window). Otherwise it
   skips it, never claims it, and logs `never_twice.skip`. The server refuses a Try again inside the window anyway.
-- A fresh claim forgets the last try's press, baseline and beat step in the ledger.
+- A fresh claim forgets the last try's baseline and beat step, never that Post was pressed (`maybePressedAt`).
+- A clip that may have been pressed before (the server's `pressedBefore`, or this Mac's ledger) is looked for in
+  Studio › Posts first (`look` in the tick log). It is posted only when the whole list (scrolled to its end) can be
+  read, does not hold it, and the owner asked with Try again (CONTRACTS §128, with every interruption case).
 - Before uploading, it looks for the same caption in Studio › Posts, in case it was already posted.
 - `run.lock` keeps it to one run at a time.
 
@@ -198,7 +201,7 @@ The owner shares the app with people he invites. Each person runs the helper on 
   (event `account_taken`). Only that person's own clips are fetched, and only for that handle.
 - **Mac only.** There is no Windows helper (it drives Chrome through macOS launchd and Keychain). The app tells
   Windows and phone visitors "Mac only for now" and does not offer the download.
-- **Updates.** The helper's `VERSION` is 1.4.0. The server's `MAC_BRAND_FROM` stays 1.3.0 (1.4.0 changed no label
+- **Updates.** The helper's `VERSION` is 1.4.1. The server's `MAC_BRAND_FROM` stays 1.3.0 (1.4.0 changed no label
   behaviour), so the owner's 1.3.0 helper keeps working.
 
 ## Setup (the owner's own steps, on his command)
@@ -221,6 +224,10 @@ is easiest) and signs in to Clip Factory. The helper keeps that Clip Factory sig
 ("Clip Factory TikTok helper") and refreshes it itself: since 1.2.1 every call gets a fresh access token when it needs
 one (they last 15 minutes, a login wait up to 20), so the stop after a long wait still reaches Clip Factory. `setup`
 waits for a running tick and holds `run.lock`, so a tick never touches the window.
+
+If Clip Factory asks you to sign in again, run the same `setup` command. Since 1.4.1 it checks the saved
+Clip Factory sign-in first. If it has expired, sign in again on the Clip Factory tab. If the connection fails,
+the helper keeps your saved sign-in and stops before opening Chrome. Try again when you are online.
 
 ## Clips Funded (1.2.0, §47.10)
 

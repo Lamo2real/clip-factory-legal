@@ -288,6 +288,12 @@ describe("each post row says what the Mac is doing (§47.10.6)", () => {
     expect(macRow(macJob({ state: "stopped", reason: "Your Mac is logged in to TikTok as @lamo.clips, not @clips.funded. Nothing was posted." }), ctx())).toMatchObject({ buttons: ["set_up", "try_again"] });
     expect(macRow(macJob({ state: "stopped", reason: "Your Mac couldn't turn on TikTok's AI label, so it didn't post. Tap Try again." }), ctx())).toMatchObject({ buttons: ["try_again"] });
     expect(macRow(macJob({ state: "stopped", reason: "Connect TikTok again in Social accounts. Then tap Try again." }), ctx())).toMatchObject({ buttons: ["social", "try_again"] });
+    // Post was pressed on an earlier try: he can say It's on TikTok, so a row it can't tell apart is never a dead end.
+    const sameWords = "Your TikTok has a post with these words, so your Mac didn't press Post. Your story there? Tap It's on TikTok.";
+    expect(macRow(macJob({ state: "stopped", pressedBefore: at(60 * MIN), reason: sameWords }), ctx())).toMatchObject({
+      line: "Didn't work: Your TikTok has a post with these words, so your Mac didn't press Post",
+      buttons: ["on_tiktok", "again_ask"],
+    });
   });
 
   it("13: an API post (Only me) offers Post with my Mac only while the switch is on", () => {

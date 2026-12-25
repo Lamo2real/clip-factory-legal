@@ -9,6 +9,8 @@ import {
   beatTargets,
   claimFields,
   earlierIds,
+  ledgerPress,
+  pressCheck,
   loginCheckDue,
   loginHold,
   neverTwice,
@@ -597,4 +599,43 @@ test("pickWork is the same with a login hold: Clip Factory first, one thing per 
   const lanes = [{ id: "ws:stories", action: { action: "paused" }, loginRequest: null }];
   assert.deepEqual(pickWork({ clips: { action: "post" }, lanes }), { lane: "clips", what: "post" });
   assert.deepEqual(pickWork({ clips: { action: "paused" }, lanes }), { lane: "clips", what: "tidy" });
+});
+
+test("a failed gate before click resumes only if the server never recorded pressing", () => {
+  const state = fresh();
+  state.ledger.c1 = { device, step: "authorization_failed", sentStep: "settings" };
+  const decide = (pressedAt) => nextAction({ on: true, queue: [job({ state: "working", pressedAt })], state, settings, device, now });
+  assert.equal(decide().action, "resume");
+  assert.equal(decide(now.toISOString()).action, "find");
+});
+
+// Never twice on a guess (23 Dec 2026): any sign of an earlier press means "look first".
+test("ledgerPress: the newest press this Mac remembers; a refused pressing is none; old ids alone still count", () => {
+  const at = "2026-11-22T13:00:00.000Z";
+  assert.equal(ledgerPress(undefined), null);
+  assert.equal(ledgerPress({ step: "claimed", pressedAt: null }), null);
+  assert.equal(ledgerPress({ step: "stopped", pressedAt: at }), Date.parse(at));
+  assert.equal(ledgerPress({ step: "claimed", pressedAt: null, maybePressedAt: at }), Date.parse(at));
+  assert.equal(ledgerPress({ step: "authorization_failed", pressedAt: at }), null);
+  assert.equal(ledgerPress({ step: "claimed", earlier: ["v1"] }), 0);
+});
+
+test("pressCheck: the server's earlier press was answered by the owner; a press only this Mac knows needs a later Try again", () => {
+  const at = "2026-11-22T13:00:00.000Z";
+  const late = new Date(Date.parse(at) + FIND_FOR_MS).toISOString();
+  const early = new Date(Date.parse(at) + FIND_FOR_MS - 1).toISOString();
+  assert.equal(pressCheck({}, {}), null);
+  assert.deepEqual(pressCheck({ pressedBefore: at, againAt: late }, undefined), { mayPress: true });
+  assert.deepEqual(pressCheck({}, { maybePressedAt: at }), { mayPress: false });
+  assert.deepEqual(pressCheck({ againAt: early }, { maybePressedAt: at }), { mayPress: false });
+  assert.deepEqual(pressCheck({ againAt: late }, { maybePressedAt: at }), { mayPress: true });
+});
+
+test("a post or resume of a clip that may have been pressed says it looks first", () => {
+  const state = { ...fresh(), ledger: { c1: { device, step: "stopped", maybePressedAt: "2026-11-22T13:00:00.000Z" } } };
+  const r = nextAction({ on: true, queue: [job()], state, settings, device, now });
+  assert.deepEqual([r.action, r.look], ["post", true]);
+  const resume = nextAction({ on: true, queue: [job({ state: "working" })], state, settings, device, now });
+  assert.deepEqual([resume.action, resume.look], ["resume", true]);
+  assert.equal(nextAction({ on: true, queue: [job()], state: fresh(), settings, device, now }).look, undefined);
 });

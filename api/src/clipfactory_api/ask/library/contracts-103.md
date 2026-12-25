@@ -1,5 +1,7 @@
 ## 103. The phone shell: no band, an icon-only tab bar, a small More menu, even Money rows (owner request, 2026-12-16)
 
+No band, a small tab bar.
+
 The owner sent two iPhone 17 screenshots of Money and said: "the text is just everywhere, and there's no structure to
 it ... the jobs settings, they're just too large of a pop-up ... the navigation bar is just corrupt as well ... it
 hovers over part of the text but not all of it. I want you to remove the text on the navigation bar completely." This

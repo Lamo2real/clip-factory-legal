@@ -65,6 +65,11 @@ export const REASONS = {
   // 1.3.0, Clip Factory's lane: the disclosure didn't come out as the job says (on, off, or the wrong label).
   label: "Your Mac couldn't set TikTok's Branded content label the way this clip needs, so it didn't post. Tap Try again.",
   videoGone: "The video is gone. Make it again, then tap Try again.",
+  // Never twice on a guess: a clip Post may have been pressed for before.
+  pressedBefore: "Your Mac may have pressed Post for this before and doesn't see it on TikTok. Check your TikTok. Not there? Tap Try again.",
+  cantSee: "Your Mac couldn't read your TikTok posts, so it didn't press Post again. Tap Try again.",
+  // Clips Funded: a row with these words that may be an older story's. It can't be told apart, so the owner says.
+  sameWords: "Your TikTok has a post with these words, so your Mac didn't press Post. Your story there? Tap It's on TikTok.",
 };
 
 /**
@@ -248,6 +253,40 @@ async function readPosts(page) {
     if (!prev || r.text.length > prev.text.length) seen.set(r.id, r);
   }
   return [...seen.values()];
+}
+
+// The most scrolls of Studio › Posts for one look, and how many in a row without a new row mean its end.
+const LIST_SCROLLS = 200;
+const LIST_QUIET = 3;
+
+/**
+ * The whole list, scrolled to its end (Studio may load it a part at a time), starting from ``first``; null when rows
+ * were still coming after the last scroll, so its end was never seen.
+ */
+async function wholeList(page, first) {
+  const seen = new Map(first.map((r) => [r.id, r]));
+  for (let i = 0, quiet = 0; i < LIST_SCROLLS; i++) {
+    await page.evaluate(() => {
+      const links = document.querySelectorAll('a[href*="/video/"]');
+      links[links.length - 1]?.scrollIntoView({ block: "end" });
+    });
+    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
+    await sleep(1500);
+    quiet++;
+    for (const r of await readPosts(page)) {
+      const prev = seen.get(r.id);
+      if (!prev) quiet = 0;
+      if (!prev || r.text.length > prev.text.length) seen.set(r.id, r);
+    }
+    if (quiet >= LIST_QUIET) return [...seen.values()];
+  }
+  return null;
+}
+
+/** Can these rows answer "is it on TikTok?": every row has its words, or Studio itself says there are none. */
+async function clearList(page, rows) {
+  if (rows.length) return rows.every((r) => String(r.text || "").trim());
+  return /\bno (posts|videos|content)\b/i.test(await visibleText(page));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -770,20 +809,33 @@ export async function post(page, job, file, onStep, opts = {}) {
   const { moved } = await checkAccount(page, opts);
   const session = await sessionHash(page);
   const before = moved ? await listPosts(page) : await readPosts(page);
+  const { press } = opts;
+  const earlier = new Set(opts.earlier || []);
   if (kind !== "ws") {
     // A Clips Funded lane never matches older posts by caption (an older story's post could look like this one);
     // it relies on the server's never-twice rule and the baseline saved at pressing.
     const existing = findExisting(before, job.caption);
     if (existing) return { link: postLink(existing.href), sure: true, existing: true };
-  } else if (Array.isArray(opts.earlier) && opts.earlier.length) {
+  } else if (press?.known || opts.earlier?.length) {
     // The owner's Try again after a press ("Post it again? Only if it's not on your TikTok"): a row with this
     // caption that is new since that first press is that first post, so it is on TikTok already and nothing is
     // posted again. The Only me copy and older stories were there before the first press, so they never count.
-    const earlier = new Set(opts.earlier);
     const first = findExisting(before.filter((r) => !earlier.has(r.id)), job.caption);
     if (first) return { link: postLink(first.href), sure: true, existing: true };
   }
-  const baseline = before.map((r) => r.id);
+  let listed = before;
+  if (press) {
+    // Post may have been pressed for it before and no first row is it. "Not there" only counts for the whole list,
+    // read, and never presses again unless the owner asked (plan.js pressCheck).
+    listed = await wholeList(page, before);
+    if (!listed || !(await clearList(page, listed))) throw new Stop(REASONS.cantSee, { unknown: true });
+    const held = findExisting(listed.filter((r) => !earlier.has(r.id)), job.caption);
+    if (held && kind !== "ws") return { link: postLink(held.href), sure: true, existing: true };
+    // Clips Funded: a row further down, or one seen after this Mac lost that press, may be an older story's.
+    if (held) throw new Stop(REASONS.sameWords);
+    if (!press.mayPress) throw new Stop(REASONS.pressedBefore);
+  }
+  const baseline = listed.map((r) => r.id);
 
   await goto(page, "upload");
   const input = page.locator('input[type="file"]').first();
@@ -823,7 +875,12 @@ export async function post(page, job, file, onStep, opts = {}) {
     return { dryRun: true, link: null, sure: false, posts: before.length, baseline, ...(label ? { label } : {}) };
   }
 
-  await onStep("pressing", { baseline }); // the point of no return: recorded before the click
+  const retried = await onStep("pressing", { baseline });
+  if (retried === true && kind === "clips") {
+    await recheckAccount(page, opts, session);
+    await checkLabel(studioForm(page), job);
+    await checkPrivacy(page, job.privacy);
+  }
   await button.click();
 
   // After the press: TikTok may ask once more while its checks run ("Continue to post?" › "Post now").

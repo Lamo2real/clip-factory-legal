@@ -1,5 +1,7 @@
 ## 77. Make more like a hit: when a clip goes viral, study it and make 1 more like it (owner request, 2026-12-14)
 
+A hit gets one more like it.
+
 The owner's request: "every time you upload and something goes viral, then that doesn't matter which platform it is,
 as long as it goes viral, then I need you to study that viral video and then try to upload a similar video again, or
 similar edited video again, and just following that structure."

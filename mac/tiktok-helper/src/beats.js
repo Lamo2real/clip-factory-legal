@@ -67,10 +67,28 @@ export function startBeats({ api, state, job, queue, log, record, every = BEAT_E
   return {
     ready,
     /** Sends a step for the job (never on top of its beat) and records it as the step the server took (sentStep). */
-    async step(name) {
+    async step(name, canRetryPress = false) {
       await ready();
-      await track(job.clipId, api.step(job.clipId, state.device, name, job.attempt));
+      // Keep other beats out of this window. Only the pre-click gate can retry, never the TikTok action.
+      const send = async () => {
+        for (let i = 0; ; i++) {
+          try {
+            if (i) await api.step(job.clipId, state.device, name, job.attempt, true);
+            else await api.step(job.clipId, state.device, name, job.attempt);
+            return i > 0;
+          } catch (e) {
+            const transient = (e instanceof TypeError && e.message === "fetch failed") ||
+              (e instanceof ApiError && [502, 503, 504].includes(e.status));
+            if (!canRetryPress || name !== "pressing" || !Number.isInteger(job.attempt) || job.attempt < 1 ||
+                !transient || i >= 2) throw e;
+            log("press.authorization_retry", { clipId: job.clipId, retry: i + 1 });
+            await new Promise((resolve) => setTimeout(resolve, i ? 1000 : 250));
+          }
+        }
+      };
+      const retried = await track(job.clipId, send());
       record({ sentStep: name });
+      return retried;
     },
     /** No more beats; waits for those in flight. */
     async stop() {

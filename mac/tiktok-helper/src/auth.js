@@ -49,6 +49,17 @@ export async function forgetRefreshToken() {
   }
 }
 
+/** Explicit setup only, under run.lock. Check before opening Chrome so a temporary outage leaves both sessions alone. */
+export async function signedInForSetup(config, fetchImpl = fetch) {
+  try {
+    await freshTokens(config, fetchImpl);
+    return true;
+  } catch (error) {
+    if (error instanceof SignInNeeded) return false;
+    throw error;
+  }
+}
+
 /** A fresh access token (15 minutes). Saves the rotated refresh token before returning. */
 export async function accessToken(config, fetchImpl = fetch) {
   return (await freshTokens(config, fetchImpl)).token;

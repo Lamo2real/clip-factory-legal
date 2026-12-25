@@ -639,6 +639,7 @@ def step(
     *,
     settings: Mapping[str, Any],
     attempt: int | None = None,
+    retry_press: bool = False,
 ) -> tuple[Item, bool]:
     """The helper's progress: only from the device that claimed it, while it works on it. Every step sets
     ``macBeatAt``, so the same step sent again is the job's beat (§47.3: the helper re-sends it every minute while it
@@ -647,6 +648,15 @@ def step(
     look for the link. Returns the post as written and whether this step pressed Post for the first time."""
     row, _rows = mac_row(store, clip)
     _own(row, device, ("working",), attempt)
+    # An ordinary beat after a press can still look for the link with posting off.
+    # A lost acknowledgement must pass the switches again before the first click.
+    if retry_press and row.get("macPressedAt"):
+        if not is_on(settings):
+            raise Refused(MAC_OFF)
+        if row.get("macSource") == "auto" and not auto_on(settings):
+            raise Refused(AUTO_OFF)
+        if row.get("macStep") != "pressing":
+            raise Refused(MAC_TAKEN)
     if not is_on(settings) and not row.get("macPressedAt"):
         raise Refused(MAC_OFF)
     if row.get("macSource") == "auto" and not row.get("macPressedAt") and not auto_on(settings):

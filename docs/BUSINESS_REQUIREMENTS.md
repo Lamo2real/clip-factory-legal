@@ -1407,3 +1407,18 @@ A page under Statistics, for the owner only ([CONTRACTS §126](CONTRACTS.md#126-
 - AC1. How many people use the app, new people per month, how far they get, who comes back and what the AI cost.
 - AC2. No name, email or id. The owner is not counted.
 - AC3. Works with no users and with no earlier data, and never shows a made-up number.
+
+## BR-111: Mac sign-in
+
+Setup checks the sign-in.
+
+- AC1. Running setup again asks for a Clip Factory sign-in if the previous one expired or is missing.
+- AC2. A valid sign-in continues without another prompt. A connection failure keeps it safe for the next try.
+- AC3. The helper keeps its TikTok account checks and never opens a new sign-in tab in the background.
+
+## BR-112: TikTok uploads
+
+No clip is posted twice.
+
+- AC1. Network failures recover without duplicate posts or bypassing posting controls.
+- AC2. A clip Post may have been pressed for is looked for on TikTok first, and is never pressed again on a guess.

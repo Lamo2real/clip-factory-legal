@@ -53,3 +53,16 @@ test("the owner's Mac has no member file: videos go to Downloads, as before", ()
   assert.equal(paths.IS_MEMBER, false);
   assert.equal(paths.DOWNLOADS, path.join(os.homedir(), "Downloads"));
 });
+
+test("a saved Studio link can only complete the same account, device and attempt", async () => {
+  const { pendingConfirmation } = await import("../src/run.js");
+  const pendingDone = { link: "https://www.tiktok.com/@demo/video/1234567890123456789", counted: true, attempt: 2, device: "m" };
+  const state = { device: "m", ledger: { c: { pendingDone } } };
+  const lane = { kind: "clips", state, target: () => "@demo" };
+  const job = { clipId: "c", attempt: 2 };
+  assert.deepEqual(pendingConfirmation(lane, job), pendingDone);
+  assert.equal(pendingConfirmation(lane, { ...job, attempt: 3 }), null);
+  assert.equal(pendingConfirmation(lane, { ...job, clipId: "d" }), null);
+  assert.equal(pendingConfirmation({ ...lane, target: () => "@other" }, job), null);
+  assert.equal(pendingConfirmation({ ...lane, state: { ...state, device: "n" } }, job), null);
+});
