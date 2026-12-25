@@ -3,15 +3,18 @@
 // value on top ("Top day") and at most three mono dates underneath. Bars stand on the baseline: only their top
 // corners are rounded. One app's money is one neutral series with the latest day (today) in vermilion, the screen's
 // one chart; two apps' money stays stacked in their own two tones with a legend. A tap, a pointer or the arrow keys
-// show one bar's day, amount, each app's part and the tag in a small glass tip, mirrored in a polite live line;
-// "Show as a list" lists every value with the same parts.
+// show one bar's card (components/DayCard.tsx, as on Statistics): the day, the amount, a row for each app that shares
+// money and whose estimate it is, said in words in a polite live line. An app with no number for that day says "No
+// data", never a made-up $0. "Show as a list" lists every value with the same parts.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { MoneyChartPoint, MoneyCurrencySummary, MoneySummary, Platform } from "../../api/types.ts";
+import { DayCard } from "../../components/DayCard.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { PLATFORM_LABEL } from "../../lib/format.ts";
 import { useMedia } from "../../lib/hooks.ts";
 import { formatMoney } from "../../lib/money.ts";
 import { appsWithMoney, barHeights, barLayout, nearestBar, plainDay, plainShort, stackShares, topRoundedBar } from "../../lib/moneyDash.ts";
+import { stepPick } from "../../lib/statsView.ts";
 
 const TOP_PAD = 6;
 const FILL: Partial<Record<Platform, string>> = { youtube: "var(--dash-yt)", facebook: "var(--dash-fb)" };
@@ -80,10 +83,13 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
     ? `Money per ${unit}, ${chart.period === 365 ? "the last year" : `${chart.period} days`} up to ${plainDay(chart.to)}. Highest: ${formatMoney(top.amountMicros, currency)} on ${pointLabel(top, chart.bucket)}. ${tag}.`
     : `No money days to show yet. ${tag}.`;
   const picked = at !== null ? points[at] : null;
+  // The apps with a number for the picked day (one whose history starts later has none).
+  const known = picked ? entry.platforms.filter((p) => picked.byPlatform[p] !== undefined) : [];
   const tip = picked
-    ? `${pointLabel(picked, chart.bucket)} · ${formatMoney(picked.amountMicros, currency)}${split ? ` · ${splitText(picked, stacked, currency)}` : ""} · ${tag}`
+    ? `${pointLabel(picked, chart.bucket)} · ${formatMoney(picked.amountMicros, currency)}${split ? ` · ${splitText(picked, stacked.filter((p) => known.includes(p)), currency)}` : ""} · ${tag}`
     : "";
-  const tipX = picked && bars[at!] ? bars[at!]!.x + bars[at!]!.w / 2 : 0;
+  const pb = at !== null ? bars[at] : undefined;
+  const tipX = pb ? pb.x + pb.w / 2 : 0;
 
   function pick(clientX: number) {
     const el = box.current;
@@ -115,10 +121,7 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
         }}
         onBlur={() => setAt(null)}
         onKeyDown={(e) => {
-          if (!points.length) return;
-          const last = points.length - 1;
-          const now = at ?? last;
-          const next = e.key === "ArrowLeft" ? Math.max(0, now - (at === null ? 0 : 1)) : e.key === "ArrowRight" ? Math.min(last, now + (at === null ? 0 : 1)) : e.key === "Home" ? 0 : e.key === "End" ? last : null;
+          const next = stepPick(e.key, at, points.length);
           if (next === null) return;
           e.preventDefault();
           setAt(next);
@@ -162,9 +165,23 @@ export function MoneyChart({ summary, entry }: { summary: MoneySummary; entry: M
             : null}
         </svg>
         {picked ? (
-          <span className="dash-tip" data-align={tipX < width * 0.3 ? "start" : tipX > width * 0.7 ? "end" : "mid"} style={{ left: tipX }} aria-hidden="true">
-            {tip}
-          </span>
+          <DayCard
+            day={pointLabel(picked, chart.bucket)}
+            sum={<span className="sx-tip__num">{formatMoney(picked.amountMicros, currency)}</span>}
+            rows={entry.platforms.map((p) => {
+              const n = picked.byPlatform[p];
+              return {
+                platform: p,
+                value: n === undefined ? <span className="sx-tip__note">No data</span> : formatMoney(n, currency),
+                color: split ? FILL[p] : undefined,
+                quiet: !n,
+              };
+            })}
+            foot={<span className="sx-tip__note">{tag}</span>}
+            x={tipX}
+            barW={pb?.w ?? 0}
+            width={width}
+          />
         ) : null}
       </div>
       <p className="sr-only" aria-live="polite">

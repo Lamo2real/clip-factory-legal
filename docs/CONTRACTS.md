@@ -6272,8 +6272,8 @@ Every amount carries its tag ("YouTube's estimate", "Meta's estimate", "Apps' es
   oldest marked partial), split by app only when two or more apps have money (YouTube bone, Facebook leaf; never
   vermilion). No gridlines, axis lines or borders: one soft baseline band, the highest value on top, the first and
   last dates under it. 180 px tall on phones, 240 px from 768 px, 280 px from 1280 px. A tap, pointer or the arrow
-  keys show "Sat 16 Nov · $1.12 · YouTube's estimate" in a small tip, mirrored in a polite live line; "Show as a list"
-  lists every value. "Money history starts 1 Sep." when the period reaches back before the first stored day. Bars
+  keys show the day's card, the same one as Statistics (date, amount, a row per app that shares money, "No data" where
+  it has no number, whose estimate), said in a polite live line; "Show as a list" lists every value. "Money history starts 1 Sep." when the period reaches back before the first stored day. Bars
   grow once (520 ms, staggered up to 240 ms); nothing moves under reduced motion.
 * **Money per clip**: "From {from}, up to {to}. YouTube's estimate." Each row is a whole-row link to `/clips/{id}`:
   the 9:16 cover, the title (two lines), YouTube's amount (or "None yet"), the apps that don't share on one line with

@@ -1,5 +1,5 @@
 {
- "version": "d9ad9ac986c3",
+ "version": "1f8d6d8e9539",
  "parts": [
   {
    "id": "app-map",
@@ -189,7 +189,7 @@
    "id": "contracts-27",
    "title": "CONTRACTS: 27. Money dashboard: MRR by app and money per clip (owner request, 2026-11-19)",
    "line": "27.1 The owner's words",
-   "chars": 19885
+   "chars": 19965
   },
   {
    "id": "contracts-28",

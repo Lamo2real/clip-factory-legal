@@ -95,6 +95,56 @@ describe("MoneyChart", () => {
     expect(host.querySelector(".dash-chart__max")!.textContent).toBe("Top day $2.50");
   });
 
+  const card = () => host.querySelector(".sx-tip__card");
+  const rows = () => [...host.querySelectorAll(".sx-tip__rows .sx-tip__row")].map((r) => [r.querySelector(".sx-tip__name")!.textContent, r.querySelector(".sx-tip__val")!.textContent]);
+  const plot = () => host.querySelector<HTMLElement>(".dash-chart__plot")!;
+  const key = (k: string) => act(() => void plot().dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
+  const pointer = (type: string, pointerType: string, clientX = 0) =>
+    act(() => {
+      const e = new MouseEvent(type, { bubbles: true, clientX });
+      Object.defineProperty(e, "pointerType", { value: pointerType });
+      plot().dispatchEvent(e);
+    });
+
+  it("shows the picked day as a card: date, total, a row with a mark for each app that shares money, whose estimate", () => {
+    draw(entryOf(["youtube", "facebook"], [day("2026-11-01", { youtube: 1_000_000 }), day("2026-11-02", { youtube: 2_000_000, facebook: 500_000 })]));
+    expect(card()).toBeNull();
+    key("End");
+    expect(card()!.querySelector(".sx-tip__day")!.textContent).not.toBe("");
+    expect(card()!.querySelector(".sx-tip__sum")!.textContent).toBe("$2.50");
+    expect(rows()).toEqual([["YouTube", "$2.00"], ["Facebook", "$0.50"]]);
+    expect(card()!.querySelectorAll("svg.mark")).toHaveLength(2);
+    expect(card()!.textContent).toContain("Apps' estimates");
+    // Facebook had no number yet on the first day: it says so, and nowhere makes up a $0.
+    key("Home");
+    expect(rows()).toEqual([["YouTube", "$1.00"], ["Facebook", "No data"]]);
+    expect(host.querySelector('[aria-live="polite"]')!.textContent).not.toContain("$0.00");
+    key("ArrowRight");
+    expect(card()!.querySelector(".sx-tip__sum")!.textContent).toBe("$2.50");
+  });
+
+  it("has no row for an app that shares no money", () => {
+    draw(entryOf(["youtube"], [day("2026-11-01", { youtube: 1_000_000 })]));
+    key("End");
+    expect(rows()).toEqual([["YouTube", "$1.00"]]);
+  });
+
+  it("follows a mouse and lets go when it leaves; a finger's card stays until the chart loses focus", () => {
+    draw(entryOf(["youtube"], [day("2026-11-01", { youtube: 1 }), day("2026-11-02", { youtube: 2 })]));
+    pointer("pointermove", "mouse");
+    expect(card()).not.toBeNull();
+    pointer("pointerout", "mouse");
+    expect(card()).toBeNull();
+    pointer("pointerdown", "touch");
+    pointer("pointerout", "touch");
+    expect(card()).not.toBeNull();
+    act(() => {
+      plot().focus();
+      plot().blur();
+    });
+    expect(card()).toBeNull();
+  });
+
   it("words each app's part", () => {
     expect(splitText(day("2026-11-01", { youtube: 1_500_000 }), ["youtube", "facebook"], "USD")).toBe("YouTube $1.50, Facebook $0.00");
   });

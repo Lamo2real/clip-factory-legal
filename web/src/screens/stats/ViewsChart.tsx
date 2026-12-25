@@ -6,6 +6,7 @@
 // the first time the chart comes into view (none under calm motion).
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Platform, StatsDay } from "../../api/types.ts";
+import { DayCard } from "../../components/DayCard.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
 import { PLATFORM_LABEL, PLATFORM_ORDER } from "../../lib/format.ts";
 import { useMedia } from "../../lib/hooks.ts";
@@ -23,7 +24,6 @@ import {
   platformsWithViews,
   stackedBars,
   stepPick,
-  tipPlace,
   topRounded,
 } from "../../lib/statsView.ts";
 import { SERIES } from "./parts.tsx";
@@ -57,42 +57,6 @@ function useDrawnIn<T extends Element>(): [RefObject<T | null>, boolean, boolean
 export function dayTip(d: StatsDay, platforms: readonly Platform[]): string {
   const parts = platforms.filter((p) => (d.byPlatform[p] ?? 0) > 0).map((p) => `${PLATFORM_LABEL[p]} ${fmtCount(d.byPlatform[p] ?? 0)}`);
   return `${longDay(d.day)} · ${fmtCount(d.total)} views${parts.length > 1 ? ` (${parts.join(", ")})` : ""} · ${fmtCount(d.cumulative)} in total`;
-}
-
-/** The picked day's card. Every platform keeps its row, also at 0, so the card never changes size between days. */
-function DayCard({ day, platforms, x, barW, width }: { day: StatsDay; platforms: readonly Platform[]; x: number; barW: number; width: number }) {
-  const { side, left } = tipPlace(x, barW, width);
-  return (
-    <div className="sx-tip" data-side={side} style={{ ["--tip-x" as string]: `${left}px` }} aria-hidden="true">
-      <div className="sx-tip__card">
-        <span className="sx-tip__day">{longDay(day.day)}</span>
-        <span className="sx-tip__sum">
-          <span className="sx-tip__num">{fmtCount(day.total)}</span> {day.total === 1 ? "view" : "views"}
-        </span>
-        <span className="sx-tip__rows">
-          {platforms.map((p) => {
-            const n = day.byPlatform[p] ?? 0;
-            return (
-              <span key={p} className={`sx-tip__row${n > 0 ? "" : " is-zero"}`}>
-                <span className="sx-tip__mark" style={{ color: SERIES[p] }}>
-                  <PlatformMark platform={p} size={18} />
-                </span>
-                <span className="sx-tip__name">{PLATFORM_LABEL[p]}</span>
-                <span className="sx-tip__val">{fmtCount(n)}</span>
-              </span>
-            );
-          })}
-        </span>
-        <span className="sx-tip__row sx-tip__row--total">
-          <span className="sx-tip__mark">
-            <span className="sx-legend__line" />
-          </span>
-          <span className="sx-tip__name">Total so far</span>
-          <span className="sx-tip__val">{fmtCount(day.cumulative)}</span>
-        </span>
-      </div>
-    </div>
-  );
 }
 
 export function ViewsChart({ daily, printing = false }: { daily: readonly StatsDay[]; printing?: boolean }) {
@@ -198,7 +162,34 @@ export function ViewsChart({ daily, printing = false }: { daily: readonly StatsD
             {width > 0 && cumMax > 0 ? <path className="sx-chart__line" d={linePath(line)} pathLength={1} /> : null}
             {width > 0 && pb ? <circle className="sx-chart__dot" cx={line[at!]!.x} cy={line[at!]!.y} r={4} /> : null}
           </svg>
-          {picked ? <DayCard day={picked} platforms={shown} x={tipX} barW={pb?.w ?? 0} width={width} /> : null}
+          {/* Every platform keeps its row, also at 0, so the card never changes size between days. */}
+          {picked ? (
+            <DayCard
+              day={longDay(picked.day)}
+              sum={
+                <>
+                  <span className="sx-tip__num">{fmtCount(picked.total)}</span> {picked.total === 1 ? "view" : "views"}
+                </>
+              }
+              rows={shown.map((p) => {
+                const n = picked.byPlatform[p] ?? 0;
+                return { platform: p, value: fmtCount(n), color: SERIES[p], quiet: n <= 0 };
+              })}
+              foot={
+                <span className="sx-tip__row sx-tip__row--total">
+                  <span className="sx-tip__mark">
+                    <span className="sx-legend__line" />
+                  </span>
+                  <span className="sx-tip__name">Total so far</span>
+                  <span className="sx-tip__val">{fmtCount(picked.cumulative)}</span>
+                </span>
+              }
+              compact
+              x={tipX}
+              barW={pb?.w ?? 0}
+              width={width}
+            />
+          ) : null}
         </div>
         <span className="sx-chart__axis sx-chart__axis--right" aria-hidden="true" style={{ height }}>
           {rightTicks
