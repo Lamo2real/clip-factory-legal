@@ -308,6 +308,29 @@
   font-weight: 600;
   color: var(--green-ink);
 }
+.setup-head__step {
+  font-size: var(--fs-small);
+  font-weight: 650;
+  color: var(--ink);
+}
+.setup-before {
+  display: grid;
+  gap: var(--s4);
+  margin-bottom: var(--s3);
+  padding: var(--s4) var(--s3);
+  border-radius: var(--r5);
+  color: var(--ink);
+}
+.setup-before__line {
+  margin: 0;
+  font-weight: 650;
+}
+.setup-before ol {
+  display: grid;
+  gap: var(--s6);
+  padding-left: 1.2em;
+  font-size: var(--fs-small);
+}
 .setup-skel {
   display: block;
   height: 220px;

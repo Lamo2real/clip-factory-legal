@@ -30,6 +30,7 @@ const { SessionProvider } = await import("../src/app/session.tsx");
 const { ToastProvider } = await import("../src/components/Toasts.tsx");
 const { SetupTodo } = await import("../src/components/SetupTodo.tsx");
 const { SetupList } = await import("../src/screens/settings/setup/SetupList.tsx");
+const { SetupPlatform } = await import("../src/screens/settings/setup/SetupPlatform.tsx");
 
 let root: Root;
 let app: HTMLElement;
@@ -266,5 +267,34 @@ describe("Settings › Posting › Set up posting counts only what is not skippe
     for (const name of ["YouTube", "TikTok", "Instagram", "Facebook", "X"]) expect(button(`Un-skip ${name}`), name).toBeTruthy();
     await flush(300);
     expect(q(".setup-todo")).toBeNull();
+  });
+});
+
+describe("a member and their own developer app (§124)", () => {
+  type Controls = { users: { asMember: (on: boolean) => void }; setup: { macAccount: () => void } };
+  const controls = () => (window as unknown as { __cfMock: Controls }).__cfMock;
+  function asMember() {
+    sessionStorage.setItem("cf-mock-member", "1");
+    current = mockApi(seed());
+  }
+
+  it("is not reminded of a place they never started", async () => {
+    asMember();
+    await mount();
+    await flush(200);
+    expect(q(".setup-todo")).toBeNull();
+  });
+
+  it("posting TikTok from their Mac, sees no developer steps until they ask", async () => {
+    asMember();
+    controls().setup.macAccount();
+    Element.prototype.scrollIntoView = () => undefined;
+    await mount(<SetupPlatform platform="tiktok" />);
+    await until(() => !!q(".done-panel"), "the done panel");
+    expect(q(".setup-head__title")!.textContent).toBe("Connect TikTok");
+    expect(all(".guide-steps")).toHaveLength(0);
+    expect(button("Check it")).toBeUndefined();
+    await click(q("[data-member='own-keys']")!);
+    await until(() => all(".guide-steps").length > 0, "the own-key steps");
   });
 });

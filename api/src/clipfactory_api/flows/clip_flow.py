@@ -503,7 +503,8 @@ def publish_step(deps: ClipFlowDeps, target: Target, post_id: str, phase: str) -
 def _advance(deps: ClipFlowDeps, publisher: Any, job: PublishJob, phase: str) -> Progress:
     handle = job.handle
     first_x = phase == "start" and job.post.get("platform") == "x" and publisher.needs_credentials and not handle
-    if first_x and not _guard(lambda: budget.charge_post(deps.store, deps.clock(), cfg=deps.config)):
+    app = budget.scope_of(job.account)  # §124
+    if first_x and not _guard(lambda: budget.charge_post(deps.store, deps.clock(), cfg=deps.config, scope=app)):
         raise PublishError(budget.X_POST_CAP_TEXT)
     result: Progress
     if phase == "start":

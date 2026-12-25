@@ -23,7 +23,8 @@ export const facebook: SetupGuide = {
             "Open your Pages. None yet? Press **Create new Page**.",
             "Profiles cannot post Reels through apps. You need a Page.",
             "You need **Content** or **Full control** access on the Page.",
-            "Then tap your picture and switch back to your own profile. Do not change Page settings.",
+            "Click your picture and pick your own name. You should see your own profile.",
+            "Do not change Page settings.",
           ],
           open: { label: "Open your Pages", url: "https://www.facebook.com/pages/?category=your_pages" },
           ifYouSee: [
@@ -58,9 +59,11 @@ export const facebook: SetupGuide = {
           icon: "user",
           title: "Turn on Meta for developers",
           say: [
-            "Press **Log in** or **Get Started**. Accept.",
-            "Check your phone or email with the code Meta sends.",
             "Already done in the Instagram setup? Just press I did this.",
+            "Press **Get Started** (or **Log in**).",
+            "Accept the terms.",
+            "Type the code Meta sends you.",
+            "You should see **My Apps**.",
           ],
           open: { label: "Open Meta for Developers", url: "https://developers.facebook.com/" },
         },
@@ -80,9 +83,10 @@ export const facebook: SetupGuide = {
           icon: "check",
           title: "Pick one use case",
           say: [
+            "Choose carefully. This can't be changed.",
             "Tick only **Manage everything on your Page**.",
             "Do not tick the Instagram one or **Authenticate and request data from users with Facebook Login**.",
-            "Use cases cannot be removed later. Press **Next**.",
+            "Press **Next**.",
           ],
         },
         {
@@ -100,8 +104,10 @@ export const facebook: SetupGuide = {
           title: "Turn on Page permissions",
           say: [
             "On the **Dashboard**, press **Customize the Manage everything on your Page use case**.",
-            "Press **Add** next to pages_read_engagement, pages_manage_posts, read_insights and pages_manage_engagement.",
-            "pages_show_list and business_management are already there. Press **Ready to test**.",
+            "Press **Add** next to each of these 4:",
+            "pages_read_engagement, pages_manage_posts, read_insights, pages_manage_engagement.",
+            "pages_show_list and business_management are already there.",
+            "Press **Ready to test**.",
           ],
         },
         {
@@ -109,10 +115,12 @@ export const facebook: SetupGuide = {
           icon: "file",
           title: "Fill in Basic settings",
           say: [
-            "Open **App settings**, then **Basic**. Paste the App domain, Privacy, Terms and **Data deletion instructions URL**.",
+            "Open **App settings**, then **Basic**.",
+            "Paste each value below into the box with the same name.",
             "Pick a **Category**. Upload the icon below as the **App icon**.",
-            "In the EU: **Data Protection Officer** is your name and email.",
-            "Press **+ Add platform**, then **Website**. Paste the **Site URL**. Press **Save changes**.",
+            "Asked for a **Data Protection Officer**? Type your name and email.",
+            "Press **+ Add platform**, then **Website**. Paste the **Site URL**.",
+            "Press **Save changes**.",
           ],
           download: { label: "Download the icon", href: "/brand/clip-factory-1024.png" },
           copy: [
@@ -129,9 +137,9 @@ export const facebook: SetupGuide = {
           title: "Paste the return address",
           say: [
             "Open **Facebook Login for Business**, then **Settings**.",
-            "Set **Client OAuth login**, **Web OAuth login** and **Enforce HTTPS** to Yes. Turn Strict Mode on.",
+            "Switch these to Yes: **Client OAuth login**, **Web OAuth login**, **Enforce HTTPS**, Strict Mode.",
             "Paste the address into **Valid OAuth Redirect URIs**. Press **Check URI**.",
-            "Press **Save changes**.",
+            "Press **Save changes**. You should see a saved message.",
           ],
           copy: [{ label: "Valid OAuth Redirect URI", value: { ref: "redirectUri" } }],
           ifYouSee: [
@@ -151,9 +159,11 @@ export const facebook: SetupGuide = {
           title: "Make a login configuration",
           say: [
             "Open **Facebook Login for Business**, then **Configurations**. Press **+ Create configuration** (not a template).",
-            "Name: paste it. If asked, pick **General**. Token: **User access token**, the longest expiry.",
+            "Name: paste it. If asked, pick **General**.",
+            "Token: **User access token**, the longest expiry.",
             "Assets: **Pages**. Tick the 6 permissions below.",
             "Press **Create**.",
+            "You should see a **Configuration ID**. Keep this page open.",
           ],
           copy: [
             { label: "Name", value: { ref: "appName" } },
@@ -165,7 +175,7 @@ export const facebook: SetupGuide = {
           icon: "paste",
           title: "Paste the 3 values",
           say: [
-            "Paste the **App ID** and the **App secret** from **App settings** › **Basic**.",
+            "Open **App settings**, then **Basic**. Paste the **App ID** and the **App secret** below.",
             "Paste the **Configuration ID** from **Configurations**.",
             "Press **Save keys**.",
           ],
@@ -187,6 +197,7 @@ export const facebook: SetupGuide = {
             "Tick your clip Page. Leave every switch ON. One off and Facebook gives nothing.",
             "Press **Save**, then **Got it**.",
             "Several Pages? You pick one in Clip Factory next.",
+            "You come back and see **Connected as** your Page.",
           ],
           auto: "connected",
         },

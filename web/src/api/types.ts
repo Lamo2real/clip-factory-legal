@@ -1105,7 +1105,13 @@ export interface KeyCheck {
   account?: "ok" | "dead" | "none";
 }
 
+export type KeysMode = "shared" | "own";
+
 export interface PlatformSetup {
+  /** Members only (§124): "shared" is one tap with the owner's app, "own" is their own developer app. */
+  keysMode?: KeysMode;
+  /** Members only (§124): the owner's app can be used for one tap Connect. */
+  sharedAvailable?: boolean;
   platform: Platform;
   stepsDone: string[];
   /** Connected and no gate needs the owner. */
@@ -3071,6 +3077,8 @@ export interface Api {
   getPlatformSetup(platform: Platform): Promise<PlatformSetup>;
   setSetupStep(platform: Platform, step: string, done: boolean): Promise<PlatformSetup>;
   setReviewState(state: ReviewState): Promise<PlatformSetup>;
+  /** PATCH /v1/setup/{p} {keysMode}: members only (§124). */
+  setKeysMode(platform: Platform, keysMode: KeysMode): Promise<PlatformSetup>;
   saveSetupKeys(platform: Platform, keys: SetupKeys): Promise<PlatformSetup>;
   deleteSetupKeys(platform: Platform): Promise<void>;
   checkSetup(platform: Platform): Promise<{ check: KeyCheck; setup: PlatformSetup }>;

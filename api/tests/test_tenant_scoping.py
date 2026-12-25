@@ -10,7 +10,7 @@ from clipfactory_api.routes import ROUTES
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "clipfactory_api"
 
-# Owner only: the owner's developer app, money, Content Rewards, the People screen and Ask's search key.
+# Owner only: money, Content Rewards, the People screen and Ask's search key.
 OWNER_PREFIXES = (
     "/v1/users",
     "/v1/getpaid",
@@ -22,11 +22,6 @@ OWNER_PREFIXES = (
     "/v1/stats",
 )
 OWNER_EXACT = {
-    ("PUT", "/v1/setup/{platform}/keys"),
-    ("DELETE", "/v1/setup/{platform}/keys"),
-    ("PATCH", "/v1/setup/{platform}"),
-    ("POST", "/v1/setup/tiktok/verification-file"),
-    ("DELETE", "/v1/setup/tiktok/verification-file/{filename}"),
     # §112: the owner's switch for self sign-up.
     ("GET", "/v1/signup/settings"),
     ("PUT", "/v1/signup/settings"),
@@ -94,11 +89,11 @@ def test_no_token_or_pending_secret_is_named_without_a_scope() -> None:
 
 
 def test_the_member_secret_path_is_inside_the_existing_iam_globs() -> None:
-    """infra grants ``platforms/*``, ``*/token*`` and ``*/pending*`` (``*`` spans ``/`` in IAM), and nothing for app."""
+    """infra grants ``platforms/*``, ``*/token*``, ``*/pending*`` and ``*/app*`` (``*`` spans ``/`` in IAM), so a
+    member's own app keys (§124) need no new grant."""
     from clipfactory_api.oauth.secrets import Secrets
 
     secrets = Secrets(None)
-    member = secrets.name("tiktok", "token", "abc-123")
-    assert member.startswith("cf-prod/platforms/")
-    assert member.endswith("/tiktok/token")
-    assert "/app" not in member.removeprefix("cf-prod/platforms/")
+    for kind in ("token", "app"):
+        member = secrets.name("tiktok", kind, "abc-123")
+        assert member == f"cf-prod/platforms/users/abc-123/tiktok/{kind}"

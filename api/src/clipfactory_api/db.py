@@ -104,9 +104,9 @@ def lesson_sk(lesson_id: str) -> str:
     return f"{LESSON_PREFIX}{lesson_id}"
 
 
-def rate_pk(platform: str) -> str:
-    """The app-wide rate budget of one platform (single-owner app, §16.3)."""
-    return f"RATE#{platform}"
+def rate_pk(platform: str, scope: str = "") -> str:
+    """The rate budget of one platform app: the shared one (§16.3), or, with a user id, that person's own (§124)."""
+    return f"RATE#{platform}#{scope}" if scope else f"RATE#{platform}"
 
 
 RATE_SK = "BUDGET"

@@ -1711,6 +1711,10 @@ export function mockApi(store: Store = seed(), faults: MockFaults = { keepStopsA
       await delay(80, 180);
       return setup.setReview(review);
     },
+    async setKeysMode(platform, keysMode) {
+      await delay(80, 180);
+      return setup.setKeysMode(platform, keysMode);
+    },
     async saveSetupKeys(platform, keys) {
       await delay();
       return setup.saveKeys(platform, keys);

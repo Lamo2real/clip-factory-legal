@@ -590,13 +590,14 @@ def _revoke_grants(app: App, user_id: str) -> None:
 
 def _purge_secrets_and_accounts(app: App, user_id: str, items: list[dict[str, Any]]) -> None:
     from .oauth import SETUP_ORDER
+    from .oauth.callback import handle_claim
 
     oauth = app.oauth
     for item in items:
         if str(item.get("sk", "")).startswith("ACCOUNT#"):
-            tenant.release_account(
-                app.store, user_id, str(item.get("platform") or ""), str(item.get("accountId") or "")
-            )
+            platform = str(item.get("platform") or "")
+            tenant.release_account(app.store, user_id, platform, str(item.get("accountId") or ""))
+            tenant.release_account(app.store, user_id, platform, handle_claim(platform, item.get("handle")))
     if oauth is None:
         return
     secrets = oauth.secrets
@@ -607,6 +608,27 @@ def _purge_secrets_and_accounts(app: App, user_id: str, items: list[dict[str, An
             tenant.release_account(app.store, user_id, "meta", fb_user)
         secrets.delete(secrets.name(platform, "token", user_id))
         secrets.delete(secrets.name(platform, "pending", user_id))
+        secrets.delete(secrets.name(platform, "app", user_id))  # §124: their own developer app, after the revoke
+        app.store.delete(db.rate_pk(platform, user_id), db.RATE_SK)
+    _remove_files(app, user_id, items)
+
+
+def _remove_files(app: App, user_id: str, items: list[dict[str, Any]]) -> None:
+    """Their TikTok verification files leave the web bucket (§124). Only names they hold: never anyone else's."""
+    from .routes.setup import TTFILE
+
+    for item in items:
+        if str(item.get("sk", "")) != "SETUP#tiktok":
+            continue
+        for name in item.get("files") or []:
+            if app.web_files is None or tenant.account_holder(app.store, TTFILE, str(name)) != user_id:
+                continue
+            try:
+                app.web_files.delete(str(name))
+            except Exception as e:  # the claim stays, so nobody else can take the name over
+                log("warning", "users.purge_file_failed", error=type(e).__name__)
+                continue
+            tenant.release_account(app.store, user_id, TTFILE, str(name))
 
 
 def _forget_follows(app: App, user_id: str) -> None:
