@@ -5,6 +5,8 @@ import "@fontsource-variable/jetbrains-mono/wght.css";
 import "@fontsource/tinos/400-italic.css";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
+// Clips Funded keeps the dark tokens inside its own pane (the light look re-points :root, light.css).
+import "./styles/tokens-stories.css";
 // Lengths (the dimensional token codes of docs/design/drawings): both apps, Clips Funded overrides on .stories-app.
 import "./styles/dimensions.css";
 import "./styles/base.css";
@@ -34,6 +36,10 @@ import "./styles/glide.css";
 import "./styles/roll.css";
 import "./styles/drop.css";
 import "./styles/cr-overlay.css";
+// The motion kit both apps share (lib/press.tsx): the tap's light, the busy ring and done tick, the send-off.
+import "./styles/press.css";
+// The light look (CONTRACTS §115): last, so it wins over every sheet above by order.
+import "./styles/light.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -43,6 +49,7 @@ import { watchTabPresses } from "./lib/tabTiming.ts";
 watchTabPresses();
 import { ErrorBoundary } from "./app/ErrorBoundary.tsx";
 import { installClickSounds } from "./lib/sound.ts";
+import { installPress } from "./lib/press.tsx";
 import { sounds } from "./lib/sounds.ts";
 import { initPwa } from "./lib/pwa.ts";
 import { startUpdateChecks } from "./lib/update.ts";
@@ -65,6 +72,7 @@ installStatusBar();
 // A file or a link dropped where no drop zone took it never replaces the app or opens a page (§12.5, §45.40).
 installDropGuard();
 installClickSounds(sounds);
+installPress();
 initPwa();
 startUpdateChecks();
 

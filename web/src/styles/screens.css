@@ -2688,9 +2688,11 @@ html:where(.see-through, [data-backdrop]) .btn.post__again {
   font-size: var(--fs-xs);
 }
 
-/* The Review page's loose words (its title and line, the count) start where the cards' words start. */
-.page:has(.review-card) {
-  --loose-x: calc(clamp(14px, 2.6vw, 24px) + 1px);
+/* On phones Review uses a compact 16px inset, including the card's hairline. */
+@media (max-width: 767.98px) {
+  .page.review {
+    --loose-x: var(--s9);
+  }
 }
 
 /* ---------- The live status line (CONTRACTS §31) ----------

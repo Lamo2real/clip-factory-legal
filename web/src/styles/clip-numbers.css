@@ -179,3 +179,78 @@
 html.reduce-motion .perf-weeks__bar {
   transition: none;
 }
+
+/*@light-look*/
+/* ---------- The calm clip page (the owner's recording, 21 Dec 2026) ----------
+   One level of box: the card. Inside it, space and thin dividers: the slow numbers, the watch keys and the compare
+   choices are no longer boxed. Section titles are 22 px, weight 500. */
+.perf {
+  --mark-cut: #fff;
+}
+.perf .perf-eng,
+.perf .perf-followers,
+.perf .perf-num {
+  padding: clamp(18px, 2.4vw, 28px);
+}
+.perf .perf-eng__title,
+.perf .perf-followers__title,
+.perf .perf-num__title,
+.perf .cr-section__title {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.perf .pstack__slow {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: transparent;
+}
+.perf .perf-eng__keys {
+  gap: 8px 20px;
+}
+.perf .perf-eng__key {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.perf .perf-weeks__track {
+  background: var(--meter-track);
+}
+.perf .perf-weeks__bar {
+  background: var(--accent);
+}
+.perf .perf-eng__area {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.perf .perf-eng__line-path {
+  stroke: var(--accent);
+}
+.perf .perf-cmp__choices {
+  gap: 0;
+}
+.perf .perf-cmp__choices > li + li {
+  border-top: 1px solid var(--lt-line);
+}
+.perf .perf-cmp__choice {
+  margin-block: 2px;
+  border-radius: var(--r8);
+  background: transparent;
+  box-shadow: none;
+}
+.perf .perf-cmp__choice:hover {
+  background: rgb(var(--lt-ink-rgb) / 0.035);
+}
+.perf .perf-cmp__choice:focus-visible {
+  box-shadow: var(--focus);
+}
+/* Could it earn on your campaigns: as wide as the cards above, its lines clear of the edges. */
+.perf .cr-clip-fit__all {
+  width: min(100%, var(--w4));
+  margin-inline: auto;
+  padding: 6px clamp(14px, 1.8vw, 22px);
+}
+.perf .cr-clip-fit__all[open] {
+  padding-bottom: 18px;
+}

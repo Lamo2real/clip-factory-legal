@@ -2437,3 +2437,625 @@
 .st-ref-tech .st-s-used__id {
   font-size: var(--st-fs-min);
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115, the calm pass): Chat and References ----------
+   White cards, one level. A black pill for the one main thing, white pills beside it, quiet words for the rest. Inside a
+   card nothing is boxed again: rows sit under thin lines, a status is a dot and a word, the chosen row turns pale blue. */
+
+/* ---- buttons ---- */
+.stories-app .st-chat-btn {
+  border-radius: var(--st-r-round);
+  font-weight: 500;
+  background: #fff;
+  box-shadow: var(--st-sheen-control);
+}
+.stories-app .st-chat-btn:hover {
+  background: var(--st-fill-control-hover);
+}
+.stories-app .st-chat-btn--quiet {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-chat-btn--quiet:hover {
+  background: var(--st-hover-light);
+}
+.stories-app .st-chat-btn--main {
+  min-height: 48px;
+  padding: 0 22px;
+  color: #fff;
+  background: var(--st-action);
+  box-shadow: var(--st-glow-action);
+}
+.stories-app .st-chat-btn--main:hover {
+  background: var(--st-action-hover);
+  box-shadow: var(--st-glow-action-hover);
+}
+.stories-app .st-chat-btn--main:active {
+  background: var(--st-action-pressed);
+}
+.stories-app .st-chat-btn--danger {
+  color: var(--st-coral-ink);
+  background: rgb(var(--st-coral-rgb) / 0.08);
+  box-shadow: none;
+}
+.stories-app .st-chat-btn--danger:hover {
+  background: rgb(var(--st-coral-rgb) / 0.14);
+}
+/* Off: a flat grey pill (a tap still plays the deny sound). */
+.stories-app .st-chat-btn[aria-disabled="true"],
+.stories-app .st-chat-btn[aria-disabled="true"]:hover,
+.stories-app .st-chat-btn[aria-disabled="true"]:active {
+  color: var(--st-text-muted);
+  background: #e9ebf1;
+  box-shadow: none;
+}
+.stories-app .st-chat-btn:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-chat-back {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-control);
+}
+.stories-app .st-chat-link,
+.stories-app .st-chat-linkbtn {
+  color: var(--st-accent);
+}
+
+/* ---- states: a dot and one word ---- */
+.stories-app .st-chat-chip,
+.stories-app .st-chat-ai__status {
+  gap: 8px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-weight: 500;
+}
+.stories-app .st-chat-chip::before,
+.stories-app .st-chat-ai__status::before {
+  border-radius: 50%;
+  box-shadow: none;
+}
+.stories-app .st-chat-chip--coral,
+.stories-app .st-chat-ai__status--coral {
+  color: var(--st-coral-ink);
+}
+
+/* ---- heads, labels ---- */
+.stories-app .st-chat-head__title {
+  font-weight: var(--st-weight-display);
+  letter-spacing: -0.02em;
+}
+.stories-app .st-chat-head__lede {
+  color: var(--st-text-muted);
+}
+.stories-app .st-chat-field__label,
+.stories-app .st-chat-sheet__sub {
+  color: var(--st-text-muted);
+  font-family: var(--st-font);
+  font-size: var(--st-fs-chip);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.stories-app .st-chat-input,
+.stories-app .st-chat-box {
+  border-radius: var(--st-r-control);
+  background: #fbfbfb;
+  box-shadow: inset 0 0 0 1px var(--st-field-line);
+}
+.stories-app .st-chat-input {
+  min-height: 48px;
+}
+.stories-app .st-chat-input:focus-visible,
+.stories-app .st-chat-box:focus-visible {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--st-field-line), 0 0 0 3px rgb(43 85 214 / 0.35);
+}
+.stories-app .st-chat-empty__title,
+.stories-app .st-chat-sheet__title,
+.stories-app .st-chat-start__hello {
+  font-weight: 500;
+}
+
+/* ---- pick one: rows of one card, the chosen one pale blue with its ring and white dot; a bar of choices is one track ---- */
+.stories-app .st-chat-pick--stack {
+  gap: 2px;
+  padding: 0;
+  background: none;
+}
+.stories-app .st-chat-pick__opt {
+  border-radius: var(--st-r-inner);
+  font-weight: 500;
+}
+.stories-app .st-chat-pick--stack > .st-chat-pick__opt {
+  padding-right: 48px;
+}
+.stories-app .st-chat-pick__opt:hover {
+  background: var(--st-hover-light);
+}
+.stories-app .st-chat-pick__opt.is-on {
+  background: var(--st-cream-hover);
+  box-shadow: var(--st-glow-pick);
+}
+.stories-app .st-chat-pick.has-glide > .st-chat-pick__opt.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-chat-pick > .glide--st-chat {
+  border-radius: var(--st-r-inner);
+  background: var(--st-cream-hover);
+  box-shadow: var(--st-glow-pick);
+}
+.stories-app .st-chat-pick--stack > .st-chat-pick__opt.is-on::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 10px);
+  right: 16px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 3.5px, var(--st-accent) 4.5px);
+  animation: st-chat-dot-in 220ms var(--st-ease-out);
+}
+@keyframes st-chat-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.stories-app .st-chat-pick--bar {
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--st-r-surface);
+  background: rgb(40 50 90 / 0.06);
+}
+.stories-app .st-chat-pick--bar .st-chat-pick__opt {
+  border-radius: var(--st-r-round);
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-chat-pick--bar .st-chat-pick__opt:hover {
+  background: rgb(255 255 255 / 0.6);
+}
+.stories-app .st-chat-pick--bar:not(.has-glide) .st-chat-pick__opt.is-on {
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-chat-pick--bar.has-glide > .st-chat-pick__opt.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-chat-pick--bar > .glide--st-chat {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-cream);
+}
+.stories-app .st-chat-pick .st-chat-pick__opt:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+
+/* ---- the chat list ---- */
+.stories-app .st-chat-side {
+  padding: 8px;
+}
+.stories-app .st-chat-list {
+  gap: 2px;
+}
+.stories-app .st-chat-row {
+  gap: 2px;
+}
+.stories-app .st-chat-row.is-editing {
+  gap: 10px;
+  padding: 10px;
+  background: none;
+}
+.stories-app .st-chat-row__main {
+  border-radius: var(--st-r-inner);
+}
+.stories-app .st-chat-row__main:hover {
+  box-shadow: none;
+}
+.stories-app .st-chat-row.is-on .st-chat-row__main,
+.stories-app .st-chat-row.is-on .st-chat-row__main:hover {
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-chat-row__main:focus-visible,
+.stories-app .st-chat-row.is-on .st-chat-row__main:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+/* Rename, delete and close: quiet marks until the pointer finds them. */
+.stories-app .st-chat-row > .st-round-btn,
+.stories-app .st-chat-conv__title-row > .st-round-btn,
+.stories-app .st-chat-sheet__head > .st-round-btn,
+.stories-app .st-ref__head .st-round-btn,
+.stories-app .st-ref-upload__buttons > .st-round-btn {
+  color: var(--st-text-soft);
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-chat-row > .st-round-btn:hover,
+.stories-app .st-chat-conv__title-row > .st-round-btn:hover,
+.stories-app .st-chat-sheet__head > .st-round-btn:hover,
+.stories-app .st-ref__head .st-round-btn:hover,
+.stories-app .st-ref-upload__buttons > .st-round-btn:hover {
+  color: var(--st-text-strong);
+  background: var(--st-hover-light);
+}
+.stories-app .st-chat-row > .st-round-btn:focus-visible,
+.stories-app .st-chat-conv__title-row > .st-round-btn:focus-visible,
+.stories-app .st-chat-sheet__head > .st-round-btn:focus-visible,
+.stories-app .st-ref__head .st-round-btn:focus-visible,
+.stories-app .st-ref-upload__buttons > .st-round-btn:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+
+/* ---- the conversation ---- */
+.stories-app .st-chat-conv {
+  gap: 20px;
+}
+.stories-app .st-chat-conv__title {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.stories-app .st-chat-project__chip,
+.stories-app .st-chat-project > .st-chat-btn {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-control);
+}
+.stories-app .st-chat-pick-one {
+  color: var(--st-text-muted);
+  font-weight: 500;
+}
+.stories-app .st-chat-start {
+  gap: 16px;
+  padding: 40px 24px;
+}
+/* Suggestions: a white pill, a thin line round it, a small plus. */
+.stories-app .st-chat-suggest {
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 18px 8px 14px;
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: 0 0 0 1px #e3e6ee;
+  font-weight: 400;
+}
+.stories-app .st-chat-suggest:hover {
+  background: var(--st-fill-control-hover);
+  box-shadow: 0 0 0 1px #d3d8e4;
+}
+.stories-app .st-chat-suggest:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-chat-suggest::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(var(--st-text-muted), var(--st-text-muted)) center / 100% 1.8px no-repeat,
+    linear-gradient(var(--st-text-muted), var(--st-text-muted)) center / 1.8px 100% no-repeat;
+}
+.stories-app .st-chat-msgs {
+  gap: 20px;
+}
+.stories-app .st-chat-msg--user .st-chat-bubble {
+  box-shadow: none;
+}
+.stories-app .st-chat-msg--assistant .st-chat-bubble {
+  padding: 16px 20px;
+}
+/* A button the director offers: under a thin line in its answer, never a box in the box. */
+.stories-app .st-chat-actions {
+  gap: 16px;
+}
+.stories-app .st-chat-action {
+  position: relative;
+  flex-basis: 100%;
+  gap: 10px;
+  padding: 16px 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-chat-action::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: #e3e6ee;
+}
+.stories-app .st-chat-action__words > strong {
+  font-weight: 500;
+}
+.stories-app .st-chat-action__done {
+  animation: st-chat-done 220ms var(--st-ease-out);
+}
+@keyframes st-chat-done {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The message box: one white card; the model line is small quiet words, Send is the black pill. */
+.stories-app .st-chat-compose {
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--st-r-surface);
+  box-shadow: var(--st-depth-2);
+}
+.stories-app .st-chat-compose .st-chat-ai__part,
+.stories-app .st-chat-compose .st-chat-ai__once {
+  padding: 0 10px;
+  border-radius: var(--st-r-round);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--st-fs-chip);
+  font-weight: 400;
+}
+.stories-app .st-chat-compose .st-chat-ai__part:hover,
+.stories-app .st-chat-compose .st-chat-ai__once:hover {
+  background: var(--st-hover-light);
+}
+.stories-app .st-chat-compose > .st-chat-ai {
+  gap: 0;
+}
+.stories-app .st-chat-compose .st-chat-ai__part.is-on {
+  background: var(--st-cream-hover);
+}
+.stories-app .st-chat-compose .st-chat-ai__part:focus-visible,
+.stories-app .st-chat-compose .st-chat-ai__once:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-chat-compose .st-chat-ai__provider,
+.stories-app .st-chat-compose .st-chat-ai__note {
+  color: var(--st-text-muted);
+}
+.stories-app .st-chat-compose__row > .st-round-btn {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-chat-compose__row > .st-round-btn:hover {
+  background: var(--st-hover-light);
+}
+.stories-app .st-chat-compose__row > .st-round-btn:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-chat-compose .st-chat-box {
+  border-radius: var(--st-r-surface);
+}
+.stories-app .st-chat-send {
+  border-radius: var(--st-r-round);
+}
+.stories-app .st-chat-pic {
+  border-radius: var(--st-r-inner);
+  background: #f0f2f7;
+}
+.stories-app .st-chat-dots > span,
+.stories-app .st-ref-list li::before {
+  box-shadow: none;
+}
+
+/* ---- References: the drop area, a dashed card with a small fan of three ---- */
+/* The dashes are drawn as a picture (this app draws no borders): a 3 px line on the edge, half of it inside. */
+.stories-app .st-ref-drop.st-glass {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(28px, 4vw, 44px) clamp(16px, 3vw, 32px) clamp(20px, 3vw, 28px);
+  border-radius: var(--st-r-surface);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect width='100%25' height='100%25' rx='24' fill='none' stroke='%23c9cedb' stroke-width='3' stroke-dasharray='7 6'/%3E%3C/svg%3E"), rgb(255 255 255 / 0.4);
+  box-shadow: none;
+  text-align: center;
+}
+.stories-app .st-ref-drop.st-glass::after {
+  display: none;
+}
+.stories-app .st-ref-drop.st-glass.is-over {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect width='100%25' height='100%25' rx='24' fill='none' stroke='%232b55d6' stroke-width='3' stroke-dasharray='7 6'/%3E%3C/svg%3E"), rgb(255 255 255 / 0.85);
+  box-shadow: none;
+}
+.stories-app .st-ref-fan {
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 68px;
+  margin: 0 28px 2px;
+}
+.stories-app .st-ref-fan > i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--st-r-tiny);
+  transition: transform 220ms var(--st-ease-out);
+}
+.stories-app .st-ref-fan > i:nth-child(1) {
+  background: #bfcdef;
+  transform: translateX(-25px) rotate(-13deg);
+}
+.stories-app .st-ref-fan > i:nth-child(2) {
+  background: #d5ddf3;
+  transform: translateX(25px) rotate(13deg);
+}
+.stories-app .st-ref-fan > i:nth-child(3) {
+  color: #fff;
+  background: var(--st-accent);
+  box-shadow: 0 6px 14px rgb(43 85 214 / 0.28);
+}
+.stories-app .st-ref-fan svg {
+  fill: currentColor;
+  margin-left: 3px;
+}
+.stories-app .st-ref-drop:is(:hover, .is-over) .st-ref-fan > i:nth-child(1) {
+  transform: translateX(-33px) rotate(-19deg);
+}
+.stories-app .st-ref-drop:is(:hover, .is-over) .st-ref-fan > i:nth-child(2) {
+  transform: translateX(33px) rotate(19deg);
+}
+.stories-app .st-ref-drop:is(:hover, .is-over) .st-ref-fan > i:nth-child(3) {
+  transform: translateY(-4px);
+}
+.stories-app .st-ref-drop .st-ref-drop__text {
+  flex: none;
+  justify-items: center;
+}
+.stories-app .st-ref-drop__title {
+  font-weight: 500;
+}
+.stories-app .st-ref-drop__line {
+  color: var(--st-text-muted);
+}
+.stories-app .st-ref-drop .st-ref-add {
+  flex: none;
+  width: min(100%, 640px);
+  margin-top: 8px;
+}
+.stories-app .st-ref-drop .st-ref-add .st-chat-btn--main:not(.st-ref-link__btn) {
+  color: var(--st-text-strong);
+  background: #fff;
+  box-shadow: var(--st-sheen-control);
+}
+.stories-app .st-ref-drop .st-ref-add .st-chat-btn--main:not(.st-ref-link__btn):hover {
+  background: var(--st-fill-control-hover);
+}
+.stories-app .st-ref-drop .st-ref-add .st-chat-btn--main:not(.st-ref-link__btn):focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+
+/* ---- the list, the player, one reference ---- */
+.stories-app .st-ref-grid {
+  gap: 16px;
+}
+.stories-app .st-ref-card__tile,
+.stories-app .st-ref-upload__thumb {
+  background: #f0f2f7;
+  box-shadow: none;
+}
+.stories-app .st-ref-card {
+  transition: translate 180ms var(--st-ease-out);
+}
+.stories-app .st-ref-card:hover {
+  box-shadow: var(--st-depth-2);
+  translate: 0 -2px;
+}
+.stories-app .st-ref-card:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-chat-progress,
+.stories-app .st-ref-busybar {
+  height: 6px;
+}
+.stories-app .st-chat-progress--dial {
+  height: auto;
+}
+.stories-app .st-ref-player__none {
+  padding: 16px 8px;
+  background: none;
+}
+.stories-app .st-ref-seek::-webkit-slider-thumb {
+  box-shadow: 0 1px 4px rgb(21 22 27 / 0.28);
+}
+.stories-app .st-ref-seek::-moz-range-thumb {
+  box-shadow: 0 1px 4px rgb(21 22 27 / 0.28);
+}
+.stories-app .st-ref-seek:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-ref-track__mark {
+  background: #f0f2f7;
+  box-shadow: none;
+}
+.stories-app .st-ref-track__step.is-running .st-ref-track__mark {
+  background: var(--st-action);
+}
+.stories-app .st-ref-track__step.is-running .st-ref-track__mark::after {
+  box-shadow: 0 0 0 4px rgb(21 22 27 / 0.14);
+}
+.stories-app .st-ref-track__step.is-done .st-ref-track__mark {
+  background: var(--st-mint);
+}
+.stories-app .st-ref-track__step.is-failed .st-ref-track__mark {
+  background: var(--st-coral);
+}
+.stories-app .st-ref-analysis {
+  gap: 16px;
+}
+.stories-app .st-ref-block__title {
+  font-size: var(--st-fs-h3);
+  font-weight: 500;
+}
+.stories-app .st-ref-strip__shot {
+  height: 6px;
+}
+.stories-app .st-ref-shots {
+  gap: 0;
+}
+.stories-app .st-ref-shot {
+  position: relative;
+  padding: 16px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-ref-shot::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: #e3e6ee;
+}
+.stories-app .st-ref-shot:last-child {
+  padding-bottom: 0;
+}
+.stories-app .st-ref-shot__seek {
+  border-radius: var(--st-r-round);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-ref-fan > i,
+  .stories-app .st-ref-card {
+    transition: none;
+  }
+  .stories-app .st-chat-action__done,
+  .stories-app .st-chat-pick--stack > .st-chat-pick__opt.is-on::after {
+    animation: none;
+  }
+}
+.reduce-motion .stories-app .st-ref-fan > i,
+.reduce-motion .stories-app .st-ref-card {
+  transition: none;
+}
+.reduce-motion .stories-app .st-chat-action__done,
+.reduce-motion .stories-app .st-chat-pick--stack > .st-chat-pick__opt.is-on::after {
+  animation: none;
+}
+@media (max-width: 767px) {
+  .stories-app .st-chat-btn--main {
+    min-height: 50px;
+  }
+}
+/* Beside the list on a small computer or a tablet on its side: a narrower list, so the message box keeps its words. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .stories-app .st-chat-layout {
+    grid-template-columns: minmax(200px, 232px) minmax(0, 1fr);
+  }
+  .stories-app .st-chat-compose .st-chat-send {
+    padding: 0 16px;
+  }
+}
+
+/* A reference's actions are loose on the page: over the owner's picture or the desktop Delete is a white pill too, and
+   the drop area is all but solid. */
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-ref-actions > .st-chat-btn--danger:not([aria-disabled="true"]) {
+  background: #fff;
+}
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-ref-drop.st-glass {
+  background-color: rgb(255 255 255 / 0.94);
+}

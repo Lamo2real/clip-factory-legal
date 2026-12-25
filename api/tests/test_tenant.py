@@ -185,11 +185,13 @@ def test_secret_names_say_whose(secrets_client: FakeSecretsManager) -> None:
     assert secrets.name("tiktok", "token", "") == f"{PREFIX}tiktok/token"
     assert secrets.name("tiktok", "pending", "") == f"{PREFIX}tiktok/pending"
     assert secrets.name("tiktok", "token", MEMBER) == f"{PREFIX}users/{MEMBER}/tiktok/token"
-    assert secrets.name("x", "app") == f"{PREFIX}x/app"  # the one developer app is shared
+    assert secrets.name("x", "app") == f"{PREFIX}x/app"  # the owner's developer app, the shared one
+    assert secrets.name("x", "app", "") == f"{PREFIX}x/app"
+    assert secrets.name("x", "app", MEMBER) == f"{PREFIX}users/{MEMBER}/x/app"  # a member's own (§124)
     with pytest.raises(ValueError, match=r"scope|kind|never|bad"):
         secrets.name("tiktok", "token")  # forgotten: fails loudly
     with pytest.raises(ValueError, match=r"scope|kind|never|bad"):
-        secrets.name("tiktok", "app", MEMBER)
+        secrets.name("tiktok", "app", "../other")
     with pytest.raises(ValueError, match=r"scope|kind|never|bad"):
         secrets.name("tiktok", "token", "../other")
 
@@ -270,6 +272,7 @@ def test_before_every_upload_the_account_must_still_be_theirs(
 
 def test_a_member_sees_the_owners_app_keys_as_saved(call: Call, app: App, secrets_client: FakeSecretsManager) -> None:
     secrets_client.values[f"{PREFIX}youtube/app"] = json.dumps({**GOOD["youtube"], "userId": USER})
+    setup.record(app.store, USER, "youtube", NOW, add_steps=["key-publish"])  # one tap is offered once it works (§124)
     status, body = call("GET", "/v1/setup/youtube", sub=OTHER)
     assert status == 200
     assert body["setup"]["keys"] == {"saved": True}
@@ -279,9 +282,6 @@ def test_a_member_sees_the_owners_app_keys_as_saved(call: Call, app: App, secret
 
 def test_a_member_cannot_reach_the_developer_keys(call: Call, app: App) -> None:
     for method, path, body in (
-        ("PUT", "/v1/setup/youtube/keys", GOOD["youtube"]),
-        ("DELETE", "/v1/setup/youtube/keys", None),
-        ("PATCH", "/v1/setup/youtube", {"step": "x", "done": True}),
         ("PUT", "/v1/follows/keys/twitch", {}),
         ("GET", "/v1/getpaid", None),
         ("POST", "/v1/getpaid/bank/key", {}),

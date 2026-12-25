@@ -50,7 +50,7 @@ The `webkit` (Desktop Safari) and `webkit-phone` (iPhone 15) projects run the sp
 and the iPhone PWA, headless: Ask's pictures and files, the motion, stillness and top-line checks, Home's boxes and
 covers, Get paid, and the Clips Funded switch's slide (`webkit` only; `testMatch` in `web/playwright.config.ts`). CI
 runs them in jobs of their own, the `web-e2e (WebKit N/5)` shards, so only those jobs install WebKit and its system
-packages.
+packages. Scroll frame times are asserted only where a GPU draws the page (a Mac), and only reported on CI's runners.
 
 Playwright serves the mock app on port 4179 and reuses a server already on that port. If another checkout's preview
 server holds 4179, set `CF_E2E_PORT` to a free port, or the tests run against the other checkout's build. On CI
@@ -761,6 +761,15 @@ scenario per state (`window.__cfMock.money.setScenario(name)`, kept in sessionSt
   saves `money-dashboard-{scenario}-{w}x{h}-{scheme}.png` to `web/test-results/screens/` (`CF_MONEY_SCREEN_DIR`).
 - By hand once: the desktop app at 1200 × 820 and 380 × 600 over a known backdrop (see "Hand check: the real window"):
   the dock and the cards stay readable on the see-through glass.
+
+### Statistics page (CONTRACTS §117)
+
+- pytest: `api/tests/test_kpis.py` (the answer's shape, rates with their coverage, finish from watch curves only,
+  previous period and milestone, audiences, markets, zero days kept, owner only, the settings) and `api/tests/test_forecast.py` (the pure fit: linear against exponential, damping, the band,
+  under 14 days is "not enough"), and `api/tests/test_ifmonetized.py` (§122: the rates, minimum lengths, views equal to
+  the chart's).
+- vitest: `web/test/stats.test.tsx` (the page against the mock scenarios owner, start and error; never "CPM").
+- Playwright: `web/e2e/stats.spec.ts`, modelled on `money-dashboard.spec.ts`.
 
 ### Posting setup
 From [CONTRACTS.md §17.12](CONTRACTS.md#1712-tests-offline-fakes-only-no-aws-no-network). Everything offline: a fake

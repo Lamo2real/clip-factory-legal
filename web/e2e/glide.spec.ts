@@ -222,12 +222,14 @@ test.describe("glide", () => {
           const w = window as unknown as { __frames: number[][] };
           w.__frames = [];
           const t0 = performance.now();
-          const tick = () => {
+          const tick = (now: number) => {
             const r = g.getBoundingClientRect();
             // The slide's own clock too (-1 when no slide runs): see perFrame below.
             const run = g.getAnimations().find((a) => a.id === "glide-slide");
             const at = run && run.playState === "running" ? Number(run.currentTime ?? -1) : -1;
-            w.__frames.push([r.x, r.width, r.height, performance.now(), at]);
+            // Use the animation timeline's frame timestamp even on the landing frame,
+            // when the animation has gone. A busy callback can run well after its frame.
+            w.__frames.push([r.x, r.width, r.height, now, at]);
             if (performance.now() - t0 < 1400) requestAnimationFrame(tick);
           };
           requestAnimationFrame(tick);
@@ -243,8 +245,7 @@ test.describe("glide", () => {
         const start = frames[0]!;
         const travel = Math.abs(end[0]! - start[0]!);
         // The slide eases: speed is measured per 16.7 ms (so a busy test machine dropping frames does not count), and
-        // never exceeds what the curve itself reaches (its launch is about 4.5x the average speed over the 360 ms
-        // slide, plus the stretch; a skipped stretch of frames shows as more).
+        // stays within the original speed limit even on the shorter, symmetric 140 ms slide (§115).
         // While the slide runs, time is the slide's own clock (Animation.currentTime), not the page's: the slide runs
         // on the compositor, so a new page that takes a frame to lay out (Settings) lets the first sample land a frame
         // into the curve with only one page frame between. The first sample of a slide counts from its start (0). A

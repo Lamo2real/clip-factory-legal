@@ -1,13 +1,14 @@
 // Size, contrast and layout floors from the UI audit (F019, F032, F033, F042, F043, F044, F068). The e2e spec
 // web/e2e/audit-shell.spec.ts measures the same things in a real browser.
 import { readdirSync, readFileSync } from "node:fs";
+import { legacy } from "./lightSplit.ts";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { px } from "./fixtures/dimensions.ts";
 import { CHIP_DEEPEN, CHIP_UNDER, dimRgb, luminance as lum, mix, PICTURE_BRIGHTNESS, PICTURE_PANEL_VEIL, seeThroughVeils, VEIL, type Rgb } from "../src/lib/background.ts";
 
 const STYLES = join(import.meta.dirname, "..", "src", "styles");
-const css = (name: string) => readFileSync(join(STYLES, name), "utf8");
+const css = (name: string) => legacy(name, readFileSync(join(STYLES, name), "utf8"));
 const all = readdirSync(STYLES)
   .filter((f) => f.endsWith(".css"))
   .map((f) => [f, css(f)] as const);

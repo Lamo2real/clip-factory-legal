@@ -16,6 +16,13 @@
   font-weight: 650;
   color: var(--ink);
 }
+.member-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s4);
+}
+
 .member-card__go {
   justify-content: flex-start;
   padding-left: var(--s3);

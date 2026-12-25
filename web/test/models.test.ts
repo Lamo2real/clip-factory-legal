@@ -16,11 +16,13 @@ beforeAll(() => {
 });
 
 describe("clip models", () => {
-  it("lists the owner's five choices from config/models.json, in its order", () => {
+  it("lists the owner's seven choices from config/models.json, in its order", () => {
     expect(CLIP_MODELS.map((m) => m.key)).toEqual(config.clipModels);
     expect(CLIP_MODELS.map((m) => m.label)).toEqual([
       "Claude Fable 5.2",
       "Claude Fable 5.1",
+      "Claude Opus 5.6",
+      "GPT 6.3 Astra",
       "Claude Opus 5.5",
       "Claude Sonnet 5.5",
       "Claude Haiku 5.5",

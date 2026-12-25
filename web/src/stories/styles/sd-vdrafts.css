@@ -323,3 +323,74 @@
 .reduce-motion .st-vdp__photos img {
   transition: none;
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): design jobs. Status is a small dot and one word. ---------- */
+.stories-app :is(.st-djc, .st-vdc) {
+  gap: var(--s5);
+  padding: var(--s10);
+}
+.stories-app :is(.st-djc__name, .st-vdc__name) {
+  font-size: var(--st-fs-h3);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.stories-app :is(.st-djc__photos img, .st-djc__mark, .st-vdc__photos img, .st-vdc__blank, .st-vdp__photos img) {
+  border-radius: var(--st-r-inner);
+}
+.stories-app .st-djc__mark {
+  background: #eef1f8;
+  box-shadow: none;
+}
+.stories-app .st-djc__tags {
+  align-items: center;
+  gap: var(--s4) var(--s9);
+}
+.stories-app .st-djc__tags .st-s-tag {
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--st-text-muted);
+  font-size: var(--st-fs-chip);
+  font-weight: 500;
+}
+.stories-app .st-djc__tags .st-s-tag + .st-s-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  color: var(--st-text-strong);
+}
+.stories-app .st-djc__tags .st-s-tag + .st-s-tag::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--st-accent);
+}
+.stories-app .st-djc--ready .st-djc__tags .st-s-tag + .st-s-tag::before {
+  background: var(--st-mint);
+}
+.stories-app .st-djc--failed .st-djc__tags .st-s-tag + .st-s-tag::before {
+  background: var(--st-coral);
+}
+.stories-app .st-djc__pct {
+  margin-inline-start: auto;
+  font-weight: 600;
+}
+/* The big percent while a new vehicle is designed. */
+.stories-app .st-vdp__pct {
+  font-size: 3rem;
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-align: start;
+}
+.stories-app .st-vdp__step {
+  font-weight: 550;
+}
+.stories-app .st-vdp__calm {
+  color: var(--st-text-muted);
+}

@@ -1,5 +1,7 @@
 ## 97. The requirements say what was built, the diagram shows both apps, old setup steps warn (owner request, 2026-12-14)
 
+Docs match what was built.
+
 The owner (14 Dec): "use all other skills ... fulfill the business requirements ... and then finish the project".
 Where a requirement and a later contract disagreed, the contract won and the requirement now says what was built.
 Docs and one check only: no screen, font, setting or stored shape changes. ADR-162.

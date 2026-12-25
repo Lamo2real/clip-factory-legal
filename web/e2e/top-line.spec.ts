@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { asMacWindow, TRAFFIC_LIGHTS } from "./desktopWindow.ts";
-import { arrived, settle, stillBackdrop } from "./helpers.ts";
+import { arrived, openColumn, settle, stillBackdrop } from "./helpers.ts";
 
 // One top line (docs/CONTRACTS.md §11.1). Scrolled to the top, every column starts on the same horizontal line: the
 // menu, the setup list (open card or pill), the settings folders and the page's first panel or title plate. Each one
@@ -17,6 +17,9 @@ const ROUTES = ["/", "/jobs", "/review", "/library", "/settings", "/settings/loo
 test.beforeEach(async ({ page, browserName }) => {
   if (browserName === "webkit") await stillBackdrop(page);
 });
+
+// The setup list's open column is part of what is checked; on its own it starts folded (helpers.ts, openColumn).
+test.beforeEach(({ page }) => openColumn(page));
 
 /** The top edge (CSS px) of each visible column, rounded to a tenth. */
 async function tops(page: Page) {
@@ -39,7 +42,8 @@ async function tops(page: Page) {
           return c.getBoundingClientRect().height > 2 && cs.position !== "absolute" && cs.position !== "fixed" && !c.matches(".sr-only");
         }) as HTMLElement | undefined;
       const el = takesRoom(content) ?? takesRoom(page) ?? first;
-      const plate = el?.matches(".page-head") ? el.querySelector<HTMLElement>(".page-head__text") ?? el : el;
+      // (the light look has no plate behind the title: the first row itself, the page head, starts on the line, with its own air inside, §115)
+      const plate = el;
       return plate ? Math.round(plate.getBoundingClientRect().top * 10) / 10 : null;
     })();
     const probe = document.createElement("div");

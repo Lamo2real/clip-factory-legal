@@ -200,7 +200,7 @@ Windows ... an exe file."
   | Windows | "Download for Windows" → `/downloads/Clip-Factory-Setup.exe` | "or install from this browser" |
   | Linux, ChromeOS | Install from the browser (Linux also gets the `.AppImage` when one is listed) | – |
   | Android | "Install app" (the browser's own install prompt) | picture steps: menu ⋮ → Install app |
-  | iPhone, iPad | three picture steps: Share icon → "Add to Home Screen" → Add (no download button) | in Chrome, Firefox and others: "Open this page in Safari first" |
+  | iPhone, iPad | picture steps for that browser, to Add to Home Screen (no download button) | inside another app: "Open this page in Safari first" |
 
 - AC3: Which desktop files exist is read from `/downloads/manifest.json`. When the file for this device is missing,
   the card offers the browser install instead. A download button never leads to a missing file.
@@ -777,10 +777,8 @@ them as original. (§55, ADR-111)
   Transcribe, CloudWatch and SNS.
 - AC2: Idle cost is close to zero (pay per request and per stored byte). Services with a standing minimum charge are
   not deployed (OpenSearch Serverless, [ADR-25](DECISIONS.md#adr-25-s3-vectors-for-the-learning-memory-opensearch-not-deployed)).
-- AC3: "The entire infrastructure should be serverless, meaning CloudFront, S3 buckets, DynamoDB, OpenSearch if we're
-  using that, S3 vectors, API gateway, WebSockets, HTTP, REST API on those API gateways, and Lambda, and durable
-  functions in Lambda." Each of these is used for a real job (OpenSearch is shown as an option, not deployed), see
-  [ARCHITECTURE.md](ARCHITECTURE.md#services-and-why-each-one).
+- AC3: Every service the owner listed does a real job; OpenSearch is an option, not deployed
+  ([ARCHITECTURE.md](ARCHITECTURE.md#services-and-why-each-one)).
 - AC4: All backend code is Python and all infrastructure is Terraform ([ADR-26](DECISIONS.md#adr-26-python-for-every-backend-terraform-for-every-resource-serverless-only)).
 
 ### NFR-03 Model: Claude Fable 5.1
@@ -802,7 +800,7 @@ them as original. (§55, ADR-111)
 - AC3: The owner supplies only `CF_DEPLOY_ROLE_ARN` (variable) and `CF_OWNER_EMAIL` (secret).
 
 ### NFR-06 Sign-in with Cognito, about once a month
-"Make sure that the access token is refreshed every 15 minutes, but the refresh token should be refreshed every month."
+"The access token is refreshed every 15 minutes ... the refresh token ... every month."
 - AC1: Access and ID tokens last 15 minutes and refresh silently.
 - AC2: The refresh token lasts 30 days and is rotated on every refresh, so an owner who uses the app stays signed in.
 - AC3: After 30 days without using the app, the owner signs in again.
@@ -941,8 +939,8 @@ The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CON
 - AC9: A failing model raises an alarm (10 failures in an hour) to `cf-prod-alarms`.
 
 ### NFR-19 Content Rewards is safe, additive and switched on only when complete
-([CONTRACTS.md §38.8–§38.16](CONTRACTS.md#38-content-rewards-campaigns-owner-request-2026-11-21),
-[SECURITY.md](SECURITY.md#content-rewards-contracts-38), [DEPLOYMENT.md](DEPLOYMENT.md#content-rewards-contracts-38))
+(CONTRACTS.md §38.8–§38.16,
+SECURITY.md, DEPLOYMENT.md)
 - AC1: Sign-in, membership, sending and money use only Content Rewards' official sign-in and tools (no browser
   automation). The public campaign data (its JSON, else the page's Open Graph line or a group page's campaign links)
   is read only when the owner acts, never on a schedule.
@@ -969,8 +967,8 @@ The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CON
   nothing that holds the owner's data is replaced.
 
 ### NFR-20 Get paid is read-only, additive and switched on piece by piece
-([CONTRACTS.md §40.6–§40.7](CONTRACTS.md#406-new-permissions-and-connections),
-[SECURITY.md](SECURITY.md#get-paid-contracts-40), [ADR-64](DECISIONS.md#adr-64-get-paid-payout-records-count-as-sent-to-your-bank-statuses-say-how-they-are-known-the-bank-waits-for-the-owner))
+(CONTRACTS.md §40.6–§40.7,
+SECURITY.md, ADR-64)
 - AC1: Clip Factory never moves money. Its only permissions are read-only: AdSense's "View your AdSense data" and
   Whop's balance, payouts, payout methods and ID-check reads.
 - AC2: "Allow payment reading" is its own connection with its own token, because the AdSense Google account can be
@@ -987,8 +985,8 @@ The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CON
   has merged; one switch PR turns it on.
 
 ### NFR-21 Your bank keeps the least data and stays off until every part has merged
-([CONTRACTS.md §40.5.7, §40.5.11](CONTRACTS.md#4057-least-data-br-filters-ba-and-br-store),
-[SECURITY.md](SECURITY.md#your-bank-contracts-405), [ADR-82](DECISIONS.md#adr-82-your-bank-enable-banking-restricted-mode-read-once-a-day-keep-only-matched-app-money))
+(CONTRACTS.md §40.5.7, §40.5.11,
+SECURITY.md, ADR-82)
 - AC1: Clip Factory never moves money and never asks for, sees or stores a bank login: BankID happens on Enable
   Banking's and his bank's own pages.
 - AC2: Only booked incoming payments are looked at, in memory. Stored are only matched payments (day, amount in minor
@@ -1016,7 +1014,6 @@ The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CON
 - AC2: The rest of the palette is bottle green `#0F372B` (the glass) and bone `#EFE7DA` (the words and the lines).
 
 ### UX-02 Liquid glass everywhere
-"I want them to be liquid glassy so that you can almost see through the application."
 - AC1: Every surface (cards, bars, sheets, dialogs, inputs) is see-through liquid glass, no blur (§63), with a light edge;
   no solid panels.
 - AC2: Text on glass meets WCAG AA contrast (4.5:1 for body text) on the default backdrop.
@@ -1035,7 +1032,6 @@ The same fonts in the same places as Clips Funded ([CONTRACTS.md §59](CONTRACTS
   workspace switch and its Live chip keep Inter, the same in both apps.
 
 ### UX-05 Nothing overflows its box
-"The text is running out of the box ... Make sure to never let that happen."
 - AC1: No text or image crosses the edge of its container at any width from 320 px up.
 - AC2: Automated Playwright tests check every screen at phone, tablet and desktop widths.
 
@@ -1068,8 +1064,7 @@ The same fonts in the same places as Clips Funded ([CONTRACTS.md §59](CONTRACTS
 - AC1: Every label, message and error is a plain sentence a non-technical owner understands.
 
 ### UX-12 Reload that feels fast and fun
-"Once you click reload, there should be a nice UI to where it goes fast to 80% or to 70%, and then it's almost like
-it's slow in and slow out, but in the middle, it's really quick ... so that the user's dopamine is still being hit."
+"Slow in and slow out, but in the middle, it's really quick."
 - AC1: Pressing Reload turns the bar into a progress bar that runs from 0 to 75 % in about 0.8 s on an ease-in-out
   curve: a soft start, a quick middle, a soft landing ([the curve](UX_DESIGN_SYSTEM.md#the-reload-curve)).
 - AC2: While the new version installs (service worker update, fresh files), the bar keeps creeping forward slowly; it
@@ -1079,7 +1074,6 @@ it's slow in and slow out, but in the middle, it's really quick ... so that the 
 - AC5: With reduce motion on, the bar simply fills, with no sparkle.
 
 ### UX-13 Kid-proof: a 6–8-year-old can use it
-"The entire application should be idiot proof. So even a 6-year-old should be able to use it, or an 8-year-old."
 ([CONTRACTS.md §12.4](CONTRACTS.md#124-kid-proof-ux-a-68-year-old-must-manage-it), [checklist](UX_DESIGN_SYSTEM.md#kid-proof-checklist))
 - AC1: Every screen has one obvious next step: exactly one main vermilion button (the update bar's Reload is the only extra).
 - AC2: Tap targets are at least 48 × 48 px on phones.
@@ -1096,8 +1090,7 @@ it's slow in and slow out, but in the middle, it's really quick ... so that the 
 - AC9: Progress is always visible while something is happening, and success is celebrated (UX-08).
 
 ### UX-14 Settings organised like a field of apple trees
-"There is a field which is the entire settings, then we have apple trees which has multiple trees, and each tree has
-multiple branches, and each branch has multiple apples, but they also have leaves ... so that it is all organized."
+"A field ... apple trees ... branches ... apples ... leaves ... so that it is all organized."
 ([CONTRACTS.md §15.1](CONTRACTS.md#15-settings-as-a-tree-and-choosing-your-click-sounds-owner-request-2026-11-16),
 [Settings tree](UX_DESIGN_SYSTEM.md#settings-tree))
 - AC1: Settings (the **field**) opens on four **trees**: Clip making, Posting, Look & feel, App & account. Each tree
@@ -1119,9 +1112,8 @@ multiple branches, and each branch has multiple apples, but they also have leave
   reader.
 
 ### UX-15 Pick your click and error sounds
-"Include this entire page in the Clip Factory to allow the ... user of the application to select the normal click and
-the error clicks. And I actually like the UI ... and the UX." The owner's picks: "Tap sound: 6 Water drop. Error
-sound: 5 Nope nope nope." ([CONTRACTS.md §15.3](CONTRACTS.md#153-sounds), [the picker](UX_DESIGN_SYSTEM.md#the-sounds-branch-the-picker))
+The owner's picks: "Tap sound: 6 Water drop. Error sound: 5 Nope nope nope."
+([CONTRACTS.md §15.3](CONTRACTS.md#153-sounds), [the picker](UX_DESIGN_SYSTEM.md#the-sounds-branch-the-picker))
 - AC1: Settings › Look & feel › Sounds shows the owner's sound picker: 30 numbered click sounds ("When it works") and
   30 numbered error sounds ("When it can't"), each card with its number, name and feel, the same names and sounds as
   the picker page the owner tried.
@@ -1137,9 +1129,7 @@ sound: 5 Nope nope nope." ([CONTRACTS.md §15.3](CONTRACTS.md#153-sounds), [the 
   meaning, so a saved pick always plays the same sound.
 
 ### UX-16 The performance page: the video on top, smooth lines to five stacks
-"It should be quite a nice design actually. So we should have the video on top, like the preview of it, the thumbnail
-of it, and then there's like ... lines that go, in a smooth manner, leading to each vertical stack of information ...
-So maybe 5 lines ... for both the phone resolution and the normal laptop's resolution or PC ... monitors."
+"The video on top ... lines that go, in a smooth manner, leading to each vertical stack of information."
 ([anatomy per screen size](UX_DESIGN_SYSTEM.md#clip-performance-page))
 - AC1: The clip's 9:16 video sits on top, centred in a rounded glass frame, with its cover as the poster; it never
   plays by itself.
@@ -1158,8 +1148,8 @@ So maybe 5 lines ... for both the phone resolution and the normal laptop's resol
   hidden from screen readers; each stack is a labelled section).
 
 ### UX-17 Set up posting that a child can follow
-The owner: "It should be really clear on what to do, the steps, essentially idiot proof. Even an 8-year-old should
-be able to do it." ([UX design system](UX_DESIGN_SYSTEM.md#set-up-posting))
+"Essentially idiot proof. Even an 8-year-old should be able to do it."
+([UX design system](UX_DESIGN_SYSTEM.md#set-up-posting))
 - AC1: A step card has a number, a picture-like icon, a title of 6 words or fewer, 1–4 sentences of 15 words or
   fewer with one action each, and the platform's button names in bold exactly as the platform shows them.
 - AC2: One main vermilion button per step: its main action (Open, Save keys, Connect {Platform} or Connect again), or
@@ -1361,12 +1351,74 @@ People can sign up by themselves; the price is the owner's emails ([CONTRACTS §
 - AC8. The owner's Add person, the owner's data and everyone's sign-in keep working exactly as before.
 
 
-## BR-111: Recover the Mac helper sign-in (2026-12-23)
+## BR-109: A Stats page that proves reach and shows where it is heading (2026-12-21)
+
+The Statistics tab ([CONTRACTS §117](CONTRACTS.md#117-stats-reach-learnings-and-forecast-owner-request-2026-12-21)).
+
+- AC1. Views first and largest, then views per clip, cost per 1,000 views and finish rate; scrolling shows the rest.
+- AC2. Hook, engagement, shares, followers and link clicks, each rate saying which platforms it comes from.
+- AC3. Views per day per platform with a running total, for 7, 28 or 90 days.
+- AC4. Cost per 1,000 views against what ads would cost, and editing time saved.
+- AC5. What works by audience, hook, length and creator, the top clips and a seven-step journey.
+- AC6. YouTube country numbers against the owner's ads price per country.
+- AC7. A forecast of views, followers and likes per platform for 30 and 90 days with a range and what it is based on,
+  or "not enough data" under 14 days.
+- AC8. "Save PDF" makes a clean handout, and the page explains its words.
+- AC9. Only real numbers; only the owner sees it; the owner's data and settings keep working as before.
+
+## BR-110: Choose Opus 5.6 for clips (2026-12-22)
+
+The owner can choose Claude Opus 5.6 on Amazon Bedrock for moments and captions without losing any existing choice.
+
+## BR-113: Choose GPT 6.3 Astra for clips (2026-12-23)
+
+The owner can pick OpenAI's GPT 6.3 Astra for clip jobs; if it is not turned on, the usual model makes them and says so.
+
+## BR-114: What the owner would have made if monetized (2026-12-24)
+
+"If you were monetized" on Statistics ([CONTRACTS §122](CONTRACTS.md#122-if-you-were-monetized-owner-request-2026-12-24)).
+
+- AC1. An estimate in US dollars for each platform and a total, from views per 1,000, with a range and sources.
+- AC2. Clips too short for a platform's program are not counted, and the card says so.
+- AC3. It says reused clips may earn nothing.
+- AC4. It never mixes with real money: the Money page and totals show only what platforms reported.
+
+## BR-115: Where the viewers are (2026-12-25)
+
+Statistics shows the viewers' countries ([CONTRACTS §123](CONTRACTS.md#123-where-the-viewers-are-owner-request-2026-12-25)).
+
+- AC1. The countries with the most viewers over all platforms together, biggest first.
+- AC2. The same for each platform the owner posts to.
+- AC3. A platform that shares no countries says so; nothing is guessed.
+
+## BR-116: Set up like the owner did (2026-12-25)
+
+Anyone with an account can connect every platform ([CONTRACTS §124](CONTRACTS.md#124-own-keys-anyone-sets-up-posting-like-the-owner-did-owner-request-2026-12-25), [§125](CONTRACTS.md#125-clearer-setup-steps-2026-12-25)).
+
+- AC1. With their own keys, through the same steps, or in one tap where the owner's app allows it.
+- AC2. Nobody can read, change or use another person's keys, or the owner's. One account belongs to one person.
+- AC3. What was connected before still works. Deleting a person removes their keys.
+- AC4. Steps have one action per line and say what you should see.
+
+## BR-117: Your users (2026-12-25)
+
+A page under Statistics, for the owner only ([CONTRACTS §126](CONTRACTS.md#126-your-users-2026-12-25)).
+
+- AC1. How many people use the app, new people per month, how far they get, who comes back and what the AI cost.
+- AC2. No name, email or id. The owner is not counted.
+- AC3. Works with no users and with no earlier data, and never shows a made-up number.
+
+## BR-111: Mac sign-in
+
+Setup checks the sign-in.
 
 - AC1. Running setup again asks for a Clip Factory sign-in if the previous one expired or is missing.
 - AC2. A valid sign-in continues without another prompt. A connection failure keeps it safe for the next try.
 - AC3. The helper keeps its TikTok account checks and never opens a new sign-in tab in the background.
 
-## BR-112: Reliable TikTok uploads (2026-12-23)
+## BR-112: TikTok uploads
 
-Recover from temporary network failures without duplicate posts or bypassing posting controls.
+No clip is posted twice.
+
+- AC1. Network failures recover without duplicate posts or bypassing posting controls.
+- AC2. A clip Post may have been pressed for is looked for on TikTok first, and is never pressed again on a guess.

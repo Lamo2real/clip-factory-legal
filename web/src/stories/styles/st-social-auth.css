@@ -219,3 +219,75 @@
 .st-conns--one {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): sign-in, the developer app and its keys ----------
+   Parted by thin lines inside the card; what is copied or typed is a faint grey field, white with a blue ring while
+   typing. */
+
+.stories-app .st-auth,
+.stories-app .st-app {
+  position: relative;
+  padding: var(--s9) 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-auth::before,
+.stories-app .st-app::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--st-track);
+}
+.stories-app .st-auth dt {
+  color: var(--st-text-muted);
+}
+.stories-app .st-auth dd {
+  font-weight: 500;
+}
+.stories-app .st-conn .st-app__title {
+  font-weight: 600;
+}
+.stories-app .st-app__title .st-icon {
+  color: var(--st-accent);
+}
+.stories-app .st-app__now code,
+.stories-app .st-app code {
+  color: var(--st-accent-light);
+}
+.stories-app .st-app__warn {
+  padding: var(--s2) var(--s5);
+  border-radius: var(--st-r-inner);
+  background: rgb(var(--st-coral-rgb) / 0.08);
+}
+.stories-app .st-copy {
+  border-radius: var(--st-r-inner);
+  background: #f0f2f7;
+}
+.stories-app .st-copy__value {
+  color: var(--st-text-strong);
+}
+.stories-app .st-input {
+  min-height: 48px;
+  border-radius: var(--st-r-inner);
+  background: #f0f2f7;
+  box-shadow: none;
+}
+.stories-app .st-input:hover {
+  background: #eaecf3;
+}
+.stories-app .st-input:focus,
+.stories-app .st-input:focus-visible {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(43 85 214 / 0.35);
+}
+.stories-app .st-input[aria-invalid="true"] {
+  background: rgb(var(--st-coral-rgb) / 0.1);
+}
+.stories-app .st-field__label {
+  font-weight: 500;
+}

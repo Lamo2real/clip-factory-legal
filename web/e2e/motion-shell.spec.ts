@@ -7,8 +7,9 @@ import { actWidths, holdClock, MOTION_WIDTHS, noSideScroll, pauseActs, recordAct
 // chips, Download, Copy the link) and the update bar's Reload.
 
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-const IPHONE_CHROME =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1";
+/** A page opened inside another app: the place that says "Open this page in Safari first" (§127). */
+const IPHONE_IN_APP =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 357.0.0.25.101";
 
 /** Makes the clipboard succeed or fail on demand (headless Chromium's own clipboard is not reliable). */
 async function fakeClipboard(page: Page, ok: boolean) {
@@ -181,8 +182,8 @@ test.describe("motion: shell (APPLY d)", () => {
     }
   });
 
-  test.describe("Copy the link on iPhone Chrome", () => {
-    test.use({ userAgent: IPHONE_CHROME, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test.describe("Copy the link inside another app on an iPhone", () => {
+    test.use({ userAgent: IPHONE_IN_APP, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
     test("copying plays copy, then shows Link copied", async ({ page }) => {
       await fakeClipboard(page, true);

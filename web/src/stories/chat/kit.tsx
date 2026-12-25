@@ -165,14 +165,14 @@ export function Btn({
     // title "" (unless given): the name is for screen readers, as before; no new hover tooltip words.
     const { "aria-label": _named, title = "", ...button } = rest;
     return (
-      <RoundGlassButton label={label} title={title} tone={main ? "accent" : "glass"} className={cx("st-chat-btn--icon", danger && "st-chat-btn--danger", className)} aria-disabled={off || undefined} onClick={tap} {...button}>
+      <RoundGlassButton label={label} title={title} tone={main ? "accent" : "glass"} className={cx("st-chat-btn--icon", danger && "st-chat-btn--danger", className)} aria-disabled={off || undefined} onClick={tap} data-press={main ? "strong" : ""} {...button}>
         <Icon name={icon} size={20} />
       </RoundGlassButton>
     );
   }
   const cls = cx("st-chat-btn", main && "st-chat-btn--main", quiet && "st-chat-btn--quiet", danger && "st-chat-btn--danger", !children && "st-chat-btn--icon", className);
   return (
-    <button type="button" className={cls} aria-disabled={off || undefined} aria-label={label} onClick={tap} {...rest}>
+    <button type="button" className={cls} aria-disabled={off || undefined} aria-label={label} onClick={tap} data-press={main ? "strong" : ""} {...rest}>
       {icon ? <Icon name={icon} size={20} /> : null}
       {children}
     </button>

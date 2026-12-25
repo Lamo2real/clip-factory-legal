@@ -232,7 +232,7 @@ function RefStrip({
           {items.map((r, i) => (
             <li key={r.assetId} className="st-s-refs__item">
               <img src={local[r.assetId] ?? r.url} alt={`${noun} ${i + 1} for ${character.name}`} width={88} height={88} />
-              <button type="button" className="st-s-iconbtn st-s-refs__remove" aria-label={`Remove ${noun.toLowerCase()} ${i + 1}`} onClick={() => remove(r.assetId)}>
+              <button type="button" className="st-s-iconbtn st-s-refs__remove" data-press="" aria-label={`Remove ${noun.toLowerCase()} ${i + 1}`} onClick={() => remove(r.assetId)}>
                 <span aria-hidden="true">×</span>
               </button>
             </li>
@@ -259,7 +259,7 @@ function RefStrip({
               if (f) void send(f, side, input.current?.parentElement ?? null);
             }}
           />
-          <label htmlFor={inputId} className="st-btn" aria-disabled={full || undefined}>
+          <label htmlFor={inputId} className="st-btn" data-press="" aria-disabled={full || undefined}>
             {addLabel}
           </label>
         </span>
@@ -371,7 +371,7 @@ export function Portrait({
       </h2>
       {character.portrait ? <img className="st-s-portrait__img" src={character.portrait.url} alt={`AI picture of ${character.name}`} width={120} height={120} /> : null}
       {character.portrait && waiting === null ? (
-        <button type="button" className="st-btn" aria-label={`${PORTRAIT_WORDS.remove} the AI picture of ${character.name}`} aria-disabled={removing || undefined} onClick={() => !removing && setAsking(true)}>
+        <button type="button" className="st-btn" data-press="" aria-label={`${PORTRAIT_WORDS.remove} the AI picture of ${character.name}`} aria-disabled={removing || undefined} onClick={() => !removing && setAsking(true)}>
           <SIcon name="trash" size={20} />
           {removing ? PORTRAIT_WORDS.removing : PORTRAIT_WORDS.remove}
         </button>
@@ -383,10 +383,10 @@ export function Portrait({
           className="st-vdel-sheet"
           actions={
             <>
-              <button type="button" className="st-btn" onClick={() => setAsking(false)}>
+              <button type="button" className="st-btn" data-press="" onClick={() => setAsking(false)}>
                 {PORTRAIT_WORDS.keep}
               </button>
-              <button type="button" className="st-btn st-btn--main" onClick={() => void remove()}>
+              <button type="button" className="st-btn st-btn--main" data-press="strong" onClick={() => void remove()}>
                 <SIcon name="trash" size={20} />
                 {PORTRAIT_WORDS.remove}
               </button>
@@ -399,7 +399,7 @@ export function Portrait({
       {aiOn ? (
         <>
           <p className="st-s-refs__lede">Only for the app and the Library. Videos always use the drawing.</p>
-          <button type="button" className="st-btn" aria-disabled={waiting !== null || undefined} onClick={() => waiting === null && void make()}>
+          <button type="button" className="st-btn" data-press="strong" aria-disabled={waiting !== null || undefined} onClick={() => waiting === null && void make()}>
             {waiting ? "Drawing the picture…" : character.portrait ? "Make a new AI picture" : "Make an AI picture"}
           </button>
         </>
@@ -410,7 +410,7 @@ export function Portrait({
             pictures run in the US (Oregon).
           </p>
           {onReplace ? (
-            <button type="button" className="st-btn" aria-disabled={replacing || undefined} onClick={() => void replaceMaker()}>
+            <button type="button" className="st-btn" data-press="" aria-disabled={replacing || undefined} onClick={() => void replaceMaker()}>
               {replacing ? "Switching…" : "Use Stability AI pictures"}
             </button>
           ) : null}

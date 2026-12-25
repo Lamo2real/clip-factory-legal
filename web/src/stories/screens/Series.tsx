@@ -8,6 +8,7 @@ import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useToast } from "../../components/Toasts.tsx";
 import { A } from "../../components/ui.tsx";
 import { useDrawIn } from "../../lib/drawIn.tsx";
+import { PressLabel } from "../../lib/press.tsx";
 import { usePoll } from "../../lib/hooks.ts";
 import { useStoriesLoad } from "../load.ts";
 import { navigate } from "../../lib/router.ts";
@@ -92,13 +93,13 @@ function Home({ ws }: { ws: string }) {
           <h1 className="st-s-head__title">Series</h1>
         </div>
         <div className="st-s-head__actions">
-          <button type="button" className="st-btn st-btn--main" onClick={() => setMaking(true)}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={() => setMaking(true)}>
             New series
           </button>
         </div>
       </header>
       {list.error && !list.data ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
           {list.error}
         </Notice>
       ) : !list.data ? (
@@ -107,7 +108,7 @@ function Home({ ws }: { ws: string }) {
         <div className="st-series-empty st-glass">
           <EmptyFolder />
           <p>Keep a story's videos together.</p>
-          <button type="button" className="st-btn st-btn--main" onClick={() => setMaking(true)}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={() => setMaking(true)}>
             New series
           </button>
         </div>
@@ -115,7 +116,7 @@ function Home({ ws }: { ws: string }) {
         <ul className="st-series-grid">
           {list.data.map((s, i) => (
             <li key={s.seriesId}>
-              <A href={storiesHref({ name: "series_one", seriesId: s.seriesId })} className={`st-series-card st-glass${lift(i, arriving).className}`} style={lift(i, arriving).style}>
+              <A data-press="" href={storiesHref({ name: "series_one", seriesId: s.seriesId })} className={`st-series-card st-glass${lift(i, arriving).className}`} style={lift(i, arriving).style}>
                 <Cover url={s.coverUrl} />
                 <span className="st-series-card__body">
                   <span className="st-series-card__name">{s.name}</span>
@@ -178,8 +179,10 @@ function NewSeriesSheet({ ws, onClose, onMade }: { ws: string; onClose: () => vo
       wide
       className="st-series-sheet st-series"
       actions={
-        <button type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void make()}>
-          {busy ? "Making it…" : "Make it"}
+        <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void make()}>
+          <PressLabel state={busy ? "busy" : problem ? "error" : "idle"} busy="Making it…">
+            Make it
+          </PressLabel>
         </button>
       }
     >
@@ -226,7 +229,7 @@ function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
   if (series.error && !s)
     return (
       <section className="st-page st-studio st-series">
-        <Notice tone="bad" action={<A href={storiesHref({ name: "series" })} className="st-btn">Back to Series</A>}>
+        <Notice tone="bad" action={<A data-press="" href={storiesHref({ name: "series" })} className="st-btn">Back to Series</A>}>
           {series.error}
         </Notice>
       </section>
@@ -262,13 +265,13 @@ function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
           {s.line ? <p className="st-series-head__line">{s.line}</p> : null}
         </div>
         <div className="st-series-head__actions">
-          <button type="button" className="st-btn st-btn--main" onClick={() => navigate(nextEpisodeHref(s, mine))}>
+          <button data-press="strong" type="button" className="st-btn st-btn--main" onClick={() => navigate(nextEpisodeHref(s, mine))}>
             Make the next episode
           </button>
-          <button type="button" className="st-btn" onClick={() => navigate(storiesHref({ name: "ideas", seriesId: s.seriesId, ask: true }))}>
+          <button data-press="" type="button" className="st-btn" onClick={() => navigate(storiesHref({ name: "ideas", seriesId: s.seriesId, ask: true }))}>
             Ask for ideas
           </button>
-          <button type="button" className="st-btn st-series-more" aria-haspopup="dialog" aria-label={`More for ${s.name}`} onClick={() => setSheet("menu")}>
+          <button data-press="" type="button" className="st-btn st-series-more" aria-haspopup="dialog" aria-label={`More for ${s.name}`} onClick={() => setSheet("menu")}>
             <span aria-hidden="true">…</span>
           </button>
         </div>
@@ -286,7 +289,7 @@ function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
           <ul className="st-series-episodes">
             {s.episodes.map((e, i) => (
               <li key={e.storyId} className={lift(i, arriving).className.trim() || undefined} style={lift(i, arriving).style}>
-                <A href={storiesHref({ name: "review_story", storyId: e.storyId })} className="st-series-ep">
+                <A data-press="" href={storiesHref({ name: "review_story", storyId: e.storyId })} className="st-series-ep">
                   <Cover url={e.coverUrl ?? null} />
                   <span className="st-series-ep__body">
                     <span className="st-series-ep__n">Ep {e.number}</span>
@@ -296,7 +299,7 @@ function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
                 </A>
                 {!e.summary && !(writing && s.recap?.storyId === e.storyId) ? (
                   <span className="st-series-write">
-                    <button type="button" className="st-btn st-s-small" onClick={() => void recap(e.storyId)}>
+                    <button data-press="" type="button" className="st-btn st-s-small" onClick={() => void recap(e.storyId)}>
                       Write it<span className="st-s-sr">{` for Ep ${e.number}`}</span>
                     </button>
                   </span>
@@ -318,19 +321,19 @@ function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
             {mine.map((i: Idea) => (
               <li key={i.ideaId}>
                 <span>{i.title}</span>
-                <A href={storiesHref({ name: "production_new", ideaId: i.ideaId, seriesId: s.seriesId })}>Make the video</A>
+                <A data-press="" href={storiesHref({ name: "production_new", ideaId: i.ideaId, seriesId: s.seriesId })}>Make the video</A>
               </li>
             ))}
             {making.map((x) => (
               <li key={x.storyId}>
                 <span>{x.title}</span>
-                <A href={storiesHref({ name: "production_story", storyId: x.storyId })}>Being made</A>
+                <A data-press="" href={storiesHref({ name: "production_story", storyId: x.storyId })}>Being made</A>
               </li>
             ))}
             {waiting.map((x) => (
               <li key={x.storyId}>
                 <span>{x.title}</span>
-                <A href={storiesHref({ name: "review_story", storyId: x.storyId })}>Watch it</A>
+                <A data-press="" href={storiesHref({ name: "review_story", storyId: x.storyId })}>Watch it</A>
               </li>
             ))}
           </ul>
@@ -358,16 +361,16 @@ function Folder({ ws, seriesId }: { ws: string; seriesId: string }) {
       {sheet === "menu" ? (
         <StSheet title={s.name} onClose={() => setSheet("none")} className="st-series-sheet">
           <div className="st-series-menu">
-            <button type="button" className="st-btn" onClick={() => setSheet("rename")}>
+            <button data-press="" type="button" className="st-btn" onClick={() => setSheet("rename")}>
               Rename
             </button>
-            <button type="button" className="st-btn" onClick={() => setSheet("cover")}>
+            <button data-press="" type="button" className="st-btn" onClick={() => setSheet("cover")}>
               Change cover
             </button>
-            <button type="button" className="st-btn" onClick={() => setSheet("cast")}>
+            <button data-press="" type="button" className="st-btn" onClick={() => setSheet("cast")}>
               Change cast
             </button>
-            <button type="button" className="st-btn" onClick={() => setSheet("delete")}>
+            <button data-press="" type="button" className="st-btn" onClick={() => setSheet("delete")}>
               Delete
             </button>
           </div>
@@ -423,7 +426,7 @@ function StorySoFar({ ws, series: s, onSaved, onRecap }: { ws: string; series: S
           Story so far
         </h2>
         {!editing ? (
-          <button
+          <button data-press=""
             type="button"
             className="st-btn st-s-small"
             aria-disabled={writing || undefined}
@@ -448,11 +451,13 @@ function StorySoFar({ ws, series: s, onSaved, onRecap }: { ws: string; series: S
         >
           <TextField label="Story so far" value={text} onChange={setText} max={STORY_SO_FAR_MAX} multiline rows={8} problem={problem} />
           <div className="st-s-actionbar">
-            <button type="button" className="st-btn" onClick={() => setEditing(false)}>
+            <button data-press="" type="button" className="st-btn" onClick={() => setEditing(false)}>
               Cancel
             </button>
-            <button type="submit" className="st-btn st-btn--main" aria-disabled={busy || undefined}>
-              {busy ? "Saving…" : "Save"}
+            <button data-press="strong" type="submit" className="st-btn st-btn--main" aria-disabled={busy || undefined}>
+              <PressLabel state={busy ? "busy" : problem ? "error" : "idle"} busy="Saving…">
+                Save
+              </PressLabel>
             </button>
           </div>
         </form>
@@ -468,7 +473,7 @@ function StorySoFar({ ws, series: s, onSaved, onRecap }: { ws: string; series: S
         <Notice
           tone="bad"
           action={
-            <button type="button" className="st-btn" onClick={() => onRecap(failed.storyId)}>
+            <button data-press="" type="button" className="st-btn" onClick={() => onRecap(failed.storyId)}>
               Write it again
             </button>
           }
@@ -514,11 +519,13 @@ function CastSheet({ ws, series: s, onClose, onSaved }: { ws: string; series: Se
       className="st-series-sheet st-series"
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onClose}>
+          <button data-press="" type="button" className="st-btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="st-btn st-btn--main" aria-disabled={busy || !chars.data || undefined} onClick={() => void save()}>
-            {busy ? "Saving…" : "Save"}
+          <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy || !chars.data || undefined} onClick={() => void save()}>
+            <PressLabel state={busy ? "busy" : problem ? "error" : "idle"} busy="Saving…">
+              Save
+            </PressLabel>
           </button>
         </>
       }
@@ -561,11 +568,13 @@ function RenameSheet({ ws, series: s, onClose, onSaved }: { ws: string; series: 
       className="st-series-sheet"
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onClose}>
+          <button data-press="" type="button" className="st-btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void save()}>
-            {busy ? "Saving…" : "Save"}
+          <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void save()}>
+            <PressLabel state={busy ? "busy" : problem ? "error" : "idle"} busy="Saving…">
+              Save
+            </PressLabel>
           </button>
         </>
       }
@@ -602,14 +611,14 @@ function CoverSheet({ ws, series: s, cast, onClose, onSaved }: { ws: string; ser
     <StSheet title="Change cover" onClose={onClose} className="st-series-sheet">
       <ul className="st-series-choices">
         <li>
-          <button type="button" className={`st-series-choice${current === "auto" ? " is-on" : ""}`} aria-pressed={current === "auto"} onClick={() => void pick(null)}>
+          <button data-press="" type="button" className={`st-series-choice${current === "auto" ? " is-on" : ""}`} aria-pressed={current === "auto"} onClick={() => void pick(null)}>
             <span className="st-series-choice__name">Automatic</span>
             <span className="st-series-choice__line">The newest episode</span>
           </button>
         </li>
         {choices.map((c) => (
           <li key={c.key}>
-            <button type="button" className={`st-series-choice${current === c.key ? " is-on" : ""}`} aria-pressed={current === c.key} onClick={() => void pick(c.cover)}>
+            <button data-press="" type="button" className={`st-series-choice${current === c.key ? " is-on" : ""}`} aria-pressed={current === c.key} onClick={() => void pick(c.cover)}>
               <span className="st-series-choice__name">{c.label}</span>
             </button>
           </li>
@@ -644,11 +653,13 @@ function DeleteSheet({ ws, series: s, onClose, onDeleted }: { ws: string; series
       className="st-series-sheet"
       actions={
         <>
-          <button type="button" className="st-btn" onClick={onClose}>
+          <button data-press="" type="button" className="st-btn" onClick={onClose}>
             Keep it
           </button>
-          <button type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void remove()}>
-            {busy ? "Deleting…" : "Delete"}
+          <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={busy || undefined} onClick={() => void remove()}>
+            <PressLabel state={busy ? "busy" : problem ? "error" : "idle"} busy="Deleting…">
+              Delete
+            </PressLabel>
           </button>
         </>
       }

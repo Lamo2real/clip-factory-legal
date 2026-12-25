@@ -14,6 +14,8 @@ import { ClipMark } from "../components/ClipMark.tsx";
 import { DoneTick } from "../components/DoneTick.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Button, Swash } from "../components/ui.tsx";
+import { PressLabel } from "../lib/press.tsx";
+import { PasteFlash } from "./settings/PasteFlash.tsx";
 
 type Step = "hello" | "password" | "done" | "paused";
 
@@ -122,6 +124,8 @@ export function Welcome({ onDone, replaceSession }: { onDone: () => void; replac
     }
   }
 
+  // Each paste lights the box once (styles/setup.css .paste-flash).
+  const [flash, setFlash] = useState(0);
   async function pasteCode() {
     const text = await readClipboard();
     if (text === null || !cleanCode(text)) {
@@ -132,6 +136,7 @@ export function Welcome({ onDone, replaceSession }: { onDone: () => void; replac
     edited.current = true;
     setCode(cleanCode(text));
     setError(null);
+    setFlash((n) => n + 1);
     paste.play();
   }
 
@@ -217,6 +222,7 @@ export function Welcome({ onDone, replaceSession }: { onDone: () => void; replac
                       setCode(e.target.value);
                     }}
                   />
+                  {flash ? <PasteFlash key={flash} /> : null}
                   {/* Nothing came with the link: a big Paste button (dropping the text on the box works too). */}
                   {!code ? (
                     <Button type="button" variant="glass" icon="paste" act={paste} playOnClick={false} onClick={pasteCode}>
@@ -232,7 +238,7 @@ export function Welcome({ onDone, replaceSession }: { onDone: () => void; replac
                 </p>
               ) : null}
               <Button type="submit" variant="primary" size="lg" block loading={busy} act={go}>
-                Let's go
+                <PressLabel state={busy ? "busy" : "idle"} busy="Opening…">Let's go</PressLabel>
               </Button>
             </form>
           </>
@@ -302,7 +308,7 @@ export function Welcome({ onDone, replaceSession }: { onDone: () => void; replac
                 </p>
               ) : null}
               <Button type="submit" variant="primary" size="lg" block loading={busy} icon="key" act={go}>
-                Save and start
+                <PressLabel state={busy ? "busy" : "idle"} busy="Saving…">Save and start</PressLabel>
               </Button>
             </form>
           </>

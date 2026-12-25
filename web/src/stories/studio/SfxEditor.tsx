@@ -9,6 +9,7 @@
 import "../styles/sd-engine.css";
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Dropdown } from "../../components/Dropdown.tsx";
+import { PressLabel, type PressState } from "../../lib/press.tsx";
 import type { MusicMood, SfxCue, Story, StoryPatch, StoryScript } from "../api/types.ts";
 import { BED_ID } from "../engine/ambience.ts";
 import { CATALOG } from "../engine/catalog.ts";
@@ -118,7 +119,7 @@ function EngineLines({ script, index }: { script: StoryScript; index: number }) 
   );
 }
 
-export function SfxEditor({ story, script, saving, onSave }: { story: Story; script: StoryScript; saving: boolean; onSave: (e: Edit) => void }) {
+export function SfxEditor({ story, script, saving, saveState = "idle", onSave }: { story: Story; script: StoryScript; saving: boolean; saveState?: PressState; onSave: (e: Edit) => void }) {
   const [lists, setLists] = useState<Record<string, SfxCue[]>>(() => Object.fromEntries(script.scenes.map((sc) => [sc.sceneId, [...sc.sfx]])));
   const [mood, setMood] = useState<MusicMood>(story.musicMood);
   const [problem, setProblem] = useState<string | null>(null);
@@ -175,7 +176,7 @@ export function SfxEditor({ story, script, saving, onSave }: { story: Story; scr
                       </span>
                       <Slider label="When" min={0} max={sc.durationSec} step={0.1} value={c.at} words={clock(c.at)} onChange={(at) => edit(sc.sceneId, (l) => l.map((x) => (x.id === c.id ? { ...x, at } : x)))} />
                       <Slider label="How loud" min={0} max={1} step={0.05} value={c.volume} words={`${Math.round(c.volume * 100)}%`} onChange={(volume) => edit(sc.sceneId, (l) => l.map((x) => (x.id === c.id ? { ...x, volume } : x)))} />
-                      <button type="button" className="st-btn st-s-small st-s-quiet" onClick={() => edit(sc.sceneId, (l) => l.filter((x) => x.id !== c.id))}>
+                      <button data-press="" type="button" className="st-btn st-s-small st-s-quiet" onClick={() => edit(sc.sceneId, (l) => l.filter((x) => x.id !== c.id))}>
                         Remove<span className="st-s-sr"> {cueLabel(c)}</span>
                       </button>
                     </li>
@@ -184,7 +185,7 @@ export function SfxEditor({ story, script, saving, onSave }: { story: Story; scr
               ) : (
                 <p className="st-s-field__hint">No sounds in this scene.</p>
               )}
-              <button type="button" className="st-btn st-s-small" onClick={() => add(sc.sceneId, sc.durationSec)}>
+              <button data-press="" type="button" className="st-btn st-s-small" onClick={() => add(sc.sceneId, sc.durationSec)}>
                 Add a sound<span className="st-s-sr"> to scene {i + 1}</span>
               </button>
             </li>
@@ -193,8 +194,10 @@ export function SfxEditor({ story, script, saving, onSave }: { story: Story; scr
       </ol>
       {problem ? <Notice tone="bad">{problem}</Notice> : null}
       <div className="st-s-actionbar">
-        <button type="button" className={`st-btn${dirty ? " st-btn--main" : ""}`} aria-disabled={!dirty || saving || undefined} onClick={() => dirty && !saving && save()}>
-          {saving ? "Saving…" : dirty ? "Save sounds" : "No changes yet"}
+        <button data-press="" type="button" className={`st-btn${dirty ? " st-btn--main" : ""}`} aria-disabled={!dirty || saving || undefined} onClick={() => dirty && !saving && save()}>
+          <PressLabel state={saveState} busy="Saving…" done="Saved">
+            {saving ? "Saving…" : dirty ? "Save sounds" : "No changes yet"}
+          </PressLabel>
         </button>
       </div>
       {leave}

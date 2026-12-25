@@ -49,7 +49,7 @@ export function CarsScreen({ ws, page }: StoriesScreenProps) {
 /** The one big way to make a vehicle: the same words wherever it shows. */
 function MakeCar() {
   return (
-    <A href={storiesHref({ name: "car_new" })} className="st-btn st-btn--main st-s-makecar st-s-makecar--big">
+    <A data-press="strong" href={storiesHref({ name: "car_new" })} className="st-btn st-btn--main st-s-makecar st-s-makecar--big">
       <StIcon name="car" size={24} />
       Make a vehicle
     </A>
@@ -82,7 +82,7 @@ function CarGallery({ ws }: { ws: string }) {
         </div>
         <div className="st-s-head__actions">
           {/* The engine sounds library (§45.54): every engine and rev preset, and the owner's own sounds. */}
-          <A href={storiesHref({ name: "engine_sounds" })} className="st-btn st-s-engines-link">
+          <A data-press="" href={storiesHref({ name: "engine_sounds" })} className="st-btn st-s-engines-link">
             <StIcon name="music" size={20} />
             Engine sounds
           </A>
@@ -90,7 +90,7 @@ function CarGallery({ ws }: { ws: string }) {
         </div>
       </header>
       {list.error && !list.data ? (
-        <Notice tone="bad" action={<button type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
+        <Notice tone="bad" action={<button data-press="" type="button" className="st-btn" onClick={() => void list.reload()}>Try again</button>}>
           {list.error}
         </Notice>
       ) : !cars ? (

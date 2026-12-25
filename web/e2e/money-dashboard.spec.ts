@@ -236,7 +236,7 @@ for (const v of VIEWPORTS) {
 const textUnderAsk = () => {
   const el = document.querySelector<HTMLElement>(".help-launcher");
   if (!el || el.classList.contains("is-hidden")) return { shown: false, under: [] as string[] };
-  const b = { top: el.offsetTop, bottom: el.offsetTop + el.offsetHeight, left: el.offsetLeft, right: el.offsetLeft + el.offsetWidth };
+  const b = el.getBoundingClientRect();
   const under: string[] = [];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -557,7 +557,7 @@ test.describe("desktop sidebar", () => {
   test("Money sits between Jobs and Settings and shows as active", async ({ page }) => {
     await open(page);
     const items = page.locator(".sidebar__item:not(.sidebar__getapp)");
-    await expect(items).toHaveText([/Home/, /Review/, /Library/, /Jobs/, /Money/, /Settings/]);
+    await expect(items).toHaveText([/Home/, /Review/, /Library/, /Statistics/, /Jobs/, /Money/, /Settings/]);
     await expect(page.locator(".sidebar__item[aria-current='page']")).toContainText("Money");
   });
 });

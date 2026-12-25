@@ -67,7 +67,7 @@ function AccountCard({
 }) {
   const act = useAction("connect");
   return (
-    <button
+    <button data-press=""
       type="button"
       className="choose__card"
       data-act="connect"

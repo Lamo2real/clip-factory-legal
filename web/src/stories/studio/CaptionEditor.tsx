@@ -7,6 +7,7 @@
 // page (`tab`, `onTab`), so the box stays on "With the post" after Use these or Save remakes it (§45.36 E10). Words
 // changed and not saved ask "Leave without saving?" before the page changes.
 import { useMemo, useState } from "react";
+import { PressLabel, type PressState } from "../../lib/press.tsx";
 import { storiesApi } from "../api/client.ts";
 import type { AiTask, CaptionCue, Captions, CaptionsResult, ModelOverride, Story, StoryPatch, StoryScript } from "../api/types.ts";
 import { LISTED_INFO, merged, ModelMenu, sendPick, storyUsual, TaskLine, useAiTask, type AiInfo } from "./ai.tsx";
@@ -68,6 +69,7 @@ export function CaptionEditor({
   story,
   script,
   saving,
+  saveState = "idle",
   onSave,
   tab: keptTab,
   onTab,
@@ -77,6 +79,8 @@ export function CaptionEditor({
   story: Story;
   script: StoryScript;
   saving: boolean;
+  /** the page's save, for the button's ring and tick */
+  saveState?: PressState;
   onSave: (e: Edit) => void;
   /** the tab, when the page keeps it (it outlives this box, which starts again after each save) */
   tab?: CaptionTab;
@@ -190,7 +194,7 @@ export function CaptionEditor({
                     <span>
                       Scene {sceneAt(script, c.at)} · {clock(c.at)} to {clock(c.at + c.dur)}
                     </span>
-                    <button type="button" className="st-btn st-s-small st-s-quiet" onClick={() => setCues((l) => l.filter((x) => x.id !== c.id))}>
+                    <button data-press="" type="button" className="st-btn st-s-small st-s-quiet" onClick={() => setCues((l) => l.filter((x) => x.id !== c.id))}>
                       Remove<span className="st-s-sr"> caption {i + 1}</span>
                     </button>
                   </span>
@@ -206,7 +210,7 @@ export function CaptionEditor({
           ) : (
             <p className="st-s-field__hint">No captions yet.</p>
           )}
-          <button type="button" className="st-btn" onClick={addCue}>
+          <button data-press="" type="button" className="st-btn" onClick={addCue}>
             Add a caption
           </button>
           {/* A video made from the owner's own script (§45.46): its words are the captions above, one a scene. */}
@@ -230,8 +234,10 @@ export function CaptionEditor({
           )}
           {problem ? <Notice tone="bad">{problem}</Notice> : null}
           <div className="st-s-actionbar">
-            <button type="button" className={`st-btn${videoDirty ? " st-btn--main" : ""}`} aria-disabled={!videoDirty || saving || undefined} onClick={() => videoDirty && !saving && saveVideo()}>
-              {saving ? "Saving…" : videoDirty ? "Save captions" : "No changes yet"}
+            <button data-press="" type="button" className={`st-btn${videoDirty ? " st-btn--main" : ""}`} aria-disabled={!videoDirty || saving || undefined} onClick={() => videoDirty && !saving && saveVideo()}>
+              <PressLabel state={saveState} busy="Saving…" done="Saved">
+                {saving ? "Saving…" : videoDirty ? "Save captions" : "No changes yet"}
+              </PressLabel>
             </button>
           </div>
         </div>
@@ -239,7 +245,7 @@ export function CaptionEditor({
         <div className="st-s-captions">
           <p className="st-s-field__hint">What each place shows with the video. Each one has its own limit.</p>
           <div className="st-s-aipair st-s-rewrite">
-            <button type="button" className="st-btn" aria-disabled={writing.phase === "working" || saving || undefined} onClick={() => !saving && writeAgain()}>
+            <button data-press="" type="button" className="st-btn" aria-disabled={writing.phase === "working" || saving || undefined} onClick={() => !saving && writeAgain()}>
               {writing.phase === "working" ? "Writing…" : "Write them again"}
             </button>
             <ModelMenu info={info} usual={writeUsual} value={pick} onChange={setPick} compact />
@@ -277,10 +283,10 @@ export function CaptionEditor({
                 })}
               </ul>
               <div className="st-s-actionbar">
-                <button type="button" className="st-btn" onClick={() => setDraft(null)}>
+                <button data-press="" type="button" className="st-btn" onClick={() => setDraft(null)}>
                   Keep the saved words
                 </button>
-                <button type="button" className="st-btn st-btn--main" aria-disabled={saving || undefined} onClick={(e) => !saving && takeDraft(e.currentTarget)}>
+                <button data-press="strong" type="button" className="st-btn st-btn--main" aria-disabled={saving || undefined} onClick={(e) => !saving && takeDraft(e.currentTarget)}>
                   {saving ? "Saving…" : "Use these"}
                 </button>
               </div>
@@ -291,8 +297,10 @@ export function CaptionEditor({
           ))}
           {problem ? <Notice tone="bad">{problem}</Notice> : null}
           <div className="st-s-actionbar">
-            <button type="button" className={`st-btn${postChanges.length ? " st-btn--main" : ""}`} aria-disabled={!postChanges.length || saving || undefined} onClick={() => postChanges.length && !saving && savePosts()}>
-              {saving ? "Saving…" : postChanges.length ? "Save post words" : "No changes yet"}
+            <button data-press="" type="button" className={`st-btn${postChanges.length ? " st-btn--main" : ""}`} aria-disabled={!postChanges.length || saving || undefined} onClick={() => postChanges.length && !saving && savePosts()}>
+              <PressLabel state={saveState} busy="Saving…" done="Saved">
+                {saving ? "Saving…" : postChanges.length ? "Save post words" : "No changes yet"}
+              </PressLabel>
             </button>
           </div>
         </div>

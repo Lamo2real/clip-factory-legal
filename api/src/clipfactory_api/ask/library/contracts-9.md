@@ -1,5 +1,7 @@
 ## 9. Lambdas (one zip `api/dist/lambda.zip`, Python 3.13, arm64, package `clipfactory_api`)
 
+One zip serves every Lambda.
+
 | Function | Handler | Trigger | Environment |
 |---|---|---|---|
 | `cf-prod-api` | `clipfactory_api.http.handler` | HTTP API (all routes) | `TABLE_NAME`, `MEDIA_BUCKET`, `AGENT_RUNTIME_ARN`, `JOB_FLOW_ARN`, `CLIP_FLOW_ARN`, `VECTOR_BUCKET`, `VECTOR_INDEX`, `APP_URL`, `VERSION`, `STATS_FUNCTION_ARN`, `LEARN_FUNCTION_ARN` (§16), `HOOKS_URL`, `SECRET_PREFIX`, `OAUTH_STATE_SECRET`, `WEB_BUCKET`, `DISTRIBUTION_ID` (§17.9) |

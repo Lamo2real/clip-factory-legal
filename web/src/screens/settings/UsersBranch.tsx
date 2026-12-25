@@ -115,7 +115,7 @@ function People() {
               <Glide as="li" active=".person.is-on" />
               {users.map((u) => (
                 <li key={u.id}>
-                  <button
+                  <button data-press=""
                     type="button"
                     className={`person${last === u.id ? " is-on" : ""}${u.role === "owner" ? " is-owner" : ""}`}
                     disabled={u.role === "owner" || u.status === "deleting"}

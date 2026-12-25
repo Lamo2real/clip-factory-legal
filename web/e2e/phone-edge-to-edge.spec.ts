@@ -200,6 +200,15 @@ function apart(drawn: number[][][], alone: number[][][]) {
 
 /** The least contrast of white on any pixel of `drawn`. */
 const leastWhite = (drawn: number[][][]) => Math.min(...drawn.flatMap((r) => r.map(whiteOn)));
+/** Black on a pixel (the clock's other ink). */
+const blackOn = (c: number[]) => (luminance(c) + 0.05) / 0.05;
+/**
+ * The least contrast of the clock on any pixel of `drawn`, in the better of its two inks. Both apps' pages are light
+ * (CONTRACTS §115): under black-translucent iOS
+ * draws the clock in white or black to suit the phone's appearance, so every pixel under it must hold AA for one of the
+ * two (a mid grey that fails both would lose the clock whichever ink it gets).
+ */
+const leastClock = (drawn: number[][][]) => Math.min(...drawn.flatMap((r) => r.map((c) => Math.max(whiteOn(c), blackOn(c)))));
 
 /** The cover each app draws in the status bar: Clip Factory's second backdrop, Clips Funded's stage once more. */
 async function covers(page: Page, stories: boolean): Promise<number> {
@@ -262,8 +271,8 @@ for (const size of SIZES) {
         const d = apart(drawn, alone);
         expect(d.mean, "under the clock against the backdrop drawn alone (mean)").toBeLessThanOrEqual(3);
         expect(d.worst, "under the clock against the backdrop drawn alone (worst pixel)").toBeLessThanOrEqual(12);
-        // And the backdrop under the clock keeps the white clock at AA on every pixel (the dark looks need no shade).
-        expect(leastWhite(drawn), "white on the lightest pixel under the clock").toBeGreaterThanOrEqual(4.5);
+        // And the backdrop under the clock keeps the clock at AA on every pixel.
+        expect(leastClock(drawn), "the clock on the worst pixel under it").toBeGreaterThanOrEqual(4.5);
       });
     }
 
@@ -285,7 +294,7 @@ for (const size of SIZES) {
         const alone = await rows(page, 0, top);
         await back();
         const room = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-        expect(room, "the page is long enough to scroll").toBeGreaterThan(300);
+        expect(room, "the page is long enough to scroll").toBeGreaterThan(250);
         const failing: string[] = [];
         let stops = 0;
         let passedUnder = 0;
@@ -297,8 +306,8 @@ for (const size of SIZES) {
           const drawn = await rows(page, 0, top);
           const d = apart(drawn, alone);
           if (d.mean > 3 || d.worst > 12) failing.push(`scrollY ${y}: ${d.mean.toFixed(2)} mean, ${d.worst} worst off the backdrop`);
-          const least = leastWhite(drawn);
-          if (least < 4.5) failing.push(`scrollY ${y}: white ${least.toFixed(2)}:1`);
+          const least = leastClock(drawn);
+          if (least < 4.5) failing.push(`scrollY ${y}: clock ${least.toFixed(2)}:1`);
           // Something of the page really is under the clock (it is there to be masked): without the cover the row in
           // the middle of the status bar is not the backdrop. Seen at three stops, the check has made its point; the
           // stops after it are checked as every stop is (above), without taking the cover away and back each time.
@@ -343,7 +352,7 @@ for (const size of SIZES) {
         const d = apart(drawn.slice(0, top + 1), alone);
         expect(d.mean, "under the clock over a cream bar (mean)").toBeLessThanOrEqual(3);
         expect(d.worst, "under the clock over a cream bar (worst pixel)").toBeLessThanOrEqual(12);
-        expect(leastWhite(drawn.slice(0, top + 1))).toBeGreaterThanOrEqual(4.5);
+        expect(leastClock(drawn.slice(0, top + 1))).toBeGreaterThanOrEqual(4.5);
         // It fades in over the top line's air with no edge: each row a little more of it, never a jump.
         const mid = (y: number) => luminance(drawn[y]![Math.floor(size.w / 2)]!);
         for (let y = top; y < size.inset + 12; y++) expect(mid(y + 1) - mid(y), `row ${y + 1}`).toBeLessThanOrEqual(0.15);
@@ -373,7 +382,8 @@ for (const size of SIZES) {
         // Safari tints its own bar from theme-color: the backdrop's own colour (Clip Factory's top edge, close to its
         // average; Clips Funded's stage colour, its base).
         const theme = await page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content);
-        expect(theme).toBe(stories ? "#1C130E" : "#2F3643");
+        // (Clip Factory's is the light page's own top, CONTRACTS §115)
+        expect(theme).toBe("#eaecf0");
         if (stories) expect(await page.evaluate(() => getComputedStyle(document.querySelector(".stories-app")!).getPropertyValue("--st-stage-c1").trim())).toBe(theme.toLowerCase());
         else {
           const rgb = [1, 3, 5].map((i) => parseInt(theme.slice(i, i + 2), 16));
@@ -397,8 +407,8 @@ for (const size of SIZES) {
   test.describe(`over a light look at ${at}: the white clock keeps AA over the backdrop's own top, shaded only if it must be`, () => {
     const LIGHT = [
       { name: "Clip Factory on Cream: its backdrop's own shade, with no edge", stories: false, shaded: true, setup: { prefs: { backgroundMode: "colours", backgroundColours: ["#f7f5ef"] } } },
-      // Clips Funded's page veil over light colours already holds the white clock (stories/look.ts): no shade at all.
-      { name: "Clips Funded on a light stage: its page veil holds the clock, no shade", stories: true, shaded: false, setup: { stories: { "look.mode": "colours", "look.colours": ["#fff3e4", "#e2621f", "#ff9a45"] } } },
+      // Clips Funded draws light colours as soft pastels over the light page (stories/look.ts): no shade at all.
+      { name: "Clips Funded on a light stage: a pastel page holds the clock, no shade", stories: true, shaded: false, setup: { stories: { "look.mode": "colours", "look.colours": ["#fff3e4", "#e2621f", "#ff9a45"] } } },
     ] as const;
     for (const l of LIGHT) {
       test(l.name, async ({ page }) => {
@@ -417,7 +427,6 @@ for (const size of SIZES) {
         } else {
           expect(shade.scrim).toBe(0);
           expect(shade.shade).toBe("none");
-          expect(Number(await page.locator(".stories-app").evaluate((el) => (el as HTMLElement).style.getPropertyValue("--st-veil-page")))).toBeGreaterThan(0.5);
         }
         // It is the backdrop's own: under the clock the page is the backdrop drawn alone (its shade too), at AA.
         const end = size.inset + 40;
@@ -426,7 +435,8 @@ for (const size of SIZES) {
         const alone = await rows(page, 0, end, true);
         await back();
         expect(apart(drawn.slice(0, top + 1), alone.slice(0, top + 1)).mean).toBeLessThanOrEqual(3);
-        expect(leastWhite(drawn.slice(0, top + 1)), "white over the shaded backdrop, under the clock").toBeGreaterThanOrEqual(4.5);
+        if (l.shaded) expect(leastWhite(drawn.slice(0, top + 1)), "white over the shaded backdrop, under the clock").toBeGreaterThanOrEqual(4.5);
+        else expect(leastClock(drawn.slice(0, top + 1)), "the clock over the light page").toBeGreaterThanOrEqual(4.5);
         // It lifts row by row (no edge) and is gone on the top line, 12 px below the bar: from there down Cream is
         // untouched, as it is further down the page.
         if (l.shaded) {

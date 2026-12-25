@@ -1119,6 +1119,7 @@ stands.*
 
 ## ADR-47 Only platform-reported money; the estimates are removed
 
+- **One exception.** The Statistics card "If you were monetized" ([ADR-187](#adr-187-a-labelled-what-if-on-statistics)).
 - **Context.** The owner asked (2026-11-18) for earnings that are "completely for real, real data, nothing that I should
   add in myself": when each platform starts paying, and then what it pays. §21 guessed money from views times a
   per-1,000-view rate the owner could type in, which is the opposite. Research showed only YouTube (Analytics
@@ -2934,6 +2935,8 @@ likes, comments and shares; views are their own two choices.
 
 ## ADR-106 Upload to starts with every set-up place; no pick is remembered between clips
 
+Every set-up place is ticked.
+
 - **Context.** The owner's Review
   card showed only Facebook ticked with four places set up: the device pick saved after an earlier Upload (or Where clips go) beat the most-reach default.
 - **Decision.** `defaultUploadTo(ready)` returns every ready place (a campaign clip: the places it pays for). Taps change that one card only. `cf-upload-to` is neither read nor written. Where clips go stays in Settings and for the server, unchanged; auto-posting is untouched (§46).
@@ -2958,6 +2961,8 @@ likes, comments and shares; views are their own two choices.
 - **Decision.** `"24"`.
 
 ## ADR-111 Your take: own commentary on every clip, text plus a Polly voice
+
+Each clip gets your own take.
 
 - **Context.** In 2026 YouTube, Instagram, Facebook and TikTok show plain re-uploaded clips to fewer people; a crop and captions no longer count as original. The owner: "Yes, build it".
 - **Decision.** The model writes one short take per moment in the owner's style (§55). It is drawn above the captions and read by an Amazon Polly neural voice, mixed over the ducked clip sound. On by default; campaign clips and copies get none.
@@ -4118,13 +4123,112 @@ In code, checked before every encode.
 
 One config block and one module (§113); the strictest platform wins each side.
 
-## ADR-184 Check the Mac helper sign-in during setup
+## ADR-181 The light look
+One light token set, one flat card, one blur.
+
+The owner's recording of a simpler app is the target (§115). Light tokens re-point the old names in one place
+(`light.css`, after every other sheet) instead of rewriting about 25 sheets that read the bone colour directly, where
+`--bone-rgb` now means "the colour of words and of a lift" (near-black), so a 4 % lift reads as a faint grey step.
+Clips Funded keeps the old dark set through a verbatim copy of `tokens.css`'s `:root` block on its pane
+(`tokens-stories.css`; `lightLook.test.ts` keeps the copy identical). Cards lose the lens and every backdrop-filter:
+the compositor cost of the lens, the SVG filters and the canvas copies was the biggest part of a tab change, and one
+blur on the bars is what the video shows. The page change is one Web Animation on the page root's children
+(`pageIn.ts`), so it never turns a fixed dock inside a page into a child of the page. The older style tests keep reading
+the dark system through `test/lightSplit.ts`; `test/lightLook.test.ts` holds the light look to its own rules.
+
+## ADR-182 Stats are computed on read from stored posts and snapshots; the forecast is a damped linear or exponential fit
+
+- **Context.** Reach proof and a forecast (§117); the data is stored.
+- **Decision.** (1) `GET /v1/stats` reads posts, snapshots, follower days, jobs and clips each time; no new table or
+  job. (2) Fit linear and exponential, keep the one that predicts the last 7 days best, damp the growth, band from the
+  residuals; under 14 days says "not enough". (3) Country numbers are YouTube's only, saved once a day by the money
+  run on its `ACCTSTAT` item. (4) Audiences are a label the owner gives each creator.
+- **Why not a model service.** One person's few points; a small fit is honest and free.
+- **Known limit.** Snapshots last 90 days; TikTok has no watch data; no platform names audiences.
+
+## ADR-183 Offer Opus 5.6 for clips
+
+Use the [global inference profile](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-6.html)
+from Stockholm through the existing clip model list. Keep Ask and Clips Funded independent.
+
+## ADR-185 Offer GPT 6.3 Astra for clips
+
+[AWS's card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-6-3-astra.html): from
+Stockholm only the global profile; no PDF blocks or cache points on Converse; tool use is not promised, so there is a
+plain JSON way round. The image has no PDF library, so words and JPEGs are read with the standard library. The agent
+gets no `aws-marketplace` permission: subscribing is the owner's step.
+
+## ADR-186 Calm look
+For both apps (§121).
+
+The second recording (§121) asks for the same look in both apps and soft effects on the main buttons. Clips Funded keeps
+its own `--st-*` names and takes light values, so its screens change without renaming anything. The motion is one file
+both apps share (`lib/press.tsx`, `styles/press.css`): a delegated `data-press` listener, a label that goes idle, busy,
+done or error, and a send-off drawn on its own layer over the page. It only moves transform and opacity, reads one calm
+check (`calmNow`), and never owns the action: the handler runs on the tap and the picture follows. "Done" follows the
+server's answer, never a timer. The one hold is Review's card, about 0.4 s after the server said yes, because the card
+would otherwise leave with its tick.
+
+## ADR-187 A labelled what-if on Statistics
+
+- **Context.** The owner asked (2026-12-24) what each platform and all together would have paid if he were monetized,
+  per 1,000 views ([CONTRACTS §122](CONTRACTS.md#122-if-you-were-monetized-owner-request-2026-12-24)).
+  [ADR-47](#adr-47-only-platform-reported-money-the-estimates-are-removed) forbids guessed money.
+- **Decision.** Allowed here only, because he asked for a hypothetical by name, not for his earnings. It has its own
+  title, is called an estimate, gives a range and sources, and never joins or sits beside reported money. Money, clip
+  pages, Library and totals keep ADR-47. Rates are one dated table on the server; the web does no sums, so
+  `noGuesses.test.ts` stays unchanged. Where unsure (clip length unknown), views count as not paid.
+- **Known limit.** Public rates vary by country, season and niche, and reused clips may earn nothing. The table is
+  updated by hand.
+
+## ADR-188 Viewers' countries per platform, and a total weighed by views
+
+- **Context.** The owner wants to see which countries the viewers are from, per platform and in total
+  ([CONTRACTS §123](CONTRACTS.md#123-where-the-viewers-are-owner-request-2026-12-25)). Each platform counts something
+  else (views, people, followers) and TikTok and X tell an app nothing.
+- **Decision.** Show each platform's shares with what was counted. The total weighs shares by each platform's views, is
+  called an estimate and says how much of all views it covers. TikTok is not switched to a Business account for this:
+  the owner's paid-programme rules advise against one.
+- **Known limit.** Whether Facebook gives countries for Reels is only known from the first daily run's log.
+
+## ADR-189 A person may bring their own developer app
+
+- **Context.** Anyone should be able to set up like the owner did
+  ([CONTRACTS §124](CONTRACTS.md#124-own-keys-anyone-sets-up-posting-like-the-owner-did-owner-request-2026-12-25)). One
+  shared developer app reaches strangers only after Meta's, Google's and TikTok's reviews.
+- **Decision.** Per platform a person uses the owner's app with one tap where that works, or their own through the same
+  guide. One resolver (`oauth/appkeys.py`) picks keys, and a token stays with the app that issued it, with its own budget.
+  This replaces ADR-177's "no developer-key steps" only for own keys or where one tap is not ready.
+- **Costs.** Secrets Manager bills about $0.40 a month per secret, so about $4 a month for a person with five own apps.
+- **Limits.** Each platform's rules still apply to each app. A person's own app lists our website, Privacy and Terms
+  pages, and TikTok's check file for it sits at our web root (its one-line format only). Whether the platforms accept that is not
+  tested. Deauthorize calls from a person's own Meta app are not verified. The shared X app still spends the owner's
+  X limit.
+
+## ADR-190 User numbers come from stored data
+
+- **Context.** The owner wants to see how many people use the app
+  ([CONTRACTS §126](CONTRACTS.md#126-your-users-2026-12-25)).
+- **Decision.** Work them out when asked and keep the answer 15 minutes. Add only the days a person opened the app and
+  monthly counts with no names when someone is deleted. No analytics service. Counts first, percents only from 20 people,
+  because small groups make percents jump.
+- **Limits.** Opened days start on 25 Dec 2026. Deleted videos leave the totals. Past a few thousand people this needs a
+  scheduled job.
+
+## ADR-184 Mac sign-in
+
+Setup checks the sign-in.
 
 A saved sign-in can expire. Reuse the helper's existing refresh and rotation under the setup lock before opening
 Chrome. Ask for a new sign-in on `SignInNeeded` only. This keeps temporary connection failures from triggering
 a new login and keeps the background schedule unchanged.
 
-## ADR-185 Retry authorization before Post
+## ADR-191 One press
+
+Post is never pressed twice.
 
 Retry a transient server or network failure inside the same claim. Never repeat the click.
 Save a verified Studio link before reporting success so a lost reply needs no new upload.
+
+A helper that may have pressed Post keeps that fact across claims and looks on TikTok before any new post (§128). An
+unreadable list is no answer. Asking the owner once more costs a tap; a second copy cannot be taken back.

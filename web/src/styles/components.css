@@ -1,5 +1,5 @@
-/* ---------- Buttons: pill shapes, an eased press (slow in, slow out, no overshoot), ripple and a shine sweep on the
-   vermilion CTA. Heights are the drawing codes: H3 48 the default, T1/T2 the small one, H6 54 the lead action. ---------- */
+/* ---------- Buttons: pill shapes, an eased press (slow in, slow out, no overshoot) and a shine sweep on the
+   vermilion CTA. The tap's own light is the motion kit's (press.css). Heights are the drawing codes: H3 48 the default, T1/T2 the small one, H6 54 the lead action. ---------- */
 .btn {
   --btn-h: var(--h3);
   position: relative;
@@ -311,12 +311,6 @@
   }
 }
 
-/* Ripple: a growing radial gradient (not a scaled element), so it can never spill outside the button. */
-@property --ripple {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
 /* A button's light and veil as numbers (the lens, the ghost), so hover and press fade the light in (a gradient
    cannot interpolate). */
 @property --btn-lift {
@@ -329,33 +323,6 @@
   inherits: false;
   initial-value: 0;
 }
-.btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    circle at var(--rx, 50%) var(--ry, 50%),
-    rgb(var(--bone-rgb) / 0.22) var(--ripple),
-    transparent calc(var(--ripple) + 1%)
-  );
-}
-.btn.is-rippling::after {
-  animation: ripple 600ms var(--ease-out);
-}
-@keyframes ripple {
-  0% {
-    opacity: 1;
-    --ripple: 0%;
-  }
-  100% {
-    opacity: 0;
-    --ripple: 160%;
-  }
-}
-
 .spinner {
   width: 18px;
   height: 18px;

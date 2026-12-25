@@ -166,8 +166,13 @@ export function RefList({ ws }: { ws: string }) {
       </header>
 
       <div className={cx("st-ref-drop st-glass st-glass--hero", drop.over && drop.over !== "busy" && "is-over")}>
-        <span className="st-ref-drop__icon" aria-hidden="true">
-          <Icon name="film" size={32} />
+        {/* A small fan of three cards, the front one with a play mark: it opens more under the pointer and a drag. */}
+        <span className="st-ref-fan" aria-hidden="true">
+          <i />
+          <i />
+          <i>
+            <Icon name="play" size={24} />
+          </i>
         </span>
         <div className="st-ref-drop__text">
           <p className="st-ref-drop__title">Add a reference video</p>

@@ -1,0 +1,641 @@
+/* Home, Jobs and a job's page in the light look (CONTRACTS §115): a plain title on the page, then separate white
+   cards (24 px corner, hairline, soft shadow), grey helper words, one black pill for the main thing. Selectors start
+   with `html` so they win over the older sheets whatever order the bundler puts them in. Colours are tokens from
+   light.css; no cursor, no blur on a card. */
+
+/* No words under 13 px on these screens (the phone's tab labels are not inside them). */
+html :is(.home, .job-detail, .page:has(> .job-list), .page:has(> .jobs-tools)) {
+  --fs-xs: 0.8125rem;
+  --fs-cap: 0.8125rem;
+  /* The one live dot of a job's steps is the light look's blue. */
+  --dot-now: var(--accent);
+}
+
+/* ---------- Home: no big panel round everything; the title on the page, each part its own card ---------- */
+html .home {
+  gap: 56px;
+}
+html .home .hero.glass {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  gap: var(--page-gap);
+}
+html .home .hero__main {
+  gap: 20px;
+}
+html .home .hero__title {
+  font-size: var(--fs-h1);
+  font-weight: 450;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  padding: 24px 0 0 var(--loose-x);
+}
+/* A computer: the title sits as far inside the top line as every page's does (--page-lead, light.css). */
+@media (min-width: 768px) {
+  html .home .hero__title {
+    padding-top: var(--page-lead, 24px);
+  }
+}
+/* A narrow computer (about 1024 px): two columns would squeeze Next to check, so the form comes first and the next
+   clip sits under it as a wide card, the frame beside its words. */
+@container home (min-width: 600px) and (max-width: 839.98px) {
+  html .home .hero:not(.hero--bare) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "main"
+      "side"
+      "work"
+      "setup";
+  }
+  html .home .next-clip {
+    grid-template-columns: minmax(104px, 168px) minmax(0, 1fr);
+    grid-template-rows: auto;
+    justify-items: stretch;
+    height: auto;
+  }
+  html .home .next-clip > .cover-stack {
+    align-self: start;
+    width: 100%;
+    height: auto;
+  }
+  /* One cover, standing: the fan needs the tall column. */
+  html .home .next-clip .cover-stack__item:not(.is-front) {
+    display: none;
+  }
+  html .home .next-clip .cover-stack__item.is-front {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    margin: 0;
+    transform: none;
+    animation: none;
+  }
+}
+html .home .hero__lede {
+  margin: -12px 0 8px;
+  padding-inline-start: var(--loose-x);
+  font-size: var(--fs-body);
+  line-height: 1.47;
+  color: var(--lt-grey);
+}
+/* The form, the next clip, Working now and the setup slate: one white card each. */
+html .home :is(.newjob, .next-clip, .working, .setup-slate, .home-setup > *) {
+  background: rgb(255 255 255 / var(--card-w));
+  border: 1px solid var(--lt-hair);
+  border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+}
+html .home .newjob {
+  padding: var(--inset);
+  gap: 20px;
+}
+html .home .working {
+  padding: var(--inset);
+}
+html .home .working__title,
+html .home .home-row__intro > h2 {
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+html .home .working__job {
+  border-radius: 16px;
+}
+html .home .next-clip__hook,
+html .home .next-clip h3 {
+  font-weight: 500;
+}
+html .home .field__label,
+html .home .newjob__hint,
+html .home .field__status {
+  color: var(--lt-grey);
+}
+html .home .field__label {
+  font-weight: 500;
+  color: var(--lt-ink);
+}
+
+/* ---------- Jobs ---------- */
+html .jobs-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin: -24px 0 -24px; /* sits in the title row's air, so the list starts where the page's gap says */
+}
+html .job-list {
+  gap: 12px;
+}
+html .job-row {
+  padding: 16px var(--inset);
+  gap: 8px 16px;
+  border-radius: var(--r-card);
+}
+html .job-row__thumb {
+  border-radius: 16px;
+}
+html .job-row__title {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--lt-ink);
+}
+html .job-row__meta,
+html .job-row__pair,
+html .job-row__count,
+html .job-row__cost {
+  color: var(--lt-grey);
+}
+html .job-row__step {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+html .job-row__error {
+  font-weight: 500;
+}
+
+/* ---------- A job's page ---------- */
+html .job-detail {
+  gap: 24px;
+}
+html .job-detail .page-head {
+  padding-top: 8px;
+}
+html .job-detail .page-head__title--sm {
+  font-size: var(--fs-h1);
+  font-weight: 450;
+  line-height: 1.15;
+}
+html .job-detail .page-head__lede {
+  color: var(--lt-grey);
+}
+html .job-detail .panel__title,
+html .job-detail .clips-section > h2 {
+  font-size: var(--fs-h2);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+/* Numbered progress segments, including the nine-step jobs saved before the watch step. */
+.job-steps {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-top: var(--s9);
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--lt-line);
+}
+.job-steps__number {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+  color: var(--lt-grey);
+}
+.job-steps__number.is-running {
+  color: var(--accent);
+  font-weight: 650;
+}
+.job-steps__number.is-failed {
+  color: var(--bad);
+}
+html .timeline__step:not(:last-child)::before {
+  background: var(--lt-line);
+}
+html .timeline__step.is-done:not(:last-child)::before {
+  background: rgb(var(--accent-rgb) / 0.35);
+}
+html .back-link {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+
+/* ---------- Shared bits on these three screens ---------- */
+/* Progress: a flat track and a flat accent fill (no casing, no gradient). Accent on the track is 3.6:1 or better. */
+html :is(.job-row, .job-detail, .live-strip, .working, .home, .split) .progress {
+  height: 6px;
+  background: var(--meter-track);
+}
+html :is(.job-row, .job-detail, .live-strip, .working) .progress__fill::before,
+html :is(.job-row, .job-detail, .live-strip, .working) .progress--success .progress__fill::before {
+  background: var(--accent);
+  box-shadow: none;
+}
+/* The link box and its Paste: a white, fully round field with a hairline edge, like the video's inputs. */
+html .home .linkbox {
+  min-height: 46px;
+  padding: 0 4px 0 4px;
+  border-radius: var(--r-field);
+  background: #fff;
+  border: 1px solid var(--lt-field-line);
+  box-shadow: none;
+}
+html .home .linkbox:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-field);
+}
+html .home .linkbox.is-ok {
+  background: #fff;
+  border-color: var(--ok);
+  box-shadow: none;
+}
+html .home .linkbox.is-bad {
+  background: #fff;
+  border-color: var(--bad);
+  box-shadow: none;
+}
+html .home .linkbox__mark {
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  box-shadow: none;
+}
+html .home .linkbox__paste {
+  min-height: 48px;
+  background: var(--accent-tint);
+  box-shadow: none;
+}
+/* Pick-one bars on Home: a flat grey track, the chosen one a white raised pill. */
+html .home .segmented {
+  background: rgb(var(--lt-ink-rgb) / 0.06);
+  box-shadow: none;
+  border: 0;
+}
+/* Busy is still the black pill: the button says it is working, it does not turn red. */
+html .home .newjob .btn.btn--primary:is(:not([aria-disabled="true"]), .is-loading) {
+  background: var(--btn-black);
+  color: #fff;
+}
+
+/* ---------- Jobs: the page's rhythm and the bin ---------- */
+html .page:has(> .jobs-tools) {
+  gap: 12px;
+}
+html .jobs-tools {
+  margin: 0;
+}
+html .job-item__delete {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--lt-grey);
+}
+html .job-item__delete:hover,
+html .job-item__delete:focus-visible {
+  color: var(--bad);
+  background: rgb(var(--lt-ink-rgb) / 0.05);
+}
+@media (max-width: 639.98px) {
+  html .job-item > .job-row .job-row__side {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Home: the form, the drop area and Make clips ---------- */
+html .home > .getapp-banner {
+  margin-bottom: -32px;
+}
+html .home .home-row {
+  gap: 20px;
+}
+html .home .home-row__intro > p {
+  color: var(--lt-grey);
+}
+/* Chips, the live line and the small marks sit on the card itself: no grey box inside a white card. */
+html .home .next-clip__tags .tag-num {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--lt-line);
+}
+html .home :is(.working__mark, .money-card__mark) {
+  background: transparent;
+  box-shadow: none;
+}
+html .home .live-strip {
+  background: rgb(255 255 255 / var(--card-w));
+  box-shadow: var(--card-shadow);
+}
+html .home .stat__dots span:not(.is-dim) {
+  background: var(--accent);
+}
+html .home .money-bar {
+  height: 6px;
+  background: var(--meter-track);
+}
+html .home .money-bar__fill {
+  background: var(--accent);
+}
+
+/* The link box: a link that arrives whole settles in with one blue highlight. */
+html .home .linkbox {
+  position: relative;
+}
+.linkbox__landed {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(var(--accent-rgb) / 0.14);
+  opacity: 0;
+  pointer-events: none;
+  animation: linkbox-landed 720ms var(--press-ease-out);
+}
+@keyframes linkbox-landed {
+  25% {
+    opacity: 1;
+  }
+}
+
+/* The drop area's white pill, the video's "Choose" button. The box round it takes the tap. */
+.dropzone__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: var(--pill-shadow);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink);
+}
+html .home .newjob .dropzone:not(.has-file) .dropzone__text > span {
+  color: var(--lt-grey);
+}
+/* The game video's box and a picked file: a dashed or thin line on the card, never a grey box inside it. */
+html .home .newjob .dropzone.has-file,
+html .home .split .dropzone {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--lt-line);
+  border-radius: 18px;
+}
+html .home .split label.dropzone:not(.has-file) {
+  border: 1.5px dashed #ced2de;
+}
+html .home .split label.dropzone:not(.has-file):hover {
+  background: rgb(255 255 255 / 0.6);
+}
+html .home .split label.dropzone:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-field);
+}
+html .home .newjob .dropzone.is-bad {
+  border-color: rgb(179 38 30 / 0.4);
+  background: rgb(179 38 30 / 0.05);
+}
+html .home .split__chip:hover .switch {
+  box-shadow: inset 0 0 0 1.5px #c3c8d4;
+}
+html .home .split__chip[aria-checked="true"] .switch {
+  background: var(--accent);
+  box-shadow: none;
+}
+/* Notes' files: a white pill with a thin line, then one flat row per file. */
+html .home .notes-attach__add {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+  font-weight: 500;
+}
+html .home .notes-attach__add:hover {
+  box-shadow: inset 0 0 0 1px #cdd1da;
+}
+html .home .notes-attach__add:focus-within {
+  box-shadow: var(--focus-field);
+}
+html .home .notes-attach__hint {
+  color: var(--lt-grey);
+}
+html .home .attach-chip {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--lt-line);
+}
+html .home .attach-chip.is-failed {
+  background: rgb(179 38 30 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(179 38 30 / 0.3);
+}
+html .home .attach-chip__pic {
+  background: var(--accent-tint);
+}
+
+/* Make clips: the one black pill, roomy, and wide enough that its words change without moving it. */
+html .home .newjob__go {
+  --btn-h: 52px;
+  min-width: 208px;
+}
+html .home .newjob .btn.btn--primary:hover:not([aria-disabled="true"]) {
+  background: var(--btn-black-hover);
+}
+@media (max-width: 767.98px) {
+  html .home .newjob__go {
+    width: 100%;
+  }
+  html .home .newjob__hint {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+/* A button with its own busy and done words: one ring (the button's), and the tick takes the glyph's place. Their
+   width is held by the button, so the words stay beside their glyph. */
+.press-once {
+  min-width: 152px;
+}
+.press-once .press-label::before,
+.press-once .press-label::after,
+.newjob__go .press-label::before,
+.newjob__go .press-label::after {
+  display: none;
+}
+.press-once .press-spinner,
+.newjob__go .press-spinner {
+  display: none;
+}
+.press-once:has(.press-label.is-done) > :is(.act, .icon),
+.newjob__go:has(.press-label.is-done) > .act {
+  display: none;
+}
+
+/* A video or a link held over the card: a white sheet, a dashed blue line, the glyph in a blue disc. */
+html .home .newjob__drop {
+  background: rgb(255 255 255 / 0.95);
+  border: 1.5px dashed var(--accent);
+}
+html .home .newjob__drop-say > svg {
+  box-sizing: content-box;
+  padding: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+html .home .newjob__drop.is-busy .newjob__drop-say > svg {
+  background: var(--btn-off);
+}
+
+@media (max-width: 767.98px) {
+  html .home {
+    gap: 40px;
+  }
+  html .home > .getapp-banner {
+    margin-bottom: -20px;
+  }
+  html .home .hero__title {
+    padding-top: 8px;
+  }
+  html .home .hero__lede {
+    margin-bottom: 0;
+  }
+}
+
+/* ---------- Jobs: a video with no picture yet, and nothing at all ---------- */
+html .job-row__thumb:not(:has(img)) {
+  background: linear-gradient(160deg, #e9edf8, var(--accent-tint));
+}
+html .job-row__thumb:not(:has(img)) .thumb__mark,
+html .source-card__thumb:not(:has(img)) .thumb__mark {
+  transform: none;
+  inset: 0;
+  margin: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--pill-shadow);
+  color: var(--accent);
+}
+html .source-card__thumb:not(:has(img)) {
+  background: linear-gradient(160deg, #e9edf8, var(--accent-tint));
+}
+/* Picking: the chosen row turns pale blue; its tick is a ring that fills blue. */
+html .job-row.job-row--pick::before {
+  background: var(--accent-tint);
+}
+html .job-row.job-row--pick.is-on::before {
+  opacity: 0.8;
+}
+html .job-row__tick {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #c9cedb;
+}
+html .job-row--pick.is-on .job-row__tick {
+  background: var(--accent);
+  box-shadow: none;
+  color: #fff;
+}
+
+/* A phone's row keeps a small square picture (never a squashed strip), with the mark sized to it. */
+@media (max-width: 639.98px) {
+  html .job-row__thumb {
+    height: 64px;
+    border-radius: 14px;
+  }
+  html .job-row__thumb:not(:has(img)) .thumb__mark {
+    width: 32px;
+    height: 32px;
+  }
+}
+html .page:has(> .jobs-tools) > :is(.job-list, .empty) {
+  margin-top: 8px;
+}
+/* The press light is a layer of its own: a picked row's "words over the fill" rule must not put it in the grid. */
+html .job-row.job-row--pick > .press-light {
+  position: absolute;
+  z-index: 0;
+}
+
+/* ---------- A job's page: room between the parts, rows parted by thin lines, quiet steps ---------- */
+html .job-detail .detail-grid {
+  gap: 24px;
+}
+html .job-detail .panel {
+  padding: var(--inset);
+}
+html .job-detail .clips-section {
+  margin-top: 24px;
+  gap: 16px;
+}
+html .job-detail .clips-section > :is(h2, p) {
+  padding-inline: var(--loose-x);
+}
+html .job-detail .clips-section > p {
+  margin-top: -8px;
+  color: var(--lt-grey);
+}
+/* One level only: what went wrong is red words and its mark on the card, not a red box inside it. */
+html .job-detail .panel .callout--bad {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html .job-detail .source-card__notes {
+  border-top: 1px solid var(--lt-line);
+  padding-top: 16px;
+}
+html .job-detail .ai-cost__row + .ai-cost__row {
+  border-top: 1px solid var(--lt-line);
+  padding-top: 8px;
+}
+html .job-detail .timeline__node {
+  background: #fff;
+  border: 1px solid var(--lt-field-line);
+}
+html .job-detail .is-done .timeline__node {
+  background: var(--accent-tint);
+  border-color: transparent;
+  color: var(--accent);
+}
+html .job-detail .is-running .timeline__node {
+  background: var(--btn-black);
+  border-color: transparent;
+  color: #fff;
+}
+html .job-detail .is-running .timeline__node::after {
+  background: #fff;
+}
+html .job-detail .is-failed .timeline__node {
+  background: var(--bad);
+  border-color: transparent;
+  color: #fff;
+}
+html .job-detail .is-pending .timeline__label {
+  color: var(--lt-grey);
+  font-weight: 500;
+}
+html .job-detail .job-model {
+  color: var(--lt-grey);
+  font-weight: 400;
+}
+html .job-detail .beat-bars__bar.is-beat {
+  background: var(--accent);
+}
+html .job-detail .beat-bars__ring > svg {
+  fill: #fff;
+  stroke: var(--accent);
+}
+html .job-detail .beat-bars__ring:hover > svg {
+  fill: var(--accent);
+}
+
+/* Waiting for the first clip: a small, quiet slab with a blue top, on the page. */
+html .job-detail .clips-wait .iso-slab {
+  width: 96px;
+}
+html .job-detail .clips-wait .iso-slab.is-loading .iso-slab__layer--0 .iso-slab__top {
+  fill: var(--accent);
+}
+html .job-detail .clips-wait > p {
+  color: var(--lt-grey);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .linkbox__landed {
+    animation: none;
+  }
+}
+.reduce-motion .linkbox__landed {
+  animation: none;
+}

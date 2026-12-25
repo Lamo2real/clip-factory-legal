@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { legacy } from "./lightSplit.ts";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dim, px } from "./fixtures/dimensions.ts";
@@ -146,7 +147,7 @@ import {
 const STYLES = join(import.meta.dirname, "..", "src", "styles");
 const css = (name: string) => readFileSync(join(STYLES, name), "utf8");
 /** Without comments, so a number in a comment never stands in for one in a rule. */
-const rules = (name: string) => css(name).replace(/\/\*[\s\S]*?\*\//g, "");
+const rules = (name: string) => legacy(name, css(name)).replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** The declarations of the rule whose selector list is exactly `selector`. */
 const block = (text: string, selector: string) => new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(text)?.[1] ?? "";

@@ -126,7 +126,7 @@ describe("the desktop window's title bar band", () => {
 
   it("every column reads the one top line: no column adds its own number to the safe area", () => {
     for (const { f, text } of css) {
-      if (f.endsWith("tokens.css")) continue;
+      if (f.endsWith("tokens.css") || f.endsWith("tokens-stories.css")) continue; // (the second is the first's :root block, copied for Clips Funded's pane, §115)
       // The top safe area is only ever read through --top-safe / --top-line.
       expect(text.match(/env\(safe-area-inset-top\)/g) ?? [], f).toEqual([]);
     }

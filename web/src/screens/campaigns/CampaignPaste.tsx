@@ -53,7 +53,7 @@ export function GroupPicker({ name, choices, onPicked }: { name: string; choices
       <ul className="cr-group__list">
         {choices.map((c) => (
           <li key={c.campaignId}>
-            <button type="button" className="cr-choice" onClick={() => void pick(c)} aria-busy={busy === c.campaignId || undefined}>
+            <button type="button" className="cr-choice" data-press="" onClick={() => void pick(c)} aria-busy={busy === c.campaignId || undefined}>
               <span className="cr-choice__text">
                 <BrandText text={c.name} className="cr-choice__name" />
                 {c.brand ? <span className="cr-choice__brand user-text">{c.brand}</span> : null}
@@ -76,6 +76,8 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A pasted link settles into the field with one highlight (.cr-settle, contentrewards.css).
+  const [settle, setSettle] = useState(false);
   const pasteAct = useAction("paste");
   const addAct = useAction("add");
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -97,6 +99,7 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
         return;
       }
       take(got.trim());
+      setSettle(true);
     } catch {
       pasteAct.fail({ sound: false });
       document.getElementById(`${id}-box`)?.focus();
@@ -145,7 +148,7 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
       <label className="field__label" htmlFor={`${id}-box`}>
         Paste a Content Rewards campaign link
       </label>
-      <div className={`linkbox${isLink ? " is-ok" : ""}${error ? " is-bad" : ""}`} data-help-dodge="">
+      <div className={`linkbox${isLink ? " is-ok" : ""}${error ? " is-bad" : ""}${settle ? " cr-settle" : ""}`} data-help-dodge="" onAnimationEnd={(e) => e.animationName === "cr-settle" && setSettle(false)}>
         <span className="linkbox__mark" aria-hidden="true">
           <Icon name={isLink ? "coin" : "link"} />
         </span>
@@ -166,6 +169,7 @@ export function CampaignPasteBox({ onGroup, onTyped }: { onGroup: (g: { name: st
           type="button"
           className="linkbox__paste"
           data-act="paste"
+          data-press=""
           onClick={() => {
             void paste();
             pasteAct.play();

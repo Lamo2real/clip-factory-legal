@@ -11,8 +11,10 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from botocore.exceptions import ClientError
+
 from .attachments import Attachments
-from .bedrock import Bedrock, ModelError
+from .bedrock import Bedrock, ModelError, OutOfRoom
 from .campaign import Campaign, block_json
 from .moments import Moment
 from .skills import SkillsBlock
@@ -313,7 +315,13 @@ async def write_captions(
                 answer_seconds,
             )
             by_id = {str(c["id"]): c for c in r.get("clips") or []}
-        except (ModelError, TimeoutError) as e:
+        except (ModelError, TimeoutError, OutOfRoom) as e:
+            log("warn", "captions.fallback", error=str(e)[:200])
+        except ClientError as e:
+            # A refused request (not model access: that is a ModelAccessError by now). Throttling and outages are not
+            # this, so the step still retries them.
+            if e.response.get("Error", {}).get("Code") != "ValidationException":
+                raise
             log("warn", "captions.fallback", error=str(e)[:200])
     return {
         c.id: finish(by_id[c.id], required, disclosure) if c.id in by_id else template(c.moment, required, disclosure)

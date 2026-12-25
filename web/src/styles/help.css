@@ -83,27 +83,11 @@
   font-weight: 500;
   line-height: 1;
 }
-/* Phones (redrawn 2026-12-18): Ask is the bar's sixth tab, the same size and spacing as the five beside it: the mark
-   alone, no glass, circle or shadow of its own (the bar's glass is under it).
-   The dot on the mark is Ask's own. It never fades out here (dodge.ts): a tab is always in its place. */
+/* On phones the brand row holds the mark alone (§115). Keep the collision behaviour above
+   if a control actually overlaps it, including after the sheet closes. */
 @media (max-width: 767.98px) {
   .help-launcher__word {
     display: none;
-  }
-  .help-launcher,
-  .help-launcher:hover,
-  .help-launcher:active,
-  .help-launcher.is-open,
-  .help-launcher.is-hidden {
-    width: var(--ask-circle);
-    height: var(--tab-bar-h);
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    scale: 1;
-    opacity: 1;
-    pointer-events: auto;
   }
   .help-launcher > .ask-mark {
     transition: transform var(--dur-2) var(--ease-move);
@@ -465,6 +449,10 @@
   line-height: 1.4;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+/* The keyboard ring must follow Tab immediately, even during the opening animation. */
+.input.help-panel__input {
+  transition-property: background-color;
 }
 .help-panel__input:focus-visible {
   border-radius: var(--r5);
@@ -939,4 +927,64 @@
 .reduce-motion .help-sent__tile,
 .reduce-motion .help-pic__remove::before {
   transition: none !important;
+}
+
+/*@light-look*/
+/* ---------- Calm: the Ask panel is one white sheet; answers are words on it (owner's recording, 2026-12-21) ---------- */
+html .help-panel {
+  --fs-xs: 0.8125rem;
+}
+html .help-panel .help-msg--bot {
+  padding: 2px 4px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html .help-panel .help-msg--me {
+  border-radius: 18px 18px 6px 18px;
+  background: var(--accent-tint);
+  font-weight: 500;
+}
+html .help-panel .help-msg--notice {
+  padding: 10px 4px;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html .help-panel .help-empty__hi {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+/* Suggestions: white pills with a thin line and a small plus. */
+html .help-panel .help-chips {
+  justify-items: start;
+}
+html .help-panel .help-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  max-width: 100%;
+  padding-inline: 14px 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+  font-weight: 500;
+}
+html .help-panel .help-chip::before {
+  content: "+";
+  content: "+" / "";
+  flex: none;
+  color: var(--ink-2);
+  font-size: 1.15em;
+  line-height: 1;
+}
+html .help-panel .help-chip:hover {
+  background: #f8f9fb;
+  box-shadow: inset 0 0 0 1px var(--lt-field-line);
+}
+html .help-panel .help-chip:focus-visible {
+  box-shadow: var(--focus);
 }

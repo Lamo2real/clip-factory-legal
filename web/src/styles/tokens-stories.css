@@ -1,0 +1,7 @@
+/* Clips Funded takes the light look too (docs/CONTRACTS.md §115): its pane (stories/pane.tsx) inherits the shell's
+   shared names (ink, fills, type) from light.css like every other part of the app, so nothing is re-declared here any
+   more. Only the native controls and scrollbars are told to stay light. Every Clips Funded rule reads its own --st-* names
+   (stories/styles/glass-tokens.css). */
+[data-app-pane][data-app-pane="stories"] {
+  color-scheme: light;
+}

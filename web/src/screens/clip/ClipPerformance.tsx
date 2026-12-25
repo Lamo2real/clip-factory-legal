@@ -18,6 +18,7 @@ import { useLiveEvents, useLiveStatus } from "../../lib/live.ts";
 import { applyPerfEvent, applyPostEvent, withTotals } from "../../lib/liveCache.ts";
 import { STATS_ORDER, ago, compact, full, until } from "../../lib/metrics.ts";
 import { useAction } from "../../lib/motion.ts";
+import { PressLabel, usePressState } from "../../lib/press.tsx";
 import { prefersReducedMotion, usePrefs } from "../../lib/prefs.ts";
 import { goBack, navigate } from "../../lib/router.ts";
 import { DeleteClipButton } from "../library/DeleteClip.tsx";
@@ -37,6 +38,7 @@ import { useSessionIfAny } from "../../app/session.tsx";
 import { activeSkips } from "../../lib/setupTodo.ts";
 import { UploadAgain } from "../../components/clip/UploadAgain.tsx";
 import { needsUploadAgain, START_GRACE_MS } from "../../lib/upload.ts";
+import "../../styles/library-light.css";
 
 /** Re-renders every `ms` so "3 min ago" and "Next check in 4 min" stay true. */
 export function useNow(ms = 15_000): number {
@@ -434,6 +436,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
                         href={`#stack-${platform}`}
                         className={`perf-chip${isBest ? " is-best" : ""}${has ? "" : " is-none"}`}
                         data-chip={platform}
+                        data-press=""
                         onClick={(e) => jump(platform, e)}
                         aria-label={`${PLATFORM_LABEL[platform]}: ${has ? `${full(views)} views` : "no numbers yet"}${isBest ? ", best" : ""}`}
                       >
@@ -492,6 +495,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
               aria-busy={starBusy || undefined}
               data-help="best-star"
               data-act="star"
+              data-press=""
               onClick={() => {
                 if (starBusy) return;
                 void toggleStar();
@@ -587,6 +591,8 @@ function BackRow({ children }: { children?: ReactNode }) {
 function ClipOnContentRewards({ clipId, subs, sendNow }: { clipId: string; subs: ReturnType<typeof useSubmissions>; sendNow: boolean }) {
   const toast = useToast();
   const [checking, setChecking] = useState(false);
+  // Check now's own answer on the button: a tick once Content Rewards answered, a small no when it did not.
+  const press = usePressState();
   const fromNotice = typeof location !== "undefined" && new URLSearchParams(location.search).has("cr");
   async function checkNow() {
     setChecking(true);
@@ -606,8 +612,10 @@ function ClipOnContentRewards({ clipId, subs, sendNow }: { clipId: string; subs:
         <h2 className="cr-section__title" id="cr-clip-title">
           On Content Rewards
         </h2>
-        <Button variant="glass" size="sm" icon="retry" act="retry" loading={checking} onClick={checkNow}>
-          Check now
+        <Button variant="glass" size="sm" icon="retry" act="retry" loading={checking} onClick={() => press.run(checkNow)}>
+          <PressLabel state={press.state === "busy" ? "idle" : press.state} done="Checked">
+            Check now
+          </PressLabel>
         </Button>
       </div>
       <CrPostLines subs={subs.subs} onChange={subs.put} openSend={fromNotice} primary={sendNow} />

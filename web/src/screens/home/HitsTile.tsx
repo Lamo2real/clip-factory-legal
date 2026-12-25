@@ -2,7 +2,7 @@
 // like it that Clip Factory makes for Review. Up to 3 hits: the cover, the views on that platform, one word of status,
 // one short line and at most one small button. Nothing here posts: the clip waits in Review for Upload (or the
 // owner's own auto-posting). A failed load or no hits hides the tile. The first sight of a hit plays the celebration.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
 import type { ViralHit, ViralList } from "../../api/types.ts";
@@ -23,6 +23,7 @@ import { sounds } from "../../lib/sounds.ts";
 import { autoPostsHits, markHit, seenHit, tileWords, whyWords } from "../../lib/viral.ts";
 import { lift, useArrival } from "../../lib/arrival.ts";
 import { loadViral } from "../loaders.ts";
+import { PressLabel, sendOff, sendTarget, usePressState } from "../../lib/press.tsx";
 
 /** The most hits the tile shows (the API sends 3 at most too). */
 export const HITS_MAX = 3;
@@ -87,19 +88,19 @@ export function HitsTile() {
 function HitRow({ hit, onMade }: { hit: ViralHit; onMade: () => void }) {
   const words = tileWords(hit);
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
+  const press = usePressState();
   const [error, setError] = useState<string | null>(null);
-  async function make() {
-    setBusy(true);
+  async function make(e: MouseEvent<HTMLButtonElement>) {
+    if (press.state === "busy" || press.state === "done") return;
+    const button = e.currentTarget;
     setError(null);
     try {
-      await api().makeViral(hit.clipId);
+      await press.run(() => api().makeViral(hit.clipId));
+      sendOff(button, sendTarget("jobs"));
       toast.success("Making 1 more like it!");
       onMade();
-    } catch (e) {
-      setError(friendlyMessage(e));
-    } finally {
-      setBusy(false);
+    } catch (err) {
+      setError(friendlyMessage(err));
     }
   }
   const label = PLATFORM_LABEL[hit.platform];
@@ -139,8 +140,10 @@ function HitRow({ hit, onMade }: { hit: ViralHit; onMade: () => void }) {
       {words.button ? (
         <span className="hits-tile__act">
           {words.button.make ? (
-            <Button size="sm" icon="plus" loading={busy} onClick={() => void make()}>
-              {words.button.label}
+            <Button size="sm" icon="plus" className="press-once" loading={press.state === "busy"} onClick={(e) => void make(e)}>
+              <PressLabel state={press.state} busy="Starting…" done="On its way">
+                {words.button.label}
+              </PressLabel>
             </Button>
           ) : (
             <LinkButton href={words.button.to!} size="sm" iconAfter="chevronRight">

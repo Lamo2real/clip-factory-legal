@@ -24,9 +24,8 @@ the two from getting in each other's way.
 ### Part 1: Get ready
 
 #### 1. Make Instagram a pro account
-- In the Instagram app, press your picture, then the menu.
-- Press **Account type and tools**, then **Switch to professional account**.
-- Pick **Creator** or **Business**. Personal accounts cannot connect.
+- On your phone, open Instagram. Tap your picture, then the three lines.
+- **Account type and tools** › **Switch to professional account** › **Creator** or **Business**.
 
 #### 2. Link Instagram to a Facebook Page
 - In the Instagram app, press **Edit profile**, then **Page** (under Public business information).
@@ -48,45 +47,39 @@ the two from getting in each other's way.
 - Wrong account? Log out first.
 
 #### 4. Business portfolio, if Meta asks
-- Only if you need it: Meta asks for a portfolio, or your Instagram is already in one. Otherwise skip this step.
-- Press **Open** (business.facebook.com). Press **Create a business portfolio**.
-- Type a name, your name and your email. Press **Create**.
-- Press **Settings**, then **Accounts**, then **Instagram accounts**. Press **Add** and log in to Instagram.
-- Already in a portfolio? Use that one.
+- Skip this now. Come back only if Meta asks for a business portfolio.
+- business.facebook.com › **Create a business portfolio**: a name, your name and email.
+- **Settings** › **Accounts** › **Instagram accounts** › **Add**, and log in. Already in a portfolio? Use it.
 
 ### Part 2: Make your Instagram key
 
 #### 5. Become a Meta developer
-- Press **Open** (developers.facebook.com/async/registration). Press **Next**.
-- Type the codes Meta sends you. Pick **Creator**.
+- Done this for Facebook? Press **I did this**.
+- **Open Meta for Developers**, **Next**, then type the code from your phone or email.
+- Asked who you are? **Creator**. You should see **My Apps**.
 
 #### 6. Create the app
-- Press **Open** (developers.facebook.com/apps). Press **Create app**.
-- App name: copy it. Type your email. Press **Next**.
-- Use case: **Manage messaging & content on Instagram**. Press **Next**.
-- Pick your portfolio, or skip it. Press **Next**, then **Go to dashboard**.
-- Never ask Meta for a review. You do not need one.
+- Skip **App Review**. You don't need it for your own account.
+- Press **Open My Apps**, then **Create app**. App name: paste it. Add your email. **Next**.
+- Use case: **Manage messaging & content on Instagram**. **Next**.
+- Pick your portfolio, or skip it. **Next**, then **Go to dashboard**.
 
 #### 7. Fill in Basic settings
-- Press **App settings**, then **Basic**.
-- **App domains**: copy the App domain. **Privacy Policy URL**: copy it. **Terms of Service URL**: copy it.
-- Under **User data deletion**, **Data deletion instructions URL**: copy it.
-- Pick a **Category**. **App icon**: press **Download the icon** in Clip Factory and upload it.
-- Contact email: your email (already filled in).
-- In the EU: **Data Protection Officer** is your name and email.
-- Press **Save changes**. Meta needs all of this to make the app Live (step 12).
+- Open **App settings**, then **Basic**.
+- Paste **App domains**, **Privacy Policy URL**, **Terms of Service URL** and **Data deletion instructions URL** into
+  the boxes with the same names.
+- Pick a **Category**. **App icon**: press **Download the icon** and upload it.
+- Asked for a **Data Protection Officer**? Type your name and email.
+- Press **Save changes**. Meta needs all of this to make the app Live.
 
 #### 8. Make the Instagram login setup
-- Press **Use cases**, then **Customize** next to Instagram. Open the tab **API setup with Facebook login**.
-- Press **Create new configuration** (under Facebook Login for Business › Configurations). Token type: **User access
-  token**, the longest expiry. Assets: your Page and Instagram account.
-- Press **Edit permissions**. Tick instagram_basic, instagram_content_publish, **instagram_manage_insights** (it is not
-  ticked by itself), pages_show_list and pages_read_engagement.
-- If you see instagram_manage_messages: leave it ticked.
-- Your Page is in a business portfolio? Also tick ads_management and ads_read. Meta needs them to post for a
-  portfolio Page.
-- Press **Use this configuration**.
-- **Redirect URL**: copy the Redirect URI (the return address). Press **Save**.
+- **Use cases** › **Customize** next to Instagram › **API setup with Facebook login**.
+- Press **Create new configuration** (under Facebook Login for Business › Configurations).
+- **User access token**, the longest expiry. Assets: your Page and Instagram account.
+- **Edit permissions**. Tick instagram_basic, **instagram_manage_insights** (not ticked by itself),
+  instagram_content_publish, pages_show_list, pages_read_engagement.
+- Press **Use this configuration**. Paste the Redirect URL. Press **Save**.
+- instagram_manage_messages: leave it ticked. Page in a business portfolio? Also tick ads_management and ads_read.
 
 #### 9. Double-check the return address
 - Only if you need it.
@@ -95,10 +88,10 @@ the two from getting in each other's way.
 - No such page? Skip this step.
 
 #### 10. Paste the 3 values
-- **App ID**: copy and paste it.
-- **App secret**: press **Show** (Facebook may ask your password), copy and paste it.
-- **Configuration ID**: copy and paste it. Or paste the whole **Login URL**: Clip Factory finds the ID.
-- Press **Save keys**. This step ticks itself.
+- Open **App settings**, then **Basic**.
+- Paste the **App ID** and the **App secret** (press **Show**; Facebook may ask your password).
+- Paste the **Configuration ID** from **Configurations**. The whole **Login URL** works too.
+- Press **Save keys**.
 
 ### Part 3: Connect
 
@@ -121,11 +114,10 @@ the two from getting in each other's way.
 - Status before this step: "Works now, but only you can see your Instagram Reels until the app is Live."
 
 #### 13. Post one test clip
-- Upload one clip. Instagram may take a few minutes to show it.
+- Everyone can see this test clip.
+- Open **Review**, pick one clip, tap **Upload**. Wait a few minutes and look on Instagram.
 - Numbers can take 2 days.
-- If you see your Reels missing for other people: do step 12 first.
-- If Facebook asks you to confirm who runs the Page (Page Publishing Authorization): do it. Instagram will not post
-  until you do.
+- Facebook asks who runs the Page? Do it, or Instagram will not post.
 
 ### If Instagram says something went wrong
 

@@ -2,9 +2,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
 // Lamo Clips does not change (docs/CONTRACTS.md §45.1, §45.16.1, §45.17, §45.38). With Lamo Stories switched off the
-// shell has no new element at all: no switcher in the page, the six menu items and the six phone tabs exactly as
+// shell has no new element at all: no switcher in the page, the seven menu items and the six phone tabs exactly as
 // before, and every /stories address is Lamo Clips' own "page does not exist". Switched on (cf.storiesPreview = 1) the
-// six items, their boxes, the Live chip, Get the app, the jobs line and the tab bar are identical to the switched-off
+// seven items, their boxes, the Live chip, Get the app, the jobs line and the tab bar are identical to the switched-off
 // page, and the shell's switch (app/WorkspaceDock.tsx) sits only in space that was empty at every size: above the
 // Live chip in the sidebar's foot (or a round toggle beside or above it, or a slim one between the menu and the foot,
 // or, in a folded sidebar too short for that, a slim one beside the fold button) and, on a phone, in the top bar
@@ -17,6 +17,7 @@ const ITEMS = [
   ["home", "/", "Home"],
   ["review", "/review", "Review"],
   ["library", "/library", "Library"],
+  ["stats", "/stats", "Statistics"],
   ["jobs", "/jobs", "Jobs"],
   ["money", "/money", "Money"],
   ["settings", "/settings", "Settings"],
@@ -142,10 +143,10 @@ test.describe("with Lamo Stories switched off", () => {
       const page = await open(browser, size, false);
       await steady(page, size.w < 768);
       await expect(page.locator(".ws-dock, .ws-switch-host, .ws-switch, .ws-round, [data-ws-switch], [data-ws-dock]")).toHaveCount(0);
-      // The six menu items and the phone's five tabs (four pages and More, §100.3), in order, with their own words and
+      // The seven menu items and the phone's five tabs (four pages and More, §100.3), in order, with their own words and
       // addresses.
       const side = page.locator("nav.sidebar .sidebar__list .sidebar__item");
-      await expect(side).toHaveCount(6);
+      await expect(side).toHaveCount(7);
       const tabs = page.locator("nav.tabbar .tabbar__item");
       await expect(tabs).toHaveCount(5);
       for (const [i, [key, href, label]] of ITEMS.entries()) {
@@ -156,8 +157,9 @@ test.describe("with Lamo Stories switched off", () => {
       for (const [i, key] of TAB_KEYS.entries()) {
         const [, href, label] = ITEMS.find(([k]) => k === key)!;
         await expect(tabs.nth(i)).toHaveAttribute("href", href);
-        // Icons only on the bar (§103): the name is the tab's accessible name.
+        // §115 prints the tab's name as well as giving it an accessible name.
         await expect(tabs.nth(i)).toHaveAttribute("aria-label", new RegExp(`^${label}`));
+        await expect(tabs.nth(i).locator(".tabbar__label")).toHaveText(label);
       }
       await expect(tabs.nth(4)).toHaveAttribute("data-help", "nav-more");
       // The sidebar foot holds what it held before, and nothing else.
@@ -215,7 +217,7 @@ test.describe("with Lamo Stories switched off", () => {
 
 test.describe("with Lamo Stories switched on", () => {
   for (const size of SIZES)
-    test(`the six items, their boxes and the tab bar are as before, and the switcher covers nothing at ${size.w}×${size.h}${size.folded ? ", folded" : ""}`, async ({ browser }) => {
+    test(`the seven items, their boxes and the tab bar are as before, and the switcher covers nothing at ${size.w}×${size.h}${size.folded ? ", folded" : ""}`, async ({ browser }) => {
       const phone = size.w < 768;
       const off = await open(browser, size, false);
       await steady(off, phone);
@@ -233,12 +235,11 @@ test.describe("with Lamo Stories switched on", () => {
       expect(after.foot).toEqual(before.foot);
       // The Live chip keeps its old box (foot.live above, top.live below). Its look is the shell's now: the workspace
       // switch's own see-through glass, one family with it (the owner, 23 Nov: "the live indicator should be one
-      // glasssy liquyid theme as well"; glide.css, §45.38 S5), white words on a blur of its own.
+      // glasssy liquyid theme as well"; glide.css, §45.38 S5), black words on white frost (§115.9).
       expect(before.liveLook, "the Live chip is on screen").not.toBeNull();
       expect(after.liveLook, "the shell's Live chip is on screen").not.toBeNull();
-      // Chromium (this spec's only project) bends it with its own lens (§60), then it takes back the same little light.
-      expect(after.liveLook!.backdropFilter, "the switch's own glass").toMatch(/^url\("?#lg-\d+"?\) brightness\(0\.9\)$/);
-      expect(after.liveLook!.color, "white words, as the switch's").toBe("rgb(255, 255, 255)");
+      expect(after.liveLook!.backdropFilter, "the switch's own glass").toMatch(/^blur\(20px\) saturate\(1\.4\)$/);
+      expect(after.liveLook!.color, "black words, as the switch's").toBe("rgba(0, 0, 0, 0.92)");
       expect(after.liveLook!.opacity).toBe(before.liveLook!.opacity);
       // On the smallest phones (320 px) the brand drops its name so the switch stays a full 48 px (§45.36 E16): its
       // mark stays where it was; the live dot and the bar do not move. Everywhere else the top bar is as before.
@@ -331,7 +332,7 @@ test.describe("with Lamo Stories switched on", () => {
     await expect(bar.locator(".ws-switch__opt.is-on")).toHaveText("Clip Factory");
     await expect(page.locator(".sidebar__item.ws-switch__opt, .ws-switch .sidebar__item")).toHaveCount(0);
     for (const a of await bar.locator("a").all()) expect(await a.getAttribute("target")).toBeNull();
-    await expect(page.locator("nav.sidebar .sidebar__list .sidebar__item")).toHaveCount(6);
+    await expect(page.locator("nav.sidebar .sidebar__list .sidebar__item")).toHaveCount(7);
     await page.context().close();
   });
 });

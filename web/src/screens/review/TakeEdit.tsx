@@ -30,6 +30,8 @@ export function TakeEdit({ clip, onClip, locked = false }: { clip: Clip; onClip:
   const [words, setWords] = useState("");
   const [why, setWhy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // New words were saved: the line gets one soft highlight.
+  const [saved, setSaved] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -45,6 +47,7 @@ export function TakeEdit({ clip, onClip, locked = false }: { clip: Clip; onClip:
   if (!takeEditable(clip)) return <YourTake text={now} />;
 
   function start() {
+    setSaved(false);
     setWords(now ?? "");
     setWhy(null);
     setOpen(true);
@@ -70,6 +73,7 @@ export function TakeEdit({ clip, onClip, locked = false }: { clip: Clip; onClip:
     setSaving(true);
     try {
       onClip(await api().editTake(clip.clipId, tidyTake(words)));
+      setSaved(true);
       close();
       return true;
     } catch (e) {
@@ -131,7 +135,7 @@ export function TakeEdit({ clip, onClip, locked = false }: { clip: Clip; onClip:
   }
 
   return (
-    <div className="review-card__take take-edit is-shut" data-help="your-take-line">
+    <div className={`review-card__take take-edit is-shut${saved ? " is-saved" : ""}`} data-help="your-take-line">
       <p className="take-edit__line">
         <span className="review-card__take-label">Your take</span> <span className="user-text">{now}</span>
       </p>

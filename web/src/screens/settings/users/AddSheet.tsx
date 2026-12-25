@@ -8,6 +8,7 @@ import { Sheet } from "../../../components/Sheet.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { Button, Stepper } from "../../../components/ui.tsx";
 import { useAction } from "../../../lib/motion.ts";
+import { PressLabel } from "../../../lib/press.tsx";
 
 export function AddSheet({
   defaultLimit,
@@ -68,7 +69,7 @@ export function AddSheet({
             Cancel
           </Button>
           <Button type="submit" form={`${id}-f`} variant="primary" act={send} playOnClick={false} loading={busy}>
-            Send invite
+            <PressLabel state={busy ? "busy" : "idle"}>Send invite</PressLabel>
           </Button>
         </>
       }

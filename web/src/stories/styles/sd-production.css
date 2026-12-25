@@ -698,3 +698,481 @@
   place-items: center;
   overflow: hidden;
 }
+
+/*@light-look*/
+/* ---------- The calm light studio (Production, a new video, one video's page) ----------
+   One level of boxes: a section is its title straight on the page; only its rows or tiles are white. */
+
+/* A section with no card: air above it, a clear title, one grey line. */
+.stories-app .st-s-panel.st-s-bare {
+  gap: 16px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.stories-app .st-studio .st-s-bare:not(.st-s-steps) {
+  margin-top: clamp(16px, 2.5vw, 32px);
+}
+.stories-app .st-studio .st-s-bare > .st-s-panel__title {
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.4375rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.stories-app .st-studio .st-s-bare > .st-s-panel__title + .st-s-field__hint {
+  margin-top: -10px;
+}
+.stories-app .st-s-panel__hint {
+  color: var(--st-text-muted);
+}
+/* A section's number: a quiet round, not a cream badge. */
+.stories-app .st-s-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--st-text-strong);
+  background: rgb(255 255 255 / 0.8);
+  box-shadow: 0 2px 8px rgb(40 50 90 / 0.08);
+  font-size: var(--st-fs-small);
+}
+
+/* ---------- The step bar: one long white-glass pill; the step the video is on rides a raised white tile ---------- */
+.stories-app .st-s-track__bar {
+  position: relative;
+  isolation: isolate;
+  padding: 6px;
+  border-radius: var(--st-r-round);
+  background: rgb(255 255 255 / 0.56);
+  box-shadow: 0 10px 30px rgb(40 50 90 / 0.07);
+}
+.stories-app .st-s-track__bar > .st-s-track__glide {
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(40 50 90 / 0.14);
+}
+.stories-app .st-s-track .st-s-track__bar > .st-s-track__steps {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0;
+  background: none;
+}
+.stories-app .st-s-track .st-s-track__bar .st-s-track__step {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: auto;
+  justify-content: center;
+  align-content: center;
+  justify-items: center;
+  gap: 2px 8px;
+  min-width: 28px;
+  min-height: 48px;
+  padding: 6px 1px;
+  border-radius: var(--st-r-round);
+  background: transparent;
+  box-shadow: none;
+  color: var(--st-text-muted);
+  font-size: var(--st-fs-chip);
+  font-weight: 500;
+  text-align: center;
+}
+.stories-app .st-s-track__bar .st-s-track__dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--st-text-soft);
+  background: rgb(40 50 90 / 0.08);
+  transition: background-color var(--st-dur-pop) var(--st-ease-out);
+}
+.stories-app .st-s-track__bar .st-s-track__step.is-done .st-s-track__dot {
+  color: var(--st-text-strong);
+  background: var(--st-track);
+}
+.stories-app .st-s-track__bar .st-s-track__step.is-at .st-s-track__dot {
+  color: #fff;
+  background: var(--st-text-strong);
+}
+.stories-app .st-s-track__bar .st-s-track__step.is-failed .st-s-track__dot {
+  color: #fff;
+  background: var(--st-coral);
+}
+/* On a narrow bar only the step the video is on says its name; the rest are numbers (their names stay for readers). */
+.stories-app .st-s-track__bar .st-s-track__step:not(.is-at) > :is(.st-track__label, .st-s-track__msg) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.stories-app .st-s-track .st-s-track__bar .st-s-track__step.is-at {
+  flex: 0 1 auto;
+  grid-template-columns: auto minmax(0, auto);
+  justify-items: start;
+  padding: 6px 10px;
+  color: var(--st-text-strong);
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(40 50 90 / 0.14);
+  text-align: start;
+}
+.stories-app .st-s-track .st-s-track__bar.has-glide .st-s-track__step.is-at {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-s-track__bar .st-s-track__step.is-at > .st-s-track__dot {
+  grid-row: 1 / span 2;
+}
+.stories-app .st-s-track__bar .st-s-track__step.is-at > .st-track__label {
+  overflow-wrap: anywhere;
+}
+/* Under 340 px there is no room for words in the strip: numbers only (the count, the step's name and what to do are
+   written large under it). The words stay for readers. */
+@container (max-width: 339px) {
+  .stories-app .st-s-track .st-s-track__bar .st-s-track__step.is-at {
+    flex: 1 0 auto;
+    grid-template-columns: auto;
+    justify-items: center;
+    padding: 6px 1px;
+  }
+  .stories-app .st-s-track__bar .st-s-track__step.is-at > :is(.st-track__label, .st-s-track__msg) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.stories-app .st-s-track__bar .st-s-track__msg {
+  grid-column: 2;
+}
+/* Wide (from a tablet's page up): eight even columns, each with its name under its number. */
+@container (min-width: 640px) {
+  .stories-app .st-s-track .st-s-track__bar .st-s-track__step,
+  .stories-app .st-s-track .st-s-track__bar .st-s-track__step.is-at {
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 4px;
+    text-align: center;
+  }
+  .stories-app .st-s-track__bar .st-s-track__step.is-at > .st-s-track__dot {
+    grid-row: auto;
+  }
+  .stories-app .st-s-track__bar .st-s-track__step:not(.is-at) > :is(.st-track__label, .st-s-track__msg) {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .stories-app .st-s-track__bar .st-s-track__msg {
+    grid-column: 1;
+  }
+  .stories-app .st-s-track__bar > .st-s-track__glide,
+  .stories-app .st-s-track .st-s-track__bar .st-s-track__step {
+    border-radius: var(--st-r-surface);
+  }
+  .stories-app .st-s-track__bar {
+    border-radius: calc(var(--st-r-surface) + 6px);
+  }
+}
+/* The compact row form (a video in the list): small calm dots and 04/08. */
+.stories-app .st-s-track.st-s-track--slate .st-s-track__dot {
+  width: 6px;
+  height: 6px;
+}
+.stories-app .st-s-track--slate > .st-s-track__slate {
+  color: var(--st-text-muted);
+}
+
+/* ---------- The list of videos: one white card a video, air between the groups ---------- */
+.stories-app .st-studio > .st-s-section {
+  margin: clamp(12px, 2vw, 24px) 0 -6px;
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.4375rem);
+  font-weight: 500;
+}
+.stories-app .st-s-run {
+  gap: 12px 18px;
+  padding: 14px 18px 14px 14px;
+  border-radius: var(--st-r-surface);
+}
+.stories-app .st-s-run__cover {
+  border-radius: var(--st-r-tiny);
+  box-shadow: 0 4px 12px rgb(40 50 90 / 0.14);
+}
+.stories-app .st-s-run__blank {
+  background: var(--st-track);
+}
+.stories-app .st-s-run__title {
+  font-weight: 500;
+}
+.stories-app .st-s-run__meta {
+  color: var(--st-text-muted);
+}
+.stories-app .st-s-run__go {
+  gap: 8px;
+}
+.stories-app .st-s-run__go .st-btn:not(.st-btn--main) {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-s-run__go .st-btn:not(.st-btn--main):hover {
+  background: var(--st-hover-light);
+}
+
+/* ---------- One video: the preview is one white card; its row sits straight on it ---------- */
+.stories-app .st-s-preview {
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: var(--st-r-surface);
+}
+.stories-app .st-s-preview__row.st-media {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  column-gap: 16px;
+}
+.stories-app .st-s-preview__row .st-media__thumb {
+  border-radius: var(--st-r-tiny);
+  box-shadow: 0 6px 18px rgb(40 50 90 / 0.16);
+}
+.stories-app .st-s-preview__row .st-media__controls {
+  padding-top: 8px;
+}
+.stories-app .st-s-preview__row .st-media__controls .st-btn {
+  border-radius: var(--st-r-round);
+}
+.stories-app .st-s-preview__row .st-media__title {
+  font-size: var(--st-fs-lead);
+}
+.stories-app .st-s-preview__row .st-media__meta {
+  color: var(--st-text-muted);
+}
+.stories-app .st-s-preview__num {
+  color: var(--st-text-strong);
+  font-weight: 500;
+}
+.stories-app .st-s-preview__of {
+  color: var(--st-text-muted);
+}
+.stories-app .st-s-preview__step {
+  color: var(--st-text-muted);
+}
+/* The step bar says the step too: the preview's own slate keeps the figure and the dots, small. */
+.stories-app .st-s-preview__blank {
+  background: var(--st-track);
+}
+
+/* ---------- The storyboard: white tiles straight on the page ---------- */
+.stories-app .st-s-film__card {
+  border-radius: var(--st-r-control);
+  background: var(--st-panel);
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.08);
+}
+.stories-app .st-s-film__card:hover,
+.stories-app .st-s-film__card.is-live {
+  background: #fff;
+}
+.stories-app .st-s-film__frame {
+  border-radius: var(--st-r-tiny);
+}
+.stories-app .st-s-film__num {
+  color: var(--st-text-muted);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---------- Folds (Production details, Based on, How it was made): one white card, no wells inside ---------- */
+.stories-app .st-s-details {
+  padding: 8px 20px;
+  border-radius: var(--st-r-surface);
+}
+.stories-app .st-s-details__sum {
+  min-height: 48px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.stories-app .st-s-details__sum:focus-visible {
+  outline: 2px solid transparent;
+  border-radius: var(--st-r-tiny);
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-s-details[open] {
+  padding-bottom: 20px;
+}
+.stories-app .st-s-details .st-s-tech,
+.stories-app .st-s-details .st-s-used__item {
+  padding: 12px 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-s-facts dt {
+  color: var(--st-text-muted);
+}
+
+/* ---------- Make a new video: fields on the page, one white card for each list ---------- */
+.stories-app .st-s-newvideo {
+  gap: clamp(24px, 3vw, 40px);
+}
+.stories-app .st-studio .st-s-newvideo .st-s-bare {
+  margin-top: 0;
+}
+.stories-app .st-s-words .st-s-switch-row {
+  padding: 14px 18px;
+  border-radius: var(--st-r-control);
+  background: var(--st-panel);
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
+  color: var(--st-text);
+}
+.stories-app .st-s-words .st-s-switch-row__label {
+  color: var(--st-text-strong);
+}
+.stories-app .st-s-words .st-s-switch-row__line {
+  color: var(--st-text-muted);
+}
+.stories-app .st-s-words .st-s-switch-row .st-toggle:not([aria-checked="true"]) .st-toggle__track,
+.stories-app .st-s-words .st-s-switch-row .st-toggle:not([aria-checked="true"]):hover .st-toggle__track {
+  background: var(--st-track);
+}
+
+/* Who is in it: white tiles, the chosen one pale blue with a blue tick. */
+.stories-app .st-s-casttile {
+  border-radius: var(--st-r-control);
+  background: var(--st-panel);
+  box-shadow: 0 6px 18px rgb(40 50 90 / 0.06);
+}
+.stories-app .st-s-casttile:hover {
+  background: #fff;
+}
+.stories-app .st-s-casttile.is-on {
+  color: var(--st-text-strong);
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-s-casttile:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-s-casttile__tick {
+  border-radius: 50%;
+  background: rgb(40 50 90 / 0.08);
+}
+.stories-app .st-s-casttile.is-on .st-s-casttile__tick {
+  color: #fff;
+  background: var(--st-accent);
+  box-shadow: none;
+}
+
+/* Pick one (ideas, kinds, shapes, drawing styles, models): one white card with rows; the chosen row pale blue, a blue
+   ring with a white dot. The sliding highlight moves it from row to row. */
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big,
+.stories-app .st-s-pick--big.st-s-ai-models {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--st-r-surface);
+  background: var(--st-panel);
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
+}
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big > .glide,
+.stories-app .st-s-pick--big.st-s-ai-models > .glide {
+  border-radius: 0;
+}
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big .st-s-pick__opt,
+.stories-app .st-s-pick--big.st-s-ai-models .st-s-pick__opt {
+  align-items: center;
+  min-height: 64px;
+  padding: 12px 18px 12px 52px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big .st-s-pick__opt:hover,
+.stories-app .st-s-pick--big.st-s-ai-models .st-s-pick__opt:hover {
+  background: var(--st-hover-light);
+}
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big .st-s-pick__opt.is-on,
+.stories-app .st-s-pick--big.st-s-ai-models .st-s-pick__opt.is-on {
+  color: var(--st-text-strong);
+  background: var(--st-cream-hover);
+}
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big.has-glide > .st-s-pick__opt.is-on,
+.stories-app .st-s-pick--big.st-s-ai-models.has-glide > .st-s-pick__opt.is-on {
+  background: transparent;
+}
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big .st-s-pick__opt:has(input:focus-visible),
+.stories-app .st-s-pick--big.st-s-ai-models .st-s-pick__opt:has(input:focus-visible) {
+  box-shadow: var(--st-focus-ring);
+}
+/* the thin line between rows */
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big .st-s-pick__opt + .st-s-pick__opt::before,
+.stories-app .st-s-pick--big.st-s-ai-models .st-s-pick__opt + .st-s-pick__opt::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 18px;
+  height: 1px;
+  background: var(--st-track);
+}
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big .st-s-pick__opt::after,
+.stories-app .st-s-pick--big.st-s-ai-models .st-s-pick__opt::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #fff 76%, #c3c9d8 80% 98%, transparent);
+  transform: translateY(-50%);
+}
+.stories-app :is(.st-s-newvideo, .st-s-ai-models) .st-s-pick--big .st-s-pick__opt.is-on::after,
+.stories-app .st-s-pick--big.st-s-ai-models .st-s-pick__opt.is-on::after {
+  background: radial-gradient(circle closest-side, #fff 34%, var(--st-accent) 40% 98%, transparent);
+}
+.stories-app .st-s-newvideo .st-s-ideapick .st-s-pick__line {
+  -webkit-line-clamp: 3;
+}
+@media (max-width: 479.98px) {
+  .stories-app .st-s-newvideo .st-s-ideapick .st-s-pick__line {
+    -webkit-line-clamp: 5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stories-app .st-s-track__bar .st-s-track__dot {
+    transition: none;
+  }
+}
+.reduce-motion .stories-app .st-s-track__bar .st-s-track__dot {
+  transition: none;
+}
+
+/* ---------- Over the owner's picture or the desktop ----------
+   No dark word sits straight on it: a section with no card of its own stands on a white plate, the step bar is all but
+   solid, and the white boxes inside a plate are told apart by a thin line. */
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-panel.st-s-bare:not(.st-s-steps),
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-review__side > .st-s-panel.st-s-bare {
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: var(--st-r-surface);
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: var(--st-depth-1);
+}
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-track__bar {
+  background: rgb(255 255 255 / 0.95);
+}
+.stories-app:is([data-look="picture"], [data-look="window"]) .st-s-bare .st-s-num {
+  background: rgb(40 50 90 / 0.07);
+  box-shadow: none;
+}

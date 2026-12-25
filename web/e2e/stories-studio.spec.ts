@@ -699,6 +699,7 @@ test("round 4: the timeline chip shows the short name, and a one-line idea is ne
     await expect(page.locator(".st-s-timeline__mark.is-place .st-s-timeline__name").first()).not.toContainText("(whole scene)");
     await go(page, "/stories/production/new");
     const lines = page.locator(".st-s-ideapick .st-s-pick__line");
+    await expect(lines.first()).toBeVisible();
     expect(await lines.count()).toBeGreaterThan(0);
     const clamped = await lines.evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent));
     expect(clamped, `${w}: idea lines cut off`).toEqual([]);

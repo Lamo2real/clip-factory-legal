@@ -376,6 +376,8 @@ h1.getapp__title {
 }
 
 .art {
+  /* A drawing of the phone's own screen: dark words on light paper in both looks (elsewhere the light look turns --on-bone white). */
+  --on-bone: #1c1c1c;
   display: flex;
   align-items: center;
   gap: var(--s3);
@@ -399,7 +401,7 @@ h1.getapp__title {
   flex: 1;
   height: 12px;
   border-radius: var(--r9);
-  background: rgb(var(--smoke-rgb) / 0.16);
+  background: rgb(28 28 28 / 0.16);
 }
 .art__hit {
   position: relative;
@@ -468,7 +470,7 @@ h1.getapp__title {
 }
 .art__row--dim {
   min-height: 12px;
-  background: rgb(var(--smoke-rgb) / 0.12);
+  background: rgb(28 28 28 / 0.12);
 }
 .art__row.art__hit {
   color: var(--on-bone);
@@ -485,9 +487,17 @@ h1.getapp__title {
   flex-direction: column;
   gap: var(--s4);
 }
-.art__icon .brand__mark {
-  width: 44px;
-  height: 44px;
+/* The very icon the phone puts among its apps. */
+.art__icon img {
+  display: block;
+  border-radius: var(--r8);
+}
+.art__icon.art__hit {
+  padding: var(--s8);
+}
+.art__name {
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 .art__pill {
   padding: var(--s7) var(--s5);
@@ -531,7 +541,8 @@ h1.getapp__title {
   flex: 1 1 100%;
 }
 .getapp-banner__actions .btn {
-  flex: 1 1 120px;
+  flex: 1 1 auto; /* each as wide as its words at least: a narrow phone wraps the buttons, never the words */
+  white-space: nowrap;
 }
 @media (min-width: 768px) {
   .getapp-banner {

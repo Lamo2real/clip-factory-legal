@@ -115,3 +115,65 @@
     transition: none;
   }
 }
+
+/*@light-look*/
+/* ---------- The light look (docs/CONTRACTS.md §115): a sound is one white pill, its play button inside ---------- */
+.stories-app .st-sd-chips {
+  gap: var(--s4);
+}
+.stories-app .st-s-chipwrap {
+  gap: 0;
+  border-radius: var(--st-r-round);
+  background: #fff;
+  box-shadow: var(--st-sheen-control);
+  transition: background-color 160ms var(--press-ease-out);
+}
+.stories-app .st-s-chipwrap.is-on {
+  background: var(--st-cream-hover);
+  box-shadow: none;
+}
+.stories-app .st-s-chipwrap .st-s-hear.st-round-btn,
+.stories-app .st-s-chipwrap .st-s-chipbtn,
+.stories-app .st-s-chipwrap .st-s-chipbtn.is-on {
+  background: transparent;
+  box-shadow: none;
+}
+.stories-app .st-s-chipwrap .st-s-hear.st-round-btn:hover,
+.stories-app .st-s-chipwrap .st-s-chipbtn:hover {
+  background: rgb(40 50 90 / 0.06);
+}
+.stories-app .st-s-chipwrap .st-s-hear.st-round-btn.is-playing {
+  color: #fff;
+  background: var(--st-accent);
+}
+.stories-app .st-s-chipwrap .st-s-chipbtn {
+  padding-left: var(--s3);
+}
+.stories-app .st-s-chipwrap :is(.st-s-hear, .st-s-chipbtn):focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+
+/* "Sounds are off": a dot, the words, Turn on. */
+.stories-app .st-sd-hint {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-sd-hint__text::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--s4);
+  border-radius: 50%;
+  background: var(--st-text-muted);
+  vertical-align: 1px;
+}
+/* On the page itself the hint sits on its own card. */
+.stories-app .st-eng-page > .st-sd-hint {
+  padding: var(--s5) var(--s9);
+  border-radius: var(--st-r-surface);
+  background: rgb(255 255 255 / 0.78);
+  box-shadow: var(--st-depth-1);
+}

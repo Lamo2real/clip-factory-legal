@@ -70,6 +70,16 @@ export function initPwa() {
   }
 }
 
+/**
+ * "It's on my phone" (§127): a website in Safari is never told that it was added to the Home Screen, so the person says
+ * so once and every Get the app goes from this browser too. `false` takes it back (the steps show again).
+ */
+export function setOnPhone(on: boolean) {
+  if (on) markInstalled();
+  else local.set("cf.installed", null);
+  recompute();
+}
+
 /** Shows the browser's own install prompt. True when the owner accepted. */
 export async function promptInstall(): Promise<boolean> {
   if (!deferred) return false;

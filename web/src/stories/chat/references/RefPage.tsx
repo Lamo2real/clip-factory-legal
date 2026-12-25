@@ -24,6 +24,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { DropOverlay } from "../../../components/DropOverlay.tsx";
 import { A } from "../../../components/ui.tsx";
 import { usePoll } from "../../../lib/hooks.ts";
+import { PressLabel } from "../../../lib/press.tsx";
 import { navigate } from "../../../lib/router.ts";
 import { useFileDrop } from "../../../lib/useFileDrop.ts";
 import { storiesApi } from "../../api/client.ts";
@@ -616,7 +617,7 @@ export function RefPage({ ws, refId }: { ws: string; refId: string }) {
                   models.problem ? (
                     <p className="st-chat-ai__note">
                       {models.problem}{" "}
-                      <button type="button" className="st-chat-linkbtn" onClick={models.reload}>
+                      <button type="button" className="st-chat-linkbtn" data-press="" onClick={models.reload}>
                         Try again
                       </button>
                     </p>
@@ -630,9 +631,11 @@ export function RefPage({ ws, refId }: { ws: string; refId: string }) {
               />
               <div className="st-ref-actions">
                 {/* One main action at a time: Analyze until the video is analyzed, then "Use in a video". */}
-                <button type="button" className={cx("st-chat-btn", ref.status !== "analyzed" && "st-chat-btn--main")} aria-disabled={busy || !analyzable || !!effortBad || undefined} onClick={() => void analyze()}>
-                  <Icon name="eye" size={20} />
-                  {busy ? "Starting…" : ref.status === "analyzed" ? "Analyze again" : ref.status === "failed" ? "Try again" : "Analyze it"}
+                <button type="button" className={cx("st-chat-btn", ref.status !== "analyzed" && "st-chat-btn--main")} data-press={ref.status !== "analyzed" ? "strong" : ""} aria-disabled={busy || !analyzable || !!effortBad || undefined} onClick={() => void analyze()}>
+                  <PressLabel state={busy ? "busy" : "idle"} busy="Starting…">
+                    <Icon name="eye" size={20} />
+                    {ref.status === "analyzed" ? "Analyze again" : ref.status === "failed" ? "Try again" : "Analyze it"}
+                  </PressLabel>
                 </button>
               </div>
             </div>
@@ -655,6 +658,7 @@ export function RefPage({ ws, refId }: { ws: string; refId: string }) {
                   type="button"
                   className={cx("st-chat-btn", ref.status === "analyzed" && "st-chat-btn--main")}
                   aria-disabled={ref.status !== "analyzed" || undefined}
+                  data-press={ref.status === "analyzed" ? "strong" : ""}
                   onClick={() => {
                     if (ref.status !== "analyzed") return setWhyNot("Analyze it first, then use it in a video.");
                     navigate(productionNewHref({ referenceIds: [ref.refId] }));

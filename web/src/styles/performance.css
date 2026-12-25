@@ -276,9 +276,9 @@
 .perf__preview {
   grid-area: preview;
   position: relative;
-  /* Shorter by the room the setup list's strip takes at the top (--todo-top, §17.13), so the first screen still
-     holds the winner and the five chips. */
-  width: calc(min(180px, 56cqi) - var(--todo-top, 0px) * 9 / 16);
+  /* Cap the portrait video at 40% of the space above the floating tab bar and reserve the setup strip's
+     height too, so all five chips stay in reach on the first screen. */
+  width: calc(min(180px, 56cqi, (100svh - var(--tabbar-h)) * 0.4 * 9 / 16) - var(--todo-top, 0px) * 9 / 16);
   aspect-ratio: 9 / 16;
   /* With the grid gap, room for the trunk's bend (TRUNK_BEND in PerfLines) before the total starts. */
   margin-bottom: var(--s11);
@@ -305,17 +305,15 @@
   font-weight: 600;
 }
 
-/* Waiting for the next allowed check: the button tells the owner when, so it stays fully readable (light words on
-   the grey glass pill, §63 G14) instead of fading like a button with nothing to say. */
+/* The next check time is information. Keep its label and clock at AA even while Refresh is disabled. */
 .btn.perf__refresh.is-waiting[aria-disabled="true"]:not(.is-loading) {
   opacity: 1;
-  /* a solid neutral grey (the one grey made opaque, §63 G14), so the waiting label reads fully over any backdrop */
-  background: rgb(52 52 52);
-  color: var(--ink);
-  box-shadow: var(--light-rim-2), var(--light-shadow-2);
+  background: var(--lt-grey);
+  color: #fff;
+  box-shadow: none;
 }
 .btn.perf__refresh.is-waiting .icon {
-  color: var(--ink);
+  color: inherit;
 }
 
 /* The "Best this week" star: green glass; once on, it wears the vermilion CTA fill (an active state). */
@@ -1194,4 +1192,45 @@ html.reduce-motion .perf--draw .pstack__crown {
 }
 html.reduce-motion .perf__winner.is-bumped {
   animation: none;
+}
+
+/*@light-look*/
+/* The light look (CONTRACTS §115): quiet grey lines, and the best one in the accent. */
+html .perf {
+  --line-best: var(--accent);
+}
+html .perf :is(.perf-line, .perf-dot) {
+  --line: #c3c8d6;
+}
+html .perf .perf-line.is-best {
+  filter: none;
+}
+html .perf .perf-dot.is-best {
+  stroke: #fff;
+}
+html .spark.is-best .spark__line {
+  stroke: var(--accent);
+}
+html .perf .pstack__card.is-best {
+  box-shadow: 0 0 16px rgb(var(--accent-rgb) / 0.4), var(--card-shadow);
+}
+html .perf .pstack__crown {
+  background: var(--accent);
+  box-shadow: var(--pill-shadow);
+  color: #fff;
+}
+/* One level only: the slower numbers are parted by a thin line, not boxed in grey. */
+html .perf .pstack__slow {
+  padding: var(--s3) 0 0;
+  border-top: 1px solid var(--lt-line);
+  border-radius: 0;
+  background: transparent;
+}
+html .week-card__mark {
+  box-shadow: inset 0 0 0 1px var(--lt-line);
+  background: transparent;
+}
+html .week-card__mark.is-best {
+  background: var(--accent-tint);
+  box-shadow: none;
 }

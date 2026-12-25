@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CLIPS, openClip } from "./helpers.ts";
 
-// Clips Funded' type (docs/CONTRACTS.md §45.39) in the real faces: its toasts are Fraunces, though the shell draws
-// every toast outside .stories-app, and Clip Factory's are Fraunces too (the same pair in both apps, §59); and,
-// as neither Fugaz One nor Fraunces has tabular figures, every number that ticks keeps one width (its box holds its
-// widest value), so nothing beside it moves. Clips Funded is switched on here with cf.storiesPreview = 1.
+// Clips Funded' type in the light look (docs/CONTRACTS.md §115: Inter for every interface word, as Clip Factory; the
+// logo and the wordmark keep their own faces), in the real face: its toasts in the shell's toast box too, and, as the
+// numbers tick, every one keeps one width (its box holds its widest value), so nothing beside it moves. Clips Funded is
+// switched on here with cf.storiesPreview = 1.
 
 async function storiesReady(page: Page) {
   await page.locator(".stories-app[data-ws]").waitFor({ timeout: 15_000 });
@@ -25,12 +25,12 @@ async function toastType(page: Page, text: string) {
       cls: t.className,
       family: s.fontFamily,
       inStories: !!t.closest(".stories-app"),
-      loaded: document.fonts.check(`${s.fontWeight} ${s.fontSize} Fraunces`, words.textContent ?? ""),
+      loaded: document.fonts.check(`${s.fontWeight} ${s.fontSize} "Inter Variable"`, words.textContent ?? ""),
     };
   });
 }
 
-test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Factory's are Fraunces too (CONTRACTS §59)", async ({ page }) => {
+test("Clips Funded' toasts are Inter in the shell's toast box, as Clip Factory's are (CONTRACTS §59, §115)", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await openClip(page, CLIPS.all);
@@ -43,22 +43,20 @@ test("Clips Funded' toasts are Fraunces in the shell's toast box, and Clip Facto
   const mine = await toastType(page, "needs connecting again. Open Clips Funded › Social accounts, then tap Try again.");
   expect(mine.inStories, "the shell draws it, outside .stories-app").toBe(false);
   expect(mine.cls.split(" ")).toContain("st-toast");
-  expect(mine.family).toMatch(/^"?Fraunces"?, "Iowan Old Style", Georgia, serif$/);
-  expect(mine.loaded, "Fraunces is loaded for it").toBe(true);
+  expect(mine.family).toMatch(/^"?Inter Variable"?, Inter, system-ui/);
+  expect(mine.loaded, "Inter is loaded for it").toBe(true);
 
-  // Back in Clip Factory (its pane kept, Clips Funded' style sheet still on the page): its own toast is Fraunces too,
-  // through Clip Factory's own --font-ui (the same pair in both apps since 29 Nov).
+  // Back in Clip Factory (its pane kept, Clips Funded' style sheet still on the page): its own toast is its own, Inter
+  // through Clip Factory's --font-ui, with no st-toast.
   await page.locator(".ws-dock .ws-switch__opt", { hasText: /^Clip Factory$/ }).click();
   await expect(page).toHaveURL(/\/clips\/[A-Z0-9]+$/);
   await page.locator(".perf__refresh").click();
   const theirs = await toastType(page, "Checking all 5 apps now.");
   expect(theirs.cls.split(" ")).not.toContain("st-toast");
-  expect(theirs.family).toMatch(/^"?Fraunces"?, "Iowan Old Style", Georgia, serif$/);
+  expect(theirs.family).toMatch(/^"?Inter( Variable)?"?, /);
 });
 
-// §101 S14: the Dashboard's counts became CountStats in the one mono face (JetBrains Mono, §101 S1): the numbers
-// measured here keep their faces, and the one-width check stays as it was.
-test("every number that ticks keeps one width in its face (mono after §101 S1, or Fugaz One and Fraunces): its box holds its widest value", async ({ page }) => {
+test("every number that ticks keeps one width in Inter: its box holds its widest value", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/stories");
@@ -109,7 +107,7 @@ test("every number that ticks keeps one width in its face (mono after §101 S1, 
       ...[1, 2, 3].map((d) =>
         check(`AI seconds (${d} digits)`, inFlex("st-s-ai-secs", "st-s-busy"), range(d === 1 ? 0 : 10 ** (d - 1), 10 ** d - 1).map((n) => `${n} s`), (v) => `calc(${v.length - 2}ch + 0.75em)`),
       ),
-      // Settings › Video's length, the big Fugaz One number the slider moves: 15 to 90.
+      // Settings › Video's length, the big number the slider moves: 15 to 90.
       check(
         "video length",
         () => {
@@ -127,14 +125,12 @@ test("every number that ticks keeps one width in its face (mono after §101 S1, 
     expect(r.over, `${r.name}: wider than its box`).toEqual([]);
     expect(r.widths, `${r.name}: one width for every value`).toHaveLength(1);
   }
-  // The faces really are the ones measured (Fugaz One for the big number, Fraunces for the rest).
-  expect(report.find((r) => r.name === "video length")!.family).toMatch(/^"?Fugaz One"?,/);
-  for (const r of report.filter((x) => x.name !== "video length")) expect(r.family, r.name).toMatch(/^"?Fraunces"?,/);
+  // The face really is the one measured.
+  for (const r of report) expect(r.family, r.name).toMatch(/^"?Inter Variable"?,/);
 });
 
-// §101 S1 and S14 (the reel look): Clips Funded's figures are the one mono face, JetBrains Mono, really loaded (the
-// shell's entry imports it once, §98.1), never a fallback to Fraunces; the titles beside them stay Fugaz One.
-test("the Dashboard's counts are JetBrains Mono, loaded, and its titles keep Fugaz One", async ({ page }) => {
+// The light look (§115): the figures are Inter too, really loaded, with tabular digits, never the old mono or serif.
+test("the Dashboard's counts and titles are Inter, loaded, with tabular figures", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cf.storiesPreview", "1"));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/stories");
@@ -145,10 +141,10 @@ test("the Dashboard's counts are JetBrains Mono, loaded, and its titles keep Fug
     await document.fonts.ready;
     const s = getComputedStyle(el);
     const title = getComputedStyle(document.querySelector(".st-tile__title")!);
-    return { family: s.fontFamily, loaded: [...document.fonts].some((f) => /JetBrains Mono/.test(f.family) && f.status === "loaded"), numeric: s.fontVariantNumeric, title: title.fontFamily };
+    return { family: s.fontFamily, loaded: [...document.fonts].some((f) => /Inter Variable/.test(f.family) && f.status === "loaded"), numeric: s.fontVariantNumeric, title: title.fontFamily };
   });
-  expect(type.family).toMatch(/^"?JetBrains Mono Variable"?,/);
-  expect(type.loaded, "JetBrains Mono is loaded for the figures").toBe(true);
+  expect(type.family).toMatch(/^"?Inter Variable"?,/);
+  expect(type.loaded, "Inter is loaded for the figures").toBe(true);
   expect(type.numeric).toContain("tabular-nums");
-  expect(type.title).not.toMatch(/JetBrains/);
+  expect(type.title).toMatch(/^"?Inter Variable"?,/);
 });

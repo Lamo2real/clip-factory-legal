@@ -37,6 +37,7 @@ export function StButton({
     <button
       type={type}
       className={`st-btn${main ? " st-btn--main" : ""}${quiet ? " st-btn--quiet" : ""}${className ? ` ${className}` : ""}`}
+      data-press={main ? "strong" : ""}
       {...rest}
     />
   );
@@ -45,7 +46,7 @@ export function StButton({
 /** A link that looks like a button (in-app paths go through the router). */
 export function StLinkButton({ href, main = false, className = "", children, ...rest }: { href: string; main?: boolean; className?: string; children: ReactNode } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href">) {
   return (
-    <A href={href} className={`st-btn${main ? " st-btn--main" : ""}${className ? ` ${className}` : ""}`} {...rest}>
+    <A href={href} className={`st-btn${main ? " st-btn--main" : ""}${className ? ` ${className}` : ""}`} data-press={main ? "strong" : ""} {...rest}>
       {children}
     </A>
   );
@@ -222,6 +223,8 @@ export function StPick<T extends string>({
           {...roving(i)}
           type="button"
           role="radio"
+          // A full-width row does not dip (Settings' own rows do not either); a segment does.
+          data-press={stack ? undefined : ""}
           aria-checked={o.value === value}
           aria-disabled={disabled || undefined}
           className={`st-pick__opt${o.value === value ? " is-on" : ""}`}
@@ -256,6 +259,7 @@ export function StToggle({ checked, onChange, label, description, disabled = fal
         type="button"
         role="switch"
         className="st-switch st-toggle"
+        data-press=""
         aria-checked={checked}
         aria-labelledby={`${id}-l`}
         aria-describedby={description ? `${id}-d` : undefined}
@@ -750,7 +754,7 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
       </div>
       <div className="st-needs__actions">
         {!onIt ? (
-          <StLinkButton href={first.href} className="st-needs__go st-btn--cream">
+          <StLinkButton href={first.href} className="st-needs__go st-btn--cream" data-press="strong">
             Fix it
             <StIcon name="chevron" size={18} />
           </StLinkButton>

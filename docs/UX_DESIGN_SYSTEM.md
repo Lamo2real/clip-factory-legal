@@ -476,6 +476,8 @@ Sidebar on a computer, tab bar on a phone.
 
 The active item uses a bone pill and a small vermilion dot. The current page has `aria-current="page"`.
 
+Statistics (chart icon, CONTRACTS §117) is a sidebar item on a computer and sits under More on a phone.
+
 ## Settings tree
 
 The owner's picture: "there is a field which is the entire settings, then we have apple trees which has multiple
@@ -1343,7 +1345,7 @@ Anatomy, top to bottom, inside one `.glass--strong` card:
    | Windows | "Download for Windows · 7 MB" | quiet link "or install from this browser" |
    | Linux, ChromeOS | "Install app" (browser install); Linux also "Download for Linux" when listed | – |
    | Android | "Install app" | if the browser gives no prompt: picture steps "Tap ⋮ → Install app" |
-   | iPhone, iPad | no button: three numbered picture steps | in a non-Safari browser, step 0: "Open this page in Safari first" |
+   | iPhone, iPad | no button: numbered picture steps | inside another app, step 0: "Open this page in Safari first" |
 
 4. **First-open hint** (Mac and Windows only, small text with an info icon), because the builds are unsigned
    ([ADR-19](DECISIONS.md#adr-19-unsigned-desktop-builds-for-now)):
@@ -2049,6 +2051,29 @@ The email is a Bottle Green card (`#0F372B`) on a deeper green, Bone text (`#EFE
 (Georgia for the greeting, Arial for the rest), so it reads the same blocked or in dark mode. Under the button: the
 code, one line, the plain link, "This works for 7 days". The welcome page continues it: one button per screen, the
 email read-only, the code pre-filled, a live password checklist and "Make one for me".
+
+## The light look
+
+Beats older sections.
+
+See CONTRACTS §115 and §121, ADR-181 and ADR-186. Where it and an older section disagree (the colour tokens, the liquid glass recipe, the logic of
+light, typography, navigation), this one wins, in Clips Funded too (on its own `--st-*` names).
+
+- Page: a static pastel gradient over `#eaecf0` (peach left, periwinkle right, mint and lilac low). No drift, no grain.
+- Words: ink `#15161b`, helper grey `#5d5f6b`, accent `#2b55d6`; Inter everywhere; title 28 px (phone) and 36 px
+  (computer), section heading 22 px, body 16 px, tab label 12 px.
+- Card: white 78 %, 24 px corner, 1 px white hairline, soft blue-grey shadow, no blur. A row inside a card is told apart
+  by a 1 px divider.
+- Buttons: black pill 50 px (one per card), flat grey pill when off, white outline pill secondary, vermilion only for
+  delete and stop. Fields 46 px, fully rounded.
+- Parts: `components/kit.tsx` (Card, SectionHeader, ListRow, RowList, RadioList, Chip, TextField, RoundButton,
+  SkeletonCards) with the existing Button and PageHeader.
+- Phone bar: floating white pill, 64 px, five labelled cells, the chosen one a sliding white pill; Ask is a round button
+  in the brand row. Computers: the same pill in the sidebar.
+- Motion: highlight under 16 ms; the page change is a blur-to-sharp of 220 ms (`lib/pageIn.ts`); nothing waits.
+- Taps: one kit for both apps (`lib/press.tsx`, `styles/press.css`). `data-press` dips to 0.97 with a soft light from the
+  tap; a server button shows a ring, then a tick on yes or one nudge on no; small cards fly where the work went. Once
+  per tap, transform and opacity only, none under calm motion.
 
 ## Kid-proof checklist
 

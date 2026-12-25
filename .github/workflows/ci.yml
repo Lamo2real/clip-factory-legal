@@ -293,8 +293,16 @@ jobs:
         run: |
           list="$(node scripts/e2e-shards.mjs args chromium "$SHARD" "$TOTAL" "$MODE")"
           mapfile -t args <<<"$list"
-          echo "playwright test ${args[*]} --workers=4"
+          # Keep frame timing and compositor traces off a shared CPU. The same
+          # project, shard list and mode filters apply to both halves.
+          timing_status=0
+          if [[ -f "e2e/shards/chromium-$SHARD.txt" ]] && grep -Eq '(nav-smooth|home-fan)\.spec\.ts' "e2e/shards/chromium-$SHARD.txt"; then
+            timing='(nav-smooth|home-fan)\.spec\.ts'
+            npm run e2e -- "${args[@]}" --grep="$timing" --workers=1 || timing_status=$?
+            args+=("--grep=^(?!.*$timing)")
+          fi
           npm run e2e -- "${args[@]}" --workers=4
+          exit "$timing_status"
       - name: upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

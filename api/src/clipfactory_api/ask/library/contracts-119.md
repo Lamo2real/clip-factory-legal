@@ -1,4 +1,6 @@
-## 119. Recover a Mac helper sign-in (2026-12-23)
+## 119. Mac sign-in (2026-12-23)
+
+Setup checks the sign-in.
 
 On explicit `setup` under the run lock, version 1.4.1 checks the saved Clip Factory sign-in with a real refresh
 before opening Chrome. A successful refresh keeps any rotation. Only `SignInNeeded` opens the Clip Factory

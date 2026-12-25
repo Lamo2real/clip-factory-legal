@@ -84,6 +84,9 @@ export function ClipsBranch() {
             </div>
           )}
         </Apple>
+      </Panel>
+      {/* The pick-one list stands on its own: its title on the page, one card of rows. */}
+      <Panel>
         <Apple id="ai-model" wide>
           {!s ? (
             <Skeleton className="line-skel" />
@@ -213,7 +216,7 @@ function ModelPicks({ value, onChange }: { value: string; onChange: (key: string
       {CLIP_MODELS.map((m) => {
         const on = m.key === value;
         return (
-          <label key={m.key} className={`model-pick${on ? " is-on" : ""}`} data-help={`ai-model-${m.key}`}>
+          <label key={m.key} className={`model-pick${on ? " is-on" : ""}`} data-help={`ai-model-${m.key}`} data-press="">
             <input type="radio" name={name} value={m.key} checked={on} onChange={() => onChange(m.key)} />
             <span className="model-pick__text">
               <span className="model-pick__name">{m.label}</span>
@@ -418,7 +421,7 @@ function PostToChip({
 }) {
   const tick = useAction("tick");
   return (
-    <label className={`check-chip${on ? " is-on" : ""}`} data-act="tick">
+    <label className={`check-chip${on ? " is-on" : ""}`} data-act="tick" data-press="">
       <input
         type="checkbox"
         checked={on}
@@ -542,7 +545,7 @@ function BackgroundModes({
     <div className="bg-modes" role="radiogroup" aria-labelledby="background-kind-name" data-help-dodge="">
       <Glide active=".bg-mode.is-on" className="glide--tile" />
       {BACKGROUND_MODES.map((m) => (
-        <label key={m} className={`bg-mode${m === mode ? " is-on" : ""}`} data-help={`background-${m}`}>
+        <label key={m} className={`bg-mode${m === mode ? " is-on" : ""}`} data-help={`background-${m}`} data-press="">
           <input type="radio" name={name} value={m} checked={m === mode} onChange={() => onChange(m)} />
           <span className={`bg-tile bg-tile--${m}`} aria-hidden="true" style={m === "colours" ? colourPreviewStyle(colours) : undefined}>
             {m === "see-through" ? <SeeThroughArt /> : m === "picture" ? picture ? <img src={picture} alt="" /> : <Icon name="image" size={26} /> : null}
@@ -716,7 +719,7 @@ function ColoursApple({ inUse, colours, onChange }: { inUse: boolean; colours: s
           {[...SWATCHES.map((s) => s.hex), ...custom].map((hex) => {
             const on = colours.includes(hex);
             return (
-              <button
+              <button data-press=""
                 key={hex}
                 type="button"
                 className={`swatch${on ? " is-on" : ""}${swatchTickIsDark(hex) ? " is-light" : ""}`}
@@ -730,7 +733,7 @@ function ColoursApple({ inUse, colours, onChange }: { inUse: boolean; colours: s
               </button>
             );
           })}
-          <label className="swatch swatch--own" title="Your own colour">
+          <label data-press="" className="swatch swatch--own" title="Your own colour">
             <input ref={own} type="color" defaultValue="#7fd8be" aria-label="Your own colour" />
             <Icon name="plus" size={20} />
           </label>

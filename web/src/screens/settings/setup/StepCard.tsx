@@ -59,7 +59,7 @@ export function StepCard({
       data-help={`step-${step.id}`}
       data-done={done || undefined}
     >
-      <button type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
+      <button data-press="" type="button" className="gstep__head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
         <span className="gstep__num" aria-hidden="true">
           {done ? justDone ? <DrawIcon name="check" size={22} /> : <Icon name="check" size={22} /> : number}
         </span>

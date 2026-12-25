@@ -141,6 +141,11 @@
   align-items: center;
   min-height: var(--t1);
 }
+@media (max-width: 767.98px) {
+  .st-s-sources > ul > li > a {
+    min-height: 48px;
+  }
+}
 
 /* A video waiting in the queue: a glass card; the cover hugs its corner (R6 = R5 − B − S6: 20 − 0 − 6 = 14). */
 .st-s-qcard {
@@ -590,4 +595,216 @@
 
 .st-s-posted__stamp {
   justify-self: start;
+}
+
+/*@light-look*/
+/* ---------- The calm light Review (queue, the video's decision, posts, captions and sounds) ----------
+   One level of boxes: a white card holds rows parted by thin lines, never boxes inside it. */
+.stories-app .st-s-review {
+  gap: clamp(20px, 2.5vw, 32px);
+}
+.stories-app .st-s-review__side {
+  gap: 20px;
+}
+.stories-app .st-s-player {
+  border-radius: var(--st-r-surface);
+}
+
+/* The queue: one white card a video. */
+.stories-app .st-s-queue {
+  gap: 12px;
+}
+.stories-app .st-s-qcard {
+  gap: 18px;
+  padding: 12px 20px 12px 12px;
+  border-radius: var(--st-r-surface);
+  transition: transform var(--st-dur-hover) var(--st-ease-out);
+}
+.stories-app .st-s-qcard:hover {
+  transform: translateY(-1px);
+}
+.stories-app .st-s-qcard:focus-visible {
+  box-shadow: var(--st-focus-ring);
+}
+.stories-app .st-s-qcard__cover {
+  border-radius: var(--st-r-tiny);
+  box-shadow: 0 4px 12px rgb(40 50 90 / 0.14);
+}
+.stories-app .st-s-qcard__cover.is-blank {
+  background: var(--st-track);
+}
+.stories-app .st-s-qcard__title {
+  font-weight: 500;
+}
+.stories-app .st-s-qcard:hover .st-s-qcard__title {
+  color: var(--st-text-strong);
+}
+.stories-app .st-s-qcard__meta {
+  color: var(--st-text-muted);
+}
+
+/* The decision: the one black button, big; the rest quiet beside it. */
+.stories-app .st-s-decide {
+  gap: 14px;
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: var(--st-r-surface);
+}
+.stories-app .st-s-decide .st-s-big {
+  min-height: 52px;
+  padding-inline: 36px;
+  font-size: var(--st-fs-lead);
+}
+.stories-app .st-s-form {
+  padding: 16px 0 0;
+  border-radius: 0;
+  background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
+}
+
+/* Based on: a white card; the rules fold sits straight on it. */
+.stories-app .st-s-sources {
+  padding: 18px 20px;
+  border-radius: var(--st-r-surface);
+  background: var(--st-panel);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
+}
+.stories-app .st-s-sources__title {
+  font-weight: 600;
+}
+.stories-app .st-s-sources .st-s-tech {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Posts: rows on the card, parted by a thin line; a place that failed says so in its own words. */
+.stories-app .st-s-posts {
+  gap: 0;
+}
+.stories-app .st-s-post,
+.stories-app .st-s-post.is-posted,
+.stories-app .st-s-post.is-failed,
+.stories-app .st-s-post.is-needs_attention {
+  padding: 16px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-s-post + .st-s-post {
+  background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
+}
+.stories-app .st-s-post__mark {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(40 50 90 / 0.1);
+}
+
+/* Captions and sounds: one white card each; a caption or a scene's sounds is a row on it. */
+.stories-app .st-s-cues,
+.stories-app .st-s-sfx {
+  gap: 0;
+  padding: 4px clamp(14px, 2vw, 24px);
+  border-radius: var(--st-r-surface);
+  background: var(--st-panel);
+  box-shadow: 0 8px 24px rgb(40 50 90 / 0.07);
+}
+.stories-app .st-s-cue,
+.stories-app .st-s-sfx__scene {
+  padding: 18px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-s-cue + .st-s-cue,
+.stories-app .st-s-sfx__scene + .st-s-sfx__scene {
+  background: linear-gradient(var(--st-track), var(--st-track)) top / 100% 1px no-repeat;
+}
+.stories-app .st-s-sfx__list {
+  gap: 12px;
+}
+.stories-app .st-s-sfx__row {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.stories-app .st-s-sfx__title {
+  font-weight: 600;
+}
+/* A field on a white card is white with its thin line, so it reads as a field (sd-kit.css; the pick lists too). */
+.stories-app :is(.st-s-cue, .st-s-sfx, .st-sc-scene) .st-s-select:not(.is-bad *) {
+  background-color: #fbfbfb;
+  box-shadow: inset 0 0 0 1px var(--st-field-line);
+}
+/* The words of each scene: no well round them. */
+.stories-app .st-studio .st-s-captions .st-s-group {
+  padding: 8px 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.stories-app .st-s-captions > .st-btn,
+.stories-app .st-s-sfx__scene > .st-btn {
+  justify-self: start;
+}
+
+/* A scene's remake: a quiet line, not a second button shouting from every tile. */
+.stories-app .st-studio .st-s-film__card .st-btn.st-s-small {
+  padding-inline: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--st-accent);
+  font-size: var(--st-fs-chip);
+  white-space: nowrap;
+}
+.stories-app .st-studio .st-s-film__card .st-btn.st-s-small:hover {
+  background: var(--st-hover-light);
+}
+/* "Technical details" inside a card: a plain line, no well. */
+.stories-app :is(.st-s-sources, .st-s-details, .st-s-post, .st-s-decide, .st-s-sheet) .st-tech-fold {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.stories-app :is(.st-s-sources, .st-s-details, .st-s-post, .st-s-decide, .st-s-sheet) .st-tech-fold__sum {
+  border-radius: var(--st-r-tiny);
+}
+/* A video's or a post's state: a small dot and its word (red only when it needs the owner). */
+.stories-app :is(.st-s-run__top, .st-s-head__lede, .st-s-qcard__text, .st-s-post__top) > :is(.st-s-tag, .st-reel-tag) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--st-text-soft);
+  font-family: var(--st-font);
+  font-size: var(--st-fs-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.stories-app :is(.st-s-run__top, .st-s-head__lede, .st-s-qcard__text, .st-s-post__top) > :is(.st-s-tag, .st-reel-tag)::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--st-accent);
+}
+.stories-app :is(.st-s-run__top, .st-s-head__lede, .st-s-qcard__text, .st-s-post__top) > .st-s-tag--coral {
+  color: var(--st-coral-ink);
+}
+.stories-app :is(.st-s-run__top, .st-s-head__lede, .st-s-qcard__text, .st-s-post__top) > .st-s-tag--coral::before {
+  background: var(--st-coral);
+}
+.stories-app .st-s-post__top > .st-s-tag--mint::before {
+  background: var(--st-mint);
+}
+/* The queue's groups read as sections. */
+.stories-app .st-studio .st-s-section {
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.4375rem);
+  font-weight: 500;
 }

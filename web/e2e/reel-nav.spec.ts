@@ -1,36 +1,30 @@
 import { expect, test } from "@playwright/test";
 import { settle } from "./helpers.ts";
 
-// The navigation per device (docs/CONTRACTS.md §100.3, ADR-167): <html data-nav> from the window's size and pointer;
-// on a phone the floating icon-only tab bar (§103: no words on it, each tab named for screen readers) and Ask's circle
-// beside it, on a tablet the folded rail with
-// its words, on a computer the sidebar. Playwright does not emulate the safe areas, so the bar floats its 8 px floor.
+// §115 positions Ask in the brand row above a floating five-tab bar.
 
 test.describe("iPhone 17 (402 x 874)", () => {
   test.use({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true });
 
-  test("the tab bar is one edge-to-edge bar on the bottom, 52 tall, and Ask is its sixth cell", async ({ page }) => {
+  test("the 64 px bar floats above the bottom and Ask sits in the brand row", async ({ page }) => {
     await page.goto("/");
     await settle(page);
     expect(await page.evaluate(() => document.documentElement.dataset.nav)).toBe("tabbar");
-    // Redrawn 2026-12-18 (§103): flush with the bottom and both sides, no circles. Playwright does not emulate the safe
-    // areas, so the home indicator's room is 0 here.
     const bar = (await page.locator("nav.tabbar").boundingBox())!;
-    expect(bar.height).toBeCloseTo(52, 0);
-    expect(bar.y + bar.height).toBeCloseTo(874, 0);
-    expect(bar.x).toBeCloseTo(0, 0);
-    expect(bar.width).toBeCloseTo(402, 0);
+    expect(bar.height).toBeCloseTo(64, 0);
+    expect(bar.y + bar.height).toBeCloseTo(874 - 9, 0);
+    expect(bar.x).toBeCloseTo(20, 0);
+    expect(bar.width).toBeCloseTo(402 - 40, 0);
     const ask = (await page.getByRole("button", { name: "Ask Clip Factory" }).boundingBox())!;
-    expect(Math.abs(ask.width - 402 / 6)).toBeLessThanOrEqual(1);
+    const row = (await page.locator(".topbar").boundingBox())!;
+    expect(ask.width).toBeCloseTo(44, 0);
     expect(ask.height).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(ask.y + ask.height - (bar.y + bar.height))).toBeLessThanOrEqual(1);
-    expect(Math.abs(ask.x + ask.width - 402)).toBeLessThanOrEqual(1);
-    // The Ask cell shows its mark alone, like the tabs (§103).
+    expect(Math.abs(ask.y + ask.height / 2 - (row.y + row.height / 2))).toBeLessThanOrEqual(1);
+    expect(ask.x + ask.width).toBeCloseTo(402 - 16 - 118 - 4, 0);
     await expect(page.locator(".help-launcher__word")).toBeHidden();
     // No sidebar, and no plate on the top bar (no band across the top, ever).
     await expect(page.locator("nav.sidebar")).toBeHidden();
-    // Five tabs, each one sixth of the bar wide with its icon centred in it, no visible word, and its name for screen
-    // readers.
+    // Each tab centres its icon and label as a pair.
     const tabs = page.locator("nav.tabbar .tabbar__item");
     await expect(tabs).toHaveCount(5);
     const names = [/^Home$/, /^Review/, /^Library$/, /^Money$/, /^More/];
@@ -39,23 +33,28 @@ test.describe("iPhone 17 (402 x 874)", () => {
       expect(b.width).toBeGreaterThanOrEqual(48);
       expect(b.height).toBeGreaterThanOrEqual(44);
       await expect(t).toHaveAccessibleName(names[i]!);
-      expect((await t.innerText()).replace(/\d+/g, "").trim()).toBe("");
+      const label = t.locator(".tabbar__label");
+      await expect(label).toBeVisible();
+      await expect(label).toHaveText(names[i]!);
+      const word = (await label.boundingBox())!;
+      expect(b.width).toBeCloseTo((bar.width - 15) / 5, 0);
       const icon = (await t.locator("svg").first().boundingBox())!;
       expect(Math.abs(icon.x + icon.width / 2 - (b.x + b.width / 2))).toBeLessThanOrEqual(1);
-      expect(Math.abs(icon.y + icon.height / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(1);
+      expect(Math.abs((icon.y + word.y + word.height) / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(1);
       // Inside the bar, never past its edge.
       expect(b.y).toBeGreaterThanOrEqual(bar.y);
       expect(b.y + b.height).toBeLessThanOrEqual(bar.y + bar.height);
     }
   });
 
-  test("the chosen tab has aria-current and its accent dot; More's sheet traps focus and Escape closes it", async ({ page }) => {
+  test("the chosen tab has aria-current and its blue icon; More's sheet traps focus and Escape closes it", async ({ page }) => {
     await page.goto("/review");
     await settle(page);
     const bar = page.locator("nav.tabbar");
     const review = bar.getByRole("link", { name: /^Review/ });
     await expect(review).toHaveAttribute("aria-current", "page");
     await expect(bar.locator("[aria-current='page']")).toHaveCount(1);
+    await expect(review.locator(".tabbar__icon")).toHaveCSS("color", "rgb(43, 85, 214)");
     const more = bar.getByRole("button", { name: /^More/ });
     await more.click();
     const sheet = page.getByRole("dialog", { name: "More" });
@@ -68,7 +67,7 @@ test.describe("iPhone 17 (402 x 874)", () => {
     const moreBox = (await more.boundingBox())!;
     expect(menu.height).toBeLessThanOrEqual(140);
     expect(menu.y + menu.height).toBeLessThanOrEqual(barBox.y - 4);
-    // Its right edge sits over the More tab's right edge (the bar itself is edge to edge).
+    // Its right edge sits over the More tab's right edge.
     expect(Math.abs(menu.x + menu.width - (moreBox.x + moreBox.width))).toBeLessThanOrEqual(1);
     const heights = await sheet.locator(".more-sheet__item").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
     expect(new Set(heights).size).toBe(1);
@@ -117,7 +116,7 @@ test.describe("tablet (768 x 1024)", () => {
     await expect.poll(async () => Math.round((await rail.boundingBox())!.width)).toBe(80);
     await expect(page.locator("nav.tabbar")).toBeHidden();
     await expect(page.locator("header.topbar")).toBeHidden();
-    for (const word of ["Home", "Review", "Library", "Jobs", "Money", "Settings"]) {
+    for (const word of ["Home", "Review", "Library", "Statistics", "Jobs", "Money", "Settings"]) {
       const label = rail.locator(".sidebar__list .sidebar__label", { hasText: new RegExp(`^${word}$`) });
       await expect(label).toBeVisible();
       const b = (await label.boundingBox())!;
@@ -150,7 +149,7 @@ for (const size of [
       const side = page.locator("nav.sidebar");
       await expect(side).not.toHaveClass(/is-collapsed/);
       await expect.poll(async () => Math.round((await side.boundingBox())!.width)).toBe(252);
-      await expect(side.locator(".sidebar__list .icon-tile--28")).toHaveCount(6);
+      await expect(side.locator(".sidebar__list .icon-tile--28")).toHaveCount(7);
       const chosen = side.locator(".sidebar__item[aria-current='page']");
       await expect(chosen).toHaveAttribute("href", "/library");
       await expect(page.locator("nav.tabbar")).toBeHidden();

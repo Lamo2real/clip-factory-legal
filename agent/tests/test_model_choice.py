@@ -20,6 +20,8 @@ REPO = Path(__file__).resolve().parents[2]
 CLIP_MODELS = {
     "fable-5-2": "global.anthropic.claude-fable-5-2",
     "fable-5-1": "global.anthropic.claude-fable-5-1",
+    "opus-5-6": "global.anthropic.claude-opus-5-6",
+    "gpt-6-3-astra": "global.openai.gpt-6.3-astra",
     "opus-5-5": "global.anthropic.claude-opus-5-5",
     "sonnet-5-5": "global.anthropic.claude-sonnet-5-5",
     "haiku-5-5": "eu.anthropic.claude-haiku-5-5",
@@ -197,7 +199,7 @@ async def test_no_pick_runs_the_default_model_without_a_probe(
     assert '"model.chosen"' in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("pick", ["fable-5-2", "opus-5-5", "sonnet-5-5", "haiku-5-5"])
+@pytest.mark.parametrize("pick", ["fable-5-2", "opus-5-6", "opus-5-5", "sonnet-5-5", "haiku-5-5"])
 async def test_every_claude_step_uses_the_picked_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pick: str
 ) -> None:
