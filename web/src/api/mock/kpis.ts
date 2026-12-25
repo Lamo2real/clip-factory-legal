@@ -383,18 +383,18 @@ function viewersFor(todayStart: number, bare: boolean): StatsViewers {
   const shares: Partial<Record<Platform, { country: string; share: number }[]>> = bare
     ? {}
     : { youtube: COUNTRIES.map(({ country, share }) => ({ country, share })), instagram: ig.map(([country, share]) => ({ country, share })) };
-  const views = (p: Platform) => Array.from({ length: 28 }, (_, ago) => viewsOn(p, ago)).reduce((a, b) => a + b, 0);
+  const weight = (p: Platform) => Array.from({ length: 28 }, (_, ago) => viewsOn(p, ago)).reduce((a, b) => a + b, 0);
   const coverage = ORDER.filter((p) => shares[p]);
-  const covered = coverage.reduce((n, p) => n + views(p), 0);
+  const covered = coverage.reduce((n, p) => n + weight(p), 0);
   const sum = new Map<string, number>();
-  for (const p of coverage) for (const r of shares[p]!) sum.set(r.country, (sum.get(r.country) ?? 0) + (r.share * views(p)) / covered);
+  for (const p of coverage) for (const r of shares[p]!) sum.set(r.country, (sum.get(r.country) ?? 0) + (r.share * weight(p)) / covered);
   return {
     days: 28,
     total: coverage.length
       ? {
           rows: [...sum].map(([country, share]) => ({ country, share: r4(share) })).sort((a, b) => b.share - a.share),
           coverage,
-          viewsCovered: r4(covered / ORDER.reduce((n, p) => n + views(p), 0)),
+          viewsCovered: r4(covered / ORDER.reduce((n, p) => n + weight(p), 0)),
         }
       : null,
     platforms: ORDER.map((platform) => ({
