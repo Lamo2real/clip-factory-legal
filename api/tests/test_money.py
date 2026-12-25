@@ -248,21 +248,36 @@ def test_instagram_countries_fall_back_and_never_cost_the_followers(fake_http: F
     assert out.snapshot == {"followers": 500}
 
 
-def test_facebook_countries_add_up_reels_and_skip_what_is_no_code(fake_http: FakeHttp) -> None:
-    fake_http.answers.extend([fb_countries({"US": 5, "Atlantis": 9}), fb_countries({"US": 5, "SE": 20})])
+def fb_read(fake_http: FakeHttp, *answers: Any) -> sources.Reading:
+    fake_http.answers.extend(answers)
     out = sources.Reading()
     sources._facebook_countries(fake_http, "t", "77", version="v27.0", reels=["r1", "r2"], day=NOW.date(), out=out)
+    assert fake_http.answers == []
+    return out
+
+
+def test_facebook_countries_take_the_followers_first(fake_http: FakeHttp) -> None:
+    values = [{"value": {"US": 1}}, {"value": {"SE": 7, "US": 3}}, {"value": {}}]  # the newest non-empty day
+    out = fb_read(fake_http, (200, {"data": [{"name": "page_follows_country", "values": values}]}))
+    assert "77/insights?metric=page_follows_country&period=day" in fake_http.urls[0]
+    assert len(fake_http.urls) == 1
+    assert out.snapshot["audience"]["basis"] == "followers"
+    assert out.snapshot["audience"]["total"] == 10
+    assert [r["country"] for r in out.snapshot["audience"]["rows"]] == ["SE", "US"]
+
+
+@pytest.mark.parametrize("first", [GRAPH_NO, (200, {"data": []})])
+def test_facebook_countries_add_up_reels_and_skip_what_is_no_code(first: Any, fake_http: FakeHttp) -> None:
+    out = fb_read(fake_http, first, fb_countries({"US": 5, "Atlantis": 9}), fb_countries({"US": 5, "SE": 20}))
     assert out.snapshot["audience"]["basis"] == "views"
     assert out.snapshot["audience"]["total"] == 30
     assert [r["country"] for r in out.snapshot["audience"]["rows"]] == ["SE", "US"]
 
 
-def test_facebook_countries_fall_back_to_the_pages_people(fake_http: FakeHttp) -> None:
-    fake_http.answers.extend([GRAPH_NO, GRAPH_NO, fb_countries({"SE": 4})])
-    out = sources.Reading()
-    sources._facebook_countries(fake_http, "t", "77", version="v27.0", reels=["r1", "r2"], day=NOW.date(), out=out)
-    assert "page_fans_country" in fake_http.urls[-1]
-    assert out.snapshot["audience"]["basis"] == "followers"
+def test_facebook_countries_all_refused_leave_no_guess(fake_http: FakeHttp) -> None:
+    out = fb_read(fake_http, GRAPH_NO, GRAPH_NO, GRAPH_NO)
+    assert "audience" not in out.snapshot
+    assert not any("page_fans_country" in u for u in fake_http.urls)  # removed by Meta
 
 
 # --- YouTube: the state matrix ---------------------------------------------------------------------------------

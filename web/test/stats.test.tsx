@@ -70,6 +70,18 @@ it("shows where the viewers are, in total and per platform, and never guesses fo
   expect(of("tiktok")).toContain("TikTok doesn't share countries");
 });
 
+it("never calls followers viewers", async () => {
+  const view = buildStats("owner", 28, Date.now());
+  const rows = [{ country: "SE", share: 1 }];
+  const place = { platform: "facebook" as const, state: "ok" as const, basis: "followers" as const, asOf: "2026-12-25", rows };
+  getStats.mockResolvedValueOnce({ ...view, viewers: { days: 28, total: { rows, coverage: ["facebook"], viewsCovered: 1 }, platforms: [place] } });
+  await act(async () => root.render(<StatsPage />));
+  const card = host.querySelector(".sx-vw")!;
+  expect(card.textContent).toContain("Most followers");
+  expect(card.textContent).toContain("of followers, all platforms together");
+  expect(card.querySelector('[data-platform="facebook"]')?.textContent).toContain("By followers");
+});
+
 it("prints final figures and the open word list", async () => {
   const print = vi.fn();
   vi.stubGlobal("print", print);

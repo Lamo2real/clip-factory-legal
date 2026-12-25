@@ -46,7 +46,9 @@ INSTAGRAM_COUNTRIES: tuple[tuple[str, str, dict[str, str]], ...] = (
     ("engaged_audience_demographics", "engaged", {"timeframe": "this_month"}),
     ("follower_demographics", "followers", {}),
 )
-# Facebook's per Reel. Meta's docs do not say whether Reels have them, so each is tried (§123).
+# The Page's followers: what Meta names in place of the removed page_fans_country (§123).
+FACEBOOK_FOLLOWER_COUNTRIES = "page_follows_country"
+# Facebook's per Reel, if the followers give nothing. Meta's docs do not say whether Reels have them (§123).
 FACEBOOK_COUNTRIES = (("total_video_views_by_country_id", "views"), ("post_video_view_time_by_country_id", "watched"))
 PREMIUM_TYPES = frozenset({"Premium", "PremiumPlus", "PremiumBusiness"})
 # §40.8 change 13: X also sends "None" for its newer plans that the field doesn't know, so "None" is "X didn't share
@@ -570,7 +572,18 @@ def _instagram_countries(http: HttpClient, token: str, user: str, *, version: st
 def _facebook_countries(
     http: HttpClient, token: str, page: str, *, version: str, reels: list[str], day: date, out: Reading
 ) -> None:
-    """The countries of his most viewed Reels added together, else of the people who like the Page."""
+    """The countries of the Page's followers, else of his most viewed Reels added together."""
+    params = {"metric": FACEBOOK_FOLLOWER_COUNTRIES, "period": "day"}
+    resp = _get(http, _graph(version, f"{page}/insights", params), token)
+    out.requests += 1
+    if not _audience_refused("facebook", FACEBOOK_FOLLOWER_COUNTRIES, resp):
+        fans: dict[str, float] = {}
+        for row in _body(resp).get("data") or []:
+            values = [obj(obj(v).get("value")) for v in obj(row).get("values") or []]
+            _add_counts(fans, next((v for v in reversed(values) if v), {}))  # the newest day that has any
+        if _put_audience(out, fans, "followers", day):
+            return
+        log("info", "money.audience_empty", platform="facebook", metric=FACEBOOK_FOLLOWER_COUNTRIES)
     for metric, basis in FACEBOOK_COUNTRIES:
         counts: dict[str, float] = {}
         for i, reel in enumerate(reels[:FACEBOOK_REELS_READ]):
@@ -586,15 +599,6 @@ def _facebook_countries(
                     _add_counts(counts, obj(v).get("value"))
         if _put_audience(out, counts, basis, day):
             return
-    resp = _get(http, _graph(version, f"{page}/insights", {"metric": "page_fans_country", "period": "day"}), token)
-    out.requests += 1
-    if _audience_refused("facebook", "page_fans_country", resp):
-        return
-    fans: dict[str, float] = {}
-    for row in _body(resp).get("data") or []:
-        for v in (obj(row).get("values") or [])[-1:]:
-            _add_counts(fans, obj(v).get("value"))
-    _put_audience(out, fans, "followers", day)
 
 
 def _guarded(platform: str, read: Callable[[], None]) -> None:
