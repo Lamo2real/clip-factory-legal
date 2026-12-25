@@ -1,9 +1,8 @@
 {
-  "version": "b4b792ba7a31",
+  "version": "2237fb4866d9",
   "app": "clip-factory",
   "generatedFrom": [
     "src/app/App.tsx",
-    "src/components/ClipMark.tsx",
     "src/components/Cover.tsx",
     "src/components/CrPostLine.tsx",
     "src/components/DoneTick.tsx",
