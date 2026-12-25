@@ -193,7 +193,6 @@ test.describe("a new iPhone", () => {
 
 test.describe("inside another app on an iPhone", () => {
   test.use({ userAgent: IPHONE_INSTAGRAM, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test.use({ userAgent: IPHONE_CHROME, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test("says to open the page in Safari first", async ({ page }) => {
     await page.goto("/settings/app/get-the-app");
     await settle(page);

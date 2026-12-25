@@ -376,8 +376,8 @@ h1.getapp__title {
 }
 
 .art {
-  /* A drawing of the phone's own screen: dark words on light paper in both looks (--on-bone turns white in the light look). */
-  --art-ink: #1c1c1c;
+  /* A drawing of the phone's own screen: dark words on light paper in both looks (elsewhere the light look turns --on-bone white). */
+  --on-bone: #1c1c1c;
   display: flex;
   align-items: center;
   gap: var(--s3);
@@ -389,7 +389,7 @@ h1.getapp__title {
   padding: var(--s4) var(--s2);
   border-radius: var(--r8);
   /* A drawing of Safari: a bone browser card, with Safari's own blue. */
-  color: var(--art-ink);
+  color: var(--on-bone);
   text-shadow: none;
   background: #f7f2e8;
   box-shadow: var(--light-shadow-2);
@@ -453,7 +453,7 @@ h1.getapp__title {
   max-width: 100%;
   padding: var(--s6);
   border-radius: var(--r8);
-  color: var(--art-ink);
+  color: var(--on-bone);
   text-shadow: none;
   background: #f7f2e8;
   box-shadow: var(--light-shadow-2);
@@ -473,7 +473,7 @@ h1.getapp__title {
   background: rgb(28 28 28 / 0.12);
 }
 .art__row.art__hit {
-  color: var(--art-ink);
+  color: var(--on-bone);
   text-shadow: none;
   font-size: 0.78rem;
   font-weight: 650;
@@ -490,7 +490,7 @@ h1.getapp__title {
 /* The very icon the phone puts among its apps. */
 .art__icon img {
   display: block;
-  border-radius: 10px;
+  border-radius: var(--r8);
 }
 .art__icon.art__hit {
   padding: var(--s8);
