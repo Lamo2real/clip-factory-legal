@@ -246,6 +246,7 @@ export function httpApi({ baseUrl, auth, fetcher = (...a) => fetch(...a) }: Deps
       ),
     getFollowers: () => call("GET", "/followers"),
     getStats: (days) => call("GET", `/stats${q({ days })}`),
+    getPeopleNumbers: () => call("GET", "/stats/people"),
     listViral: () => call("GET", "/viral"),
     makeViral: (clipId) => call("POST", `/viral/${id(clipId)}/make`),
     signupStatus: () => publicCall("GET", "/signup/status"),

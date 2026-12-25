@@ -5,7 +5,7 @@ import { api } from "../api/index.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import { dropEarly, shared, startEarly } from "../lib/hooks.ts";
 import { clipPeriod, readChoice, readStored, type DashChoice } from "../lib/moneyDash.ts";
-import type { Api, Clip, LastFive, MoneyView, FollowersView, Follow, Job, Learning, Post, SetupOverview, StatsDays, StatsView, ViralList } from "../api/types.ts";
+import type { Api, Clip, LastFive, MoneyView, FollowersView, Follow, Job, Learning, PeopleNumbers, Post, SetupOverview, StatsDays, StatsView, ViralList } from "../api/types.ts";
 
 export interface HomeData {
   jobs: Job[];
@@ -85,6 +85,12 @@ export const STATS_DAYS: StatsDays = 28;
 /** The Stats page's numbers for one period (7, 28 or 90 days). */
 export function loadStats(days: StatsDays = STATS_DAYS): Promise<StatsView> {
   return shared(`${STATS_CACHE}-${days}`, () => api().getStats(days));
+}
+
+/** The "Your users" page's numbers (§126). */
+export const PEOPLE_CACHE = "people-numbers";
+export function loadPeopleNumbers(): Promise<PeopleNumbers> {
+  return shared(PEOPLE_CACHE, () => api().getPeopleNumbers());
 }
 
 /** The names the Money page's own first loads take their early calls by (`takeEarly`). */

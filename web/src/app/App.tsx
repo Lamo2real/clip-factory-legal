@@ -111,6 +111,7 @@ export function titleFor(route: Route): string {
     return `${branch?.name ?? tree?.name ?? "Settings"} · Settings`;
   }
   if (route.name === "skill") return `${route.mode === "new" ? "Write a skill" : route.mode === "edit" ? "Change a skill" : "Skill"} · Settings`;
+  if (route.name === "stats" && route.page === "people") return "Your users · Statistics";
   if (route.name === "library" && route.view === "week") return `${weekTitle(route.week)} · Library`;
   if (route.name === "stories") return storiesTitle(route.page);
   return TITLES[route.name];
@@ -722,7 +723,7 @@ function Screen({ route }: { route: Route; search?: string }) {
     }
     case "stats": {
       const { StatsPage } = screens.stats.now() ?? use(screens.stats.load());
-      return <StatsPage />;
+      return <StatsPage page={route.page} />;
     }
     case "settings": {
       const { Settings } = screens.settings.now() ?? use(screens.settings.load());

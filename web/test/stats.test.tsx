@@ -88,7 +88,7 @@ it("gives a fresh account a direct path to review", async () => {
   getStats.mockResolvedValueOnce(buildStats("start", 28, Date.now()));
   await act(async () => root.render(<StatsPage />));
   expect(host.textContent).toContain("No numbers yet");
-  expect(host.querySelector("a")?.getAttribute("href")).toBe("/review");
+  expect(host.querySelector(".empty a")?.getAttribute("href")).toBe("/review");
 });
 
 it("celebrates only a transition to on track", () => {

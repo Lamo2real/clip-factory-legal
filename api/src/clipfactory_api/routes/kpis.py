@@ -11,7 +11,7 @@ from datetime import timedelta
 from functools import partial
 from typing import Any
 
-from .. import db, kpis, money, settings, tiktok_mac
+from .. import db, kpis, money, people_numbers, settings, tiktok_mac
 from ..app import App
 from ..autopost import pick
 from ..clock import iso
@@ -113,3 +113,7 @@ def get_stats(app: App, req: Request) -> Response:
             places=places,
         )
     )
+
+
+def get_people(app: App, req: Request) -> Response:
+    return ok(people_numbers.read(app))

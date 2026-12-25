@@ -212,6 +212,8 @@ ROUTES: list[Route] = [
     route("GET", "/v1/numbers", numbers.get_numbers),
     # The Stats page: reach, views per day, efficiency (AI cost, so owner only), learnings, journey and forecasts.
     route("GET", "/v1/stats", kpis.get_stats, owner=True),
+    # §126: "Your users": counts only, never a name, an email or an id.
+    route("GET", "/v1/stats/people", kpis.get_people, owner=True),
     route("GET", "/v1/weeks/{week}", weeks.get_week),
     route("PUT", "/v1/weeks/{week}/best", weeks.put_best),
     # §46: Auto-posting. Its status, and a Practice or Private test run now (inline, at most one a minute).

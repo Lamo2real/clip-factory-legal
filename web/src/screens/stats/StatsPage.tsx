@@ -21,6 +21,7 @@ import { IfMonetized } from "./IfMonetized.tsx";
 import { JourneySteps } from "./JourneySteps.tsx";
 import { LearnSection } from "./LearnSection.tsx";
 import { Markets } from "./Markets.tsx";
+import { PeopleNumbersPage } from "./PeopleNumbers.tsx";
 import { SectionHead } from "./parts.tsx";
 import { BigNumbers, Hero, SmallNumbers } from "./StatsKpis.tsx";
 import { Viewers } from "./Viewers.tsx";
@@ -95,7 +96,8 @@ function usePrinting(): [boolean, () => void] {
   return [printing, print];
 }
 
-export function StatsPage() {
+/** `page` "people" is the sub page "Your users" (§126). */
+export function StatsPage({ page }: { page?: "people" }) {
   const session = useSessionIfAny();
   if (session?.me?.role === "member") {
     return (
@@ -107,7 +109,7 @@ export function StatsPage() {
       </div>
     );
   }
-  return <OwnerStats />;
+  return page === "people" ? <PeopleNumbersPage /> : <OwnerStats />;
 }
 
 function OwnerStats() {
@@ -159,6 +161,9 @@ function OwnerStats() {
           <div className="page-head__text">
             <h1 className="page-head__title">Statistics</h1>
           </div>
+          <LinkButton href="/stats/people" size="sm" icon="users" className="sx-people-go sx-noprint">
+            Your users
+          </LinkButton>
           <div className="glass sx-period">
             <Segmented label="Period" value={`${days}` as `${StatsDays}`} options={PERIODS} onChange={(v) => setDays(Number(v) as StatsDays)} />
           </div>

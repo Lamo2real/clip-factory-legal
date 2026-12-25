@@ -18,6 +18,7 @@ import contextlib
 import re
 import secrets as rng
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
@@ -543,14 +544,79 @@ def purge_user(app: App, user_id: str, *, budget: float = PURGE_SECONDS) -> bool
     _forget_follows(app, user_id)
     # 5. every item in the person's partition, the profile last
     _keep_consent_proof(app, user_id, items)
+    gone_ai = _keep_ai_totals(app, pk, items)  # before any JOB# or USAGE# goes: a later run cannot add them up again
     rest = [i for i in items if i.get("sk") != tenant.PROFILE_SK]
+    rest.sort(key=lambda i: str(i.get("sk", "")).startswith(("JOB#", "USAGE#")))  # counted below, so they go last
     for item in rest:
         store.delete(str(item["pk"]), str(item["sk"]))
         if time.monotonic() - started > budget:
             return False
-    store.delete(pk, tenant.PROFILE_SK)
+    if not _delete_profile_and_count(app, user_id, items, gone_ai):
+        return False
     tenant.forget(store, user_id)
     log("info", "users.purged", userId=user_id, items=len(items))
+    return True
+
+
+def _keep_ai_totals(app: App, pk: str, items: list[dict[str, Any]]) -> dict[str, float]:
+    """What the person's videos cost in AI, by month, kept on the PROFILE (``goneAiUsd``) until it goes too. A run
+    that stops halfway leaves it there, and the next run uses it instead of the few items that are left."""
+    from . import job_delete
+
+    profile = next((i for i in items if i.get("sk") == tenant.PROFILE_SK), None)
+    if profile is None:
+        return {}
+    kept = profile.get("goneAiUsd")
+    if kept:
+        return {str(month): float(value) for month, value in kept.items()}
+    totals: dict[str, float] = {}
+    for item in items:
+        sk = str(item.get("sk", ""))
+        if sk.startswith("JOB#"):
+            month, dollars = str(item.get("createdAt") or "")[:7], job_delete.ai_dollars(item)
+        elif sk.startswith("USAGE#"):
+            month, dollars = sk.removeprefix("USAGE#"), float(item.get("deletedAiUsd") or 0)
+        else:
+            continue
+        if month and dollars:
+            totals[month] = round(totals.get(month, 0) + dollars, 6)
+    if totals:
+        app.store.update(pk, tenant.PROFILE_SK, {"goneAiUsd": totals})
+    return totals
+
+
+def _delete_profile_and_count(
+    app: App, user_id: str, items: list[dict[str, Any]], gone_ai: Mapping[str, float]
+) -> bool:
+    """The profile goes last, in one transaction with the anonymous monthly counts that stay (§126,
+    ``TENANT/METRICS#{yyyy-mm}``: ``deleted``, ``joinedDeleted`` and ``aiUsd``; no id, name or email). False when the
+    profile is still there, so the purge runs again."""
+    from . import people_numbers
+
+    store = app.store
+    pk = db.user_pk(user_id)
+    profile = next((i for i in items if i.get("sk") == tenant.PROFILE_SK), None)
+    if profile is None:
+        store.delete(pk, tenant.PROFILE_SK)
+        return True
+    this_month = tenant.month_of(app.clock())
+    counts: dict[str, dict[str, float]] = {this_month: {"deleted": 1}}
+    joined = str(profile.get("createdAt") or "")[:7]
+    if joined:
+        counts.setdefault(joined, {})["joinedDeleted"] = 1
+    recent = {this_month, people_numbers.shift(this_month, -1)}  # what the 28-day AI cost can still reach
+    for month, dollars in gone_ai.items():
+        if month in recent:
+            counts.setdefault(month, {})["aiUsd"] = dollars
+    updates = [
+        db.count_request(tenant.OWNER_PK, f"{people_numbers.MONTH_PREFIX}{month}", "metrics", amounts)
+        for month, amounts in counts.items()
+    ]
+    try:
+        store.delete_counted(pk, tenant.PROFILE_SK, updates)
+    except db.ConditionFailed:
+        log("warning", "users.purge_count_failed", userId=user_id)
+        return False
     return True
 
 
