@@ -18,17 +18,19 @@ A clip or job **may have been pressed** when the job says `pressedBefore`, or th
 (`maybePressedAt`, carried over every claim; also an older `pressedAt` or `earlier` ids). A pressing the server never
 agreed to (`authorization_failed`) is not a press. A `pressedAt` job is still never posted (§47.6).
 
-Before any new post of such a clip the helper reads Studio › Posts:
+Before any new post of such a clip the helper reads Studio › Posts, scrolled to its end:
 
 * A row holds it: its link is reported as done. Nothing is uploaded.
-* The list is unreadable (no rows and no "no posts" line, or a row without words): nothing is uploaded. After three
+* The list is unreadable (no rows and no "no posts" line, a row without words, or no end): nothing is uploaded. After three
   tries it stops: "Your Mac couldn't read your TikTok posts, so it didn't press Post again. Tap Try again."
 * Clearly not there, and the owner asked: it posts. "Asked" is the server's `pressedBefore` with its late enough
   Try again (§47.3), or `againAt` at least `FIND_FOR_MS` after a press only the Mac remembers.
 * Clearly not there, and he did not ask: it stops with "Your Mac may have pressed Post for this before and doesn't
   see it on TikTok. Check your TikTok. Not there? Tap Try again."
-* A Clips Funded job whose press the Mac's ledger lost stops the same way when a row has its caption: it can't tell
-  that row from an older story's.
+* A Clips Funded row with its caption that may be an older story's (further down the list, or the Mac's ledger lost
+  the press) is not reported: it stops with "Your TikTok has a post with these words, so your Mac didn't press Post.
+  Your story there? Tap It's on TikTok."
+* A stopped Clips Funded post with `pressedBefore` offers It's on TikTok, and a Try again that asks first.
 
 | Interrupted | What happens next |
 |---|---|

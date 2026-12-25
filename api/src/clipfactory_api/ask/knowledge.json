@@ -1,5 +1,5 @@
 {
- "version": "261783611b75",
+ "version": "87010be5335e",
  "parts": [
   {
    "id": "app-map",
@@ -789,7 +789,7 @@
    "id": "contracts-128",
    "title": "CONTRACTS: 128. Press once (2026-12-25)",
    "line": "Lost replies (2026-12-23)",
-   "chars": 3056
+   "chars": 3316
   },
   {
    "id": "adr-01",

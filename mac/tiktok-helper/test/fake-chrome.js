@@ -5,14 +5,15 @@
 //   mac.account  the account a lane's profile is logged in to: "@name", {handle, uid}, or {[laneId]: one of those}.
 //                Its pages then have TikTok's session cookie and the passport answer names that account.
 //   mac.rows     what Studio › Posts lists (none by default).
+//   mac.more     batches of rows that each scroll of that list adds, as a list that loads more when scrolled.
 //   mac.text     what TikTok's page says (its visible text: "Verify to continue" is a puzzle).
 //   mac.ownerLogsInAfterMs  a visible window (the owner's) has the session this long after it opened; a hidden
 //                Chrome on the same profile still reads logged out (24 Nov 2026: the session wasn't kept).
 //   mac.onOpen   called with {lane, visible} each time a Chrome opens (something the owner does meanwhile).
-export const mac = { opened: [], windows: [], closedPorts: [], clearedPorts: [], quits: 0, quitsAt: [], visits: [], account: null, text: "", ownerLogsInAfterMs: null, sessionShownAt: null, onOpen: null, rows: [] };
+export const mac = { opened: [], windows: [], closedPorts: [], clearedPorts: [], quits: 0, quitsAt: [], visits: [], account: null, text: "", ownerLogsInAfterMs: null, sessionShownAt: null, onOpen: null, rows: [], more: [] };
 
 export function resetMac() {
-  Object.assign(mac, { opened: [], windows: [], closedPorts: [], clearedPorts: [], quits: 0, quitsAt: [], visits: [], account: null, text: "", ownerLogsInAfterMs: null, sessionShownAt: null, onOpen: null, rows: [] });
+  Object.assign(mac, { opened: [], windows: [], closedPorts: [], clearedPorts: [], quits: 0, quitsAt: [], visits: [], account: null, text: "", ownerLogsInAfterMs: null, sessionShownAt: null, onOpen: null, rows: [], more: [] });
 }
 
 const one = (a) => (!a ? null : typeof a === "string" ? { handle: a } : a);
@@ -72,6 +73,10 @@ function tiktokPage(laneId, visible) {
     evaluate: async (fn) => {
       const code = String(fn);
       const account = accountOf(laneId);
+      if (code.includes("scrollIntoView")) {
+        if (mac.more.length) mac.rows = [...mac.rows, ...mac.more.shift()];
+        return null;
+      }
       if (code.includes("/passport/")) {
         return account ? { data: { username: account.handle.replace(/^@/, ""), ...(account.uid ? { user_id_str: account.uid } : {}) } } : null;
       }

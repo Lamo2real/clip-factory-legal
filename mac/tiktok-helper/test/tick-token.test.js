@@ -704,11 +704,12 @@ const uploadVisits = () => mac.visits.filter((v) => v.url.includes("/tiktokstudi
 const ledger = () => JSON.parse(fs.readFileSync(path.join(base, "state.json"), "utf8")).ledger.c1;
 
 /** One tick on a Mac logged in as @lamo.clips, with ``rows`` in Studio › Posts. */
-async function pressTick(t, { entry = null, job = {}, rows = OTHER_ROWS } = {}) {
+async function pressTick(t, { entry = null, job = {}, rows = OTHER_ROWS, more = [] } = {}) {
   freshMac({ ...CF_ACCOUNT, ledger: entry || {} });
   t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: START });
   mac.account = { clips: "@lamo.clips" };
   mac.rows = rows;
+  mac.more = [...more];
   const server = clipFactory({ clipsQueue: [{ ...clipsJob, ...job }] });
   await onClock(t, tick);
   return server;
@@ -771,5 +772,25 @@ test("a Clips Funded post tried again after a press, with this Mac's file lost: 
   await onClock(t, tick);
   assert.equal(uploadVisits(), 0);
   const stops = server.calls.filter((c) => c.route === `POST ${W}/publishing/pj-1/mac/stopped`);
-  assert.deepEqual(stops.map((c) => c.body.reason), [WS_REASONS.pressedBefore]);
+  // It saw a row with these words, so it says that (never "doesn't see it") and names the way out: It's on TikTok.
+  assert.deepEqual(stops.map((c) => c.body.reason), [WS_REASONS.sameWords]);
+  assert.match(WS_REASONS.sameWords, /It's on TikTok/);
+});
+
+// Studio › Posts may show only its first rows until it is scrolled: "not there" is said only of the whole list.
+const AGAIN = { pressedBefore: PRESSED_AT, againAt: "2026-11-24T02:00:00.000Z" };
+
+test("his Try again after a press, and the post sits further down Studio's list: it is found, nothing is uploaded", async (t) => {
+  const server = await pressTick(t, { job: AGAIN, more: [[row(3, "a dog video")], [row(2, "hi")]] });
+  assert.equal(uploadVisits(), 0);
+  const done = server.calls.find((c) => c.route === "POST /v1/clips/c1/tiktok/mac/done");
+  assert.equal(done.body.link, "https://www.tiktok.com/@lamo.clips/video/7000000000000000002");
+});
+
+test("his Try again after a press, and Studio's list never ends: not a clear answer, so no upload", async (t) => {
+  const endless = Array.from({ length: 1000 }, (_, i) => [{ ...row(1, "an old video"), id: `71000000000000${10000 + i}` }]);
+  await pressTick(t, { job: AGAIN, more: endless });
+  await onClock(t, tick);
+  await onClock(t, tick);
+  assert.equal(uploadVisits(), 0);
 });

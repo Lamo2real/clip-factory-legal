@@ -49,8 +49,8 @@ The interactive login dialogs keep their own indicator.
   skips it, never claims it, and logs `never_twice.skip`. The server refuses a Try again inside the window anyway.
 - A fresh claim forgets the last try's baseline and beat step, never that Post was pressed (`maybePressedAt`).
 - A clip that may have been pressed before (the server's `pressedBefore`, or this Mac's ledger) is looked for in
-  Studio › Posts first (`look` in the tick log). It is posted only when that list can be read, does not hold it, and
-  the owner asked with Try again (CONTRACTS §128, with every interruption case).
+  Studio › Posts first (`look` in the tick log). It is posted only when the whole list (scrolled to its end) can be
+  read, does not hold it, and the owner asked with Try again (CONTRACTS §128, with every interruption case).
 - Before uploading, it looks for the same caption in Studio › Posts, in case it was already posted.
 - `run.lock` keeps it to one run at a time.
 
