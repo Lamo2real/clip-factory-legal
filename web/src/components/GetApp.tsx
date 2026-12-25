@@ -6,7 +6,6 @@ import { bytes } from "../lib/format.ts";
 import { bannerSnoozed, downloadStarted, loadDownloads, promptInstall, rememberDownloaded, setOnPhone, snoozeBanner, useInstall } from "../lib/pwa.ts";
 import { celebrate } from "../lib/celebrate.ts";
 import { useLeave } from "../lib/leave.ts";
-import { ClipMark } from "./ClipMark.tsx";
 import { DoneTick } from "./DoneTick.tsx";
 import { DrawIcon, Icon, type IconName } from "./Icon.tsx";
 import { useToast } from "./Toasts.tsx";
@@ -510,7 +509,7 @@ function AppArt() {
   return (
     <span className="art art--add">
       <span className="art__icon art__hit">
-        <ClipMark />
+        <img src="/icons/apple-touch-icon.png" alt="" width={44} height={44} />
       </span>
       <span className="art__name">Clip Factory</span>
     </span>
@@ -521,7 +520,7 @@ function AddArt({ label = "Add" }: { label?: string }) {
   return (
     <span className="art art--add">
       <span className="art__icon">
-        <ClipMark />
+        <img src="/icons/apple-touch-icon.png" alt="" width={44} height={44} />
       </span>
       <span className="art__pill">{label}</span>
     </span>
