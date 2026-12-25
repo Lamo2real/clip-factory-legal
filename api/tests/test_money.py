@@ -210,6 +210,61 @@ def test_a_failed_country_report_never_costs_the_other_numbers(
     assert "countries" not in snap
 
 
+# --- Instagram and Facebook: countries (§123) ------------------------------------------------------------------
+
+GRAPH_NO = (400, {"error": {"code": 100, "message": "no"}})
+
+
+def ig_countries(**counts: int) -> tuple[int, dict[str, Any]]:
+    results = [{"dimension_values": ["THIS_MONTH", c], "value": n} for c, n in counts.items()]
+    part = {"dimension_keys": ["timeframe", "country"], "results": results}
+    return 200, {"data": [{"name": "x", "total_value": {"breakdowns": [part]}}]}
+
+
+def fb_countries(value: Any) -> tuple[int, dict[str, Any]]:
+    return 200, {"data": [{"name": "x", "values": [{"value": value}]}]}
+
+
+def test_instagram_countries_take_the_people_reached_first(fake_http: FakeHttp) -> None:
+    fake_http.answers.extend([(200, {"followers_count": 500}), ig_countries(SE=30, US=70)])
+    out = sources.read_instagram(fake_http, "t", user_id="1784", graph_version="v27.0", now=NOW)
+    assert "metric=reached_audience_demographics" in fake_http.urls[-1]
+    assert "breakdown=country" in fake_http.urls[-1]
+    assert out.snapshot["followers"] == 500
+    assert out.snapshot["audience"] == {
+        "basis": "reached",
+        "asOf": "2026-11-17",
+        "total": 100,
+        "rows": [{"country": "US", "count": 70}, {"country": "SE", "count": 30}],
+    }
+
+
+def test_instagram_countries_fall_back_and_never_cost_the_followers(fake_http: FakeHttp) -> None:
+    fake_http.answers.extend([(200, {"followers_count": 500}), GRAPH_NO, (200, {"data": []}), ig_countries(SE=5)])
+    out = sources.read_instagram(fake_http, "t", user_id="1784", graph_version="v27.0", now=NOW)
+    assert out.snapshot["audience"]["basis"] == "followers"
+    fake_http.answers.extend([(200, {"followers_count": 500}), NetworkError("down")])
+    out = sources.read_instagram(fake_http, "t", user_id="1784", graph_version="v27.0", now=NOW)
+    assert out.snapshot == {"followers": 500}
+
+
+def test_facebook_countries_add_up_reels_and_skip_what_is_no_code(fake_http: FakeHttp) -> None:
+    fake_http.answers.extend([fb_countries({"US": 5, "Atlantis": 9}), fb_countries({"US": 5, "SE": 20})])
+    out = sources.Reading()
+    sources._facebook_countries(fake_http, "t", "77", version="v27.0", reels=["r1", "r2"], day=NOW.date(), out=out)
+    assert out.snapshot["audience"]["basis"] == "views"
+    assert out.snapshot["audience"]["total"] == 30
+    assert [r["country"] for r in out.snapshot["audience"]["rows"]] == ["SE", "US"]
+
+
+def test_facebook_countries_fall_back_to_the_pages_people(fake_http: FakeHttp) -> None:
+    fake_http.answers.extend([GRAPH_NO, GRAPH_NO, fb_countries({"SE": 4})])
+    out = sources.Reading()
+    sources._facebook_countries(fake_http, "t", "77", version="v27.0", reels=["r1", "r2"], day=NOW.date(), out=out)
+    assert "page_fans_country" in fake_http.urls[-1]
+    assert out.snapshot["audience"]["basis"] == "followers"
+
+
 # --- YouTube: the state matrix ---------------------------------------------------------------------------------
 
 

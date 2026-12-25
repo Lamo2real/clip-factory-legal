@@ -58,6 +58,18 @@ it("says what is missing instead of making numbers up", async () => {
   expect(host.textContent).toContain("Views per clip by length");
 });
 
+it("shows where the viewers are, in total and per platform, and never guesses for TikTok", async () => {
+  await act(async () => root.render(<StatsPage />));
+  const card = host.querySelector(".sx-vw")!;
+  expect(card.querySelector(".sx-vw__top")?.textContent).toMatch(/Sweden|United States/);
+  expect(card.querySelectorAll(".sx-vw__row")).toHaveLength(5);
+  const of = (p: string) => card.querySelector(`[data-platform="${p}"]`)?.textContent;
+  expect(of("youtube")).toContain("Sweden");
+  expect(of("instagram")).toContain("By people reached");
+  expect(of("facebook")).toContain("No countries yet");
+  expect(of("tiktok")).toContain("TikTok doesn't share countries");
+});
+
 it("prints final figures and the open word list", async () => {
   const print = vi.fn();
   vi.stubGlobal("print", print);

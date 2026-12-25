@@ -106,6 +106,19 @@ def _youtube_videos(store: db.Store, user_id: str) -> dict[str, str]:
     return found
 
 
+def _facebook_reels(store: db.Store, user_id: str) -> list[str]:
+    """His posted Reels' video ids, most viewed first."""
+    found: dict[str, float] = {}
+    for p in store.query_all(db.user_pk(user_id), "POST#"):
+        if p.get("type") == "post" and p.get("platform") == "facebook" and p.get("status") == "posted":
+            vid = p.get("statsId") or p.get("platformPostId")
+            metrics = p.get("metrics")
+            views = metrics.get("views") if isinstance(metrics, dict) else None
+            if isinstance(vid, str) and vid:
+                found[vid] = float(to_int(views) or 0)
+    return sorted(found, key=lambda v: (-found[v], v))
+
+
 def _x_impressions(store: db.Store, user_id: str, now: datetime) -> int | None:
     """An upper guess from Clip Factory's own posts (original posts, never replies), from the stats already read."""
     oldest = now - timedelta(days=X_IMPRESSIONS_DAYS)
@@ -150,10 +163,11 @@ def _read(deps: MoneyDeps, user_id: str, platform: str, account: dict[str, Any],
             now=now,
             graph_version=deps.graph_version,
             money_verified=deps.cfg().platform("facebook").money_verified,
+            reels=_facebook_reels(deps.store, user_id),
         )
     if platform == "instagram":
         user = str(account.get("platformUserId") or account.get("accountId") or "")
-        return sources.read_instagram(deps.http, token, user_id=user, graph_version=deps.graph_version)
+        return sources.read_instagram(deps.http, token, user_id=user, graph_version=deps.graph_version, now=now)
     if platform == "tiktok":
         return sources.read_tiktok(deps.http, token, scopes=scopes, allowed=allowed)
     # X: one owned read a day, booked against the shared $10 a month (deduplicated per day).

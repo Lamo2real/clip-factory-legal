@@ -1,6 +1,6 @@
 // The Statistics page (GET /v1/stats?days=, owner only): proof that the clips work, what the system learns and where
 // each platform is heading. Simple first, more on the way down: views (the hero), three big figures and five small
-// ones; if you were monetized; views per day; cost and value; what works; the journey; markets; the forecast; what the words mean. "Save
+// ones; if you were monetized; views per day; where the viewers are; cost and value; what works; the journey; markets; the forecast; what the words mean. "Save
 // PDF" prints it as a handout (stats.css @media print). Live: a new post reads the numbers again; otherwise it looks
 // again every minute. One small celebration when a journey step turns on track. Money is never converted: USD.
 import "../../styles/stats.css";
@@ -23,6 +23,7 @@ import { LearnSection } from "./LearnSection.tsx";
 import { Markets } from "./Markets.tsx";
 import { SectionHead } from "./parts.tsx";
 import { BigNumbers, Hero, SmallNumbers } from "./StatsKpis.tsx";
+import { Viewers } from "./Viewers.tsx";
 import { ViewsChart } from "./ViewsChart.tsx";
 
 const PERIODS: { value: `${StatsDays}`; label: string; short: string }[] = [
@@ -195,6 +196,7 @@ function OwnerStats() {
             <SectionHead id="sx-views-h" title="Views per day" note={data.cadence.on && !data.cadence.practice && data.cadence.places.length ? `Posts every ${data.cadence.everyHours} h` : undefined} />
             <ViewsChart daily={data.daily} printing={printing} />
           </section>
+          {data.viewers?.platforms.length ? <Viewers data={data.viewers} /> : null}
           {benchmarks ? (
             <CostValue eff={data.efficiency} shareTarget={(data.journey.find((s) => s.key === "grow")?.target ?? 50) / 100} benchmarks={benchmarks} countries={(data.markets?.rows ?? []).map((r) => r.country)} onSaved={() => void reload()} />
           ) : null}

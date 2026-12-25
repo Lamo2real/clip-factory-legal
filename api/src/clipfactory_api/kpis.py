@@ -10,7 +10,8 @@ Sources (all under the owner's ``USER#`` partition):
 * ``TOTALWEEK#{week}``: weekly totals kept for good, used only for a platform that has neither snapshots nor posts in
   the last 90 days (posts deleted since), spread evenly over the week.
 * ``ACCTSTAT#{platform}#{day}``: the daily follower (YouTube: subscriber) count; YouTube's also carries the views per
-  country of the last 28 days (``countries``, ``countriesViews``, ``countriesAsOf``).
+  country of the last 28 days (``countries``, ``countriesViews``, ``countriesAsOf``); Instagram's and Facebook's the
+  people, views or minutes per country (``audience``, §123).
 * ``JOB#``: ``aiCost.totalDollars`` (US dollars, never converted), ``source.durationSec``, ``createdAt``.
 * ``CLIP#``: ``status``, ``momentType``, ``durationSec``, ``creatorKey``/``creatorName``, ``createdAt``, ``hook``.
 
@@ -58,6 +59,8 @@ MILESTONES = (
 )
 MARKET_DAYS = 28
 MARKET_ROWS = 10
+SHARES_COUNTRIES = ("youtube", "instagram", "facebook")  # TikTok and X give an app no countries (§123)
+VIEWERS_MAX_AGE = 35  # days: an older country reading is not shown as where the viewers are now
 UNKNOWN_COUNTRY = "ZZ"  # YouTube's "we don't know where": counted in the total, never a row
 
 LENGTHS: tuple[tuple[float | None, str, str], ...] = (
@@ -568,6 +571,83 @@ def markets(items: Iterable[Mapping[str, Any]], bench: Mapping[str, Any]) -> Ite
     }
 
 
+# --- where the viewers are (§123) -----------------------------------------------------------------------------------
+
+
+def _countries_of(platform: str, items: Iterable[Mapping[str, Any]], oldest: str) -> Item | None:
+    """``{basis, asOf, shares}`` from the platform's newest snapshot with countries, not older than ``oldest``."""
+    for item in sorted(items, key=lambda i: str(i.get("day")), reverse=True):
+        if str(item.get("day")) < oldest:
+            return None
+        if platform == "youtube":
+            raw, total = item.get("countries"), _num(item.get("countriesViews"))
+            basis, as_of, key = "views", item.get("countriesAsOf"), "views"
+        else:
+            kept = _mapping(item.get("audience"))
+            raw, total = kept.get("rows"), _num(kept.get("total"))
+            basis, as_of, key = str(kept.get("basis")), kept.get("asOf"), "count"
+        if not isinstance(raw, list) or not total or total <= 0:
+            continue
+        shares: dict[str, float] = {}
+        for r in map(_mapping, raw):
+            code, count = r.get("country"), _num(r.get(key))
+            if isinstance(code, str) and code != UNKNOWN_COUNTRY and count and count > 0:
+                shares[code] = count / total
+        if shares:
+            return {"basis": basis, "asOf": as_of or item.get("day"), "shares": shares}
+    return None
+
+
+def _ranked(shares: Mapping[str, float]) -> list[Item]:
+    top = sorted(shares.items(), key=lambda kv: (-kv[1], kv[0]))[:MARKET_ROWS]
+    return [{"country": c, "share": _round(s)} for c, s in top]
+
+
+def viewers(
+    acctstats: Mapping[str, Sequence[Mapping[str, Any]]],
+    views_daily: Mapping[str, Mapping[date, float]],
+    posted_to: Iterable[str],
+    today: date,
+) -> Item:
+    """Each platform's countries, and all together: every platform's shares weighed by the views his clips gained there
+    in the last 28 days. A platform that shares nothing is named, never guessed."""
+    oldest = (today - timedelta(days=VIEWERS_MAX_AGE)).isoformat()
+    since = today - timedelta(days=MARKET_DAYS - 1)
+    gained = {p: sum(v for d, v in views_daily.get(p, {}).items() if d >= since) for p in PLATFORMS}
+    known = {p: f for p in SHARES_COUNTRIES if (f := _countries_of(p, acctstats.get(p, ()), oldest)) is not None}
+    used = set(posted_to) | set(known)
+    platforms: list[Item] = []
+    for p in PLATFORMS:
+        if p not in used:
+            continue
+        found = known.get(p)
+        platforms.append(
+            {
+                "platform": p,
+                "state": "ok" if found else "waiting" if p in SHARES_COUNTRIES else "not_shared",
+                "basis": found["basis"] if found else None,
+                "asOf": found["asOf"] if found else None,
+                "rows": _ranked(found["shares"]) if found else [],
+            }
+        )
+    # One platform alone needs no weight; several without a single view in the period cannot be weighed.
+    weights = {p: gained[p] for p in known if gained[p] > 0} or (dict.fromkeys(known, 1.0) if len(known) == 1 else {})
+    total: Item | None = None
+    if weights:
+        whole = sum(weights.values())
+        shares: dict[str, float] = defaultdict(float)
+        for p, w in weights.items():
+            for code, share in known[p]["shares"].items():
+                shares[code] += share * w / whole
+        everything = sum(gained.values())
+        total = {
+            "rows": _ranked(shares),
+            "coverage": [p for p in PLATFORMS if p in weights],
+            "viewsCovered": _round(sum(gained[p] for p in weights) / everything) if everything > 0 else None,
+        }
+    return {"days": MARKET_DAYS, "total": total, "platforms": platforms}
+
+
 # --- journey ------------------------------------------------------------------------------------------------------
 
 
@@ -762,6 +842,7 @@ def build(
         "journey": journey,
         "forecast": forecasts,
         "markets": markets(acctstats.get("youtube", ()), bench),
+        "viewers": viewers(acctstats, views_daily, {str(p["platform"]) for p in real}, today),
         "ifMonetized": _if_monetized(real, snapshots, clip_by_id, daily=daily, history=history, window=window),
     }
 
