@@ -25,11 +25,25 @@ export function detectOs({ userAgent, platform, maxTouchPoints = 0 }: DeviceInpu
   return "unknown";
 }
 
-/** On iPhone and iPad only Safari can add a page to the Home Screen reliably. */
+/** Safari itself on an iPhone or iPad (never another browser, never a page inside another app). */
 export function isIosSafari(userAgent: string): boolean {
   if (!/iPhone|iPad|iPod|Macintosh/i.test(userAgent)) return false;
   if (/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser|DuckDuckGo|GSA\/|FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly/i.test(userAgent)) return false;
   return /Safari/i.test(userAgent) && /Version\//i.test(userAgent);
+}
+
+/**
+ * How this iPhone or iPad gets the app (§127): Safari keeps Share behind a menu button on iPhones since version 26
+ * (iPads and older iPhones show Share itself), Chrome has its own Share, and anything else (a page inside Instagram,
+ * another browser, or a computer looking at the phone's steps) starts in Safari.
+ */
+export type IosWay = "safari-menu" | "safari-share" | "chrome" | "elsewhere";
+export function iosWay(userAgent: string): IosWay {
+  if (/CriOS/i.test(userAgent)) return "chrome";
+  if (!isIosSafari(userAgent)) return "elsewhere";
+  // The "OS 18_6" part is frozen on newer iPhones; Safari's own version is not.
+  const version = Number(/Version\/(\d+)/i.exec(userAgent)?.[1] ?? 0);
+  return /iPhone|iPod/i.test(userAgent) && version >= 26 ? "safari-menu" : "safari-share";
 }
 
 export interface InstalledInput {
@@ -83,8 +97,8 @@ export function parseManifest(body: unknown): DownloadManifest {
 export type GetAppPlan =
   | { kind: "download"; os: "mac" | "windows" | "linux"; file: DownloadFile; label: string; firstOpenHint: string | null }
   | { kind: "prompt"; os: DeviceOs }
-  | { kind: "ios-steps"; inSafari: boolean }
-  | { kind: "android-steps" }
+  | { kind: "ios-steps"; way: IosWay }
+  | { kind: "android-steps"; samsung: boolean }
   | { kind: "browser-steps"; os: DeviceOs };
 
 const DOWNLOAD_LABEL = { mac: "Download for Mac", windows: "Download for Windows", linux: "Download for Linux" } as const;
@@ -102,13 +116,13 @@ const FIRST_OPEN_HINT = {
  * so there is never a dead link; otherwise the browser's own install is used.
  */
 export function planFor(os: DeviceOs, manifest: DownloadManifest | null, canPrompt: boolean, userAgent: string): GetAppPlan {
-  if (os === "ios") return { kind: "ios-steps", inSafari: isIosSafari(userAgent) };
+  if (os === "ios") return { kind: "ios-steps", way: iosWay(userAgent) };
   if (os === "mac" || os === "windows" || os === "linux") {
     const file = manifest?.files[os];
     if (file) return { kind: "download", os, file, label: DOWNLOAD_LABEL[os], firstOpenHint: FIRST_OPEN_HINT[os] };
   }
   if (canPrompt) return { kind: "prompt", os };
-  if (os === "android") return { kind: "android-steps" };
+  if (os === "android") return { kind: "android-steps", samsung: /SamsungBrowser/i.test(userAgent) };
   return { kind: "browser-steps", os };
 }
 
@@ -122,11 +136,19 @@ export const OS_NAME: Record<DeviceOs, string> = {
   unknown: "this device",
 };
 
+/** A phone or tablet: only there can "It's on my phone" be asked. */
+export const isPhone = (os: DeviceOs) => os === "ios" || os === "android";
+
 /** Real-browser inputs for the pure functions above. */
 export function currentOs(): DeviceOs {
   if (typeof navigator === "undefined") return "unknown";
   const data = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
   return detectOs({ userAgent: navigator.userAgent, platform: data?.platform, maxTouchPoints: navigator.maxTouchPoints });
+}
+
+/** Running inside the installed app itself, whatever was remembered in this browser. */
+export function insideApp(): boolean {
+  return typeof window !== "undefined" && isInstalled({ ...liveInput(), installedFlag: null });
 }
 
 export function installedHere(): boolean {
@@ -137,13 +159,16 @@ export function installedHere(): boolean {
   } catch {
     flag = null;
   }
-  return isInstalled({
+  return isInstalled({ ...liveInput(), installedFlag: flag });
+}
+
+function liveInput(): Omit<InstalledInput, "installedFlag"> {
+  return {
     matches: (q) => typeof matchMedia === "function" && matchMedia(q).matches,
     iosStandalone: (navigator as Navigator & { standalone?: boolean }).standalone,
     desktopFlag: (window as Window & { __CF_DESKTOP__?: unknown }).__CF_DESKTOP__,
     userAgent: navigator.userAgent,
-    installedFlag: flag,
-  });
+  };
 }
 
 /**

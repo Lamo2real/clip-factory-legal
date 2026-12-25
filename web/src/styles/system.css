@@ -489,6 +489,13 @@ h1.getapp__title {
   width: 44px;
   height: 44px;
 }
+.art__icon.art__hit {
+  padding: var(--s8);
+}
+.art__name {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
 .art__pill {
   padding: var(--s7) var(--s5);
   border-radius: var(--r4);

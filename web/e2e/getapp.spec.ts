@@ -7,6 +7,11 @@ const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 
 const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const IPHONE_SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+/** A new iPhone: Safari 26 and later keep Share behind the three dots (the "OS 18_6" part is frozen). */
+const IPHONE_NEW =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
+const IPHONE_INSTAGRAM =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 357.0.0.25.101";
 const IPHONE_CHROME =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1";
 
@@ -124,18 +129,44 @@ test.describe("iPhone", () => {
     await expect(page.getByRole("complementary", { name: "Get the app" })).toHaveCount(0);
   });
 
-  test("Show me opens three picture steps with the Share icon", async ({ page }) => {
+  test("Show me opens the picture steps with the Share icon", async ({ page }) => {
     await page.goto("/");
     await settle(page);
     await page.getByRole("complementary", { name: "Get the app" }).getByRole("link", { name: "Show me" }).click();
     await expect(page).toHaveURL(/\/get-app$/);
     const steps = page.locator(".steps .step");
-    await expect(steps).toHaveCount(3);
+    await expect(steps).toHaveCount(4);
     await expect(steps.nth(0)).toContainText("Tap Share");
     await expect(steps.nth(1)).toContainText("Tap Add to Home Screen");
     await expect(steps.nth(2)).toContainText("Tap Add");
+    await expect(steps.nth(3)).toContainText("Open Clip Factory");
     await expect(steps.nth(0).locator("svg.icon")).not.toHaveCount(0);
     await expect(page.getByText("Open this page in Safari first.")).toHaveCount(0);
+  });
+
+  test("looking at the steps keeps the banner; It's on my phone puts every Get the app away (§127)", async ({ page }) => {
+    await page.goto("/");
+    await settle(page);
+    const banner = page.getByRole("complementary", { name: "Get the app" });
+    await banner.getByRole("link", { name: "Show me" }).click();
+    await page.goto("/");
+    await settle(page);
+    await expect(banner).toBeVisible();
+
+    await page.goto("/get-app");
+    await settle(page);
+    await page.getByRole("button", { name: "It's on my phone" }).click();
+    await expect(page.getByText("Open Clip Factory from your Home Screen.")).toBeVisible();
+    await expect(page.locator(".steps")).toHaveCount(0);
+    await page.goto("/");
+    await settle(page);
+    await expect(banner).toHaveCount(0);
+
+    // A wrong tap is taken back on the same page.
+    await page.goto("/get-app");
+    await settle(page);
+    await page.getByRole("button", { name: "Not on this phone? Show the steps" }).click();
+    await expect(page.locator(".steps .step")).toHaveCount(4);
   });
 
   test("the iPhone Home Screen app hides the banner", async ({ page }) => {
@@ -146,13 +177,36 @@ test.describe("iPhone", () => {
   });
 });
 
-test.describe("Chrome on iPhone", () => {
+test.describe("a new iPhone", () => {
+  test.use({ userAgent: IPHONE_NEW, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("starts with the three dots, where Safari keeps Share (§127)", async ({ page }) => {
+    await page.goto("/get-app");
+    await settle(page);
+    const steps = page.locator(".steps .step");
+    await expect(steps).toHaveCount(5);
+    await expect(steps.nth(0)).toContainText("Tap the three dots");
+    await expect(steps.nth(1)).toContainText("Tap Share");
+  });
+});
+
+test.describe("inside another app on an iPhone", () => {
+  test.use({ userAgent: IPHONE_INSTAGRAM, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test.use({ userAgent: IPHONE_CHROME, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test("says to open the page in Safari first", async ({ page }) => {
     await page.goto("/settings/app/get-the-app");
     await settle(page);
     await expect(page.getByText("Open this page in Safari first.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy the link" })).toBeVisible();
+  });
+});
+
+test.describe("Chrome on iPhone", () => {
+  test.use({ userAgent: IPHONE_CHROME, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test("shows Chrome's own steps, no trip to Safari (§127)", async ({ page }) => {
+    await page.goto("/get-app");
+    await settle(page);
+    await expect(page.locator(".steps .step").nth(0)).toContainText("at the right of the address");
+    await expect(page.getByText("Open this page in Safari first.")).toHaveCount(0);
   });
 });
 

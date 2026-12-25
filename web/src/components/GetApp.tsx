@@ -1,9 +1,9 @@
 // "Get the app" (docs/CONTRACTS.md §12.1): one big button that fits this device, picture steps where a
 // download is impossible (iPhone), and nothing at all once the app is installed.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { currentOs, OS_NAME, planFor, type DeviceOs, type DownloadManifest, type GetAppPlan } from "../lib/device.ts";
+import { currentOs, insideApp, isPhone, OS_NAME, planFor, type DeviceOs, type DownloadManifest, type GetAppPlan, type IosWay } from "../lib/device.ts";
 import { bytes } from "../lib/format.ts";
-import { bannerSnoozed, downloadStarted, loadDownloads, promptInstall, rememberDownloaded, snoozeBanner, useInstall } from "../lib/pwa.ts";
+import { bannerSnoozed, downloadStarted, loadDownloads, promptInstall, rememberDownloaded, setOnPhone, snoozeBanner, useInstall } from "../lib/pwa.ts";
 import { celebrate } from "../lib/celebrate.ts";
 import { useLeave } from "../lib/leave.ts";
 import { ClipMark } from "./ClipMark.tsx";
@@ -74,6 +74,8 @@ export function GetAppPanel({
     return () => clearTimeout(t);
   }, [won, installedNote, leave]);
 
+  // A phone's browser with the app on its Home Screen: this page is not the app, so it says where the app is (§127).
+  const byHand = installed && isPhone(detected) && !insideApp();
   if (installed) {
     if (!installedNote && !won) return null;
     return (
@@ -84,11 +86,18 @@ export function GetAppPanel({
         <H className="getapp__title" id={`${id}-t`}>
           You have the <em>app</em>
         </H>
-        <p className="getapp__lede">Clip Factory is already installed here. Updates arrive by themselves.</p>
+        <p className="getapp__lede">
+          {byHand ? "Open Clip Factory from your Home Screen. You can close this page." : "Clip Factory is already installed here. Updates arrive by themselves."}
+        </p>
         <div className="getapp__actions">
           <LinkButton href="/" variant="primary" size="lg" icon="home">
             Go home
           </LinkButton>
+          {byHand ? (
+            <button type="button" className="text-link getapp__alt" onClick={() => setOnPhone(false)}>
+              Not on this phone? Show the steps
+            </button>
+          ) : null}
         </div>
       </section>
     );
@@ -122,7 +131,7 @@ export function GetAppPanel({
           <p className="getapp__lede">
             {guess ? `Looks like you are on ${articleFor(os)}${OS_NAME[os]}. ` : ""}
             {plan.kind === "ios-steps" || plan.kind === "android-steps"
-              ? "Put Clip Factory on your home screen in three taps."
+              ? "Do these steps once. Then it opens like any other app."
               : "It opens like any other app."}
           </p>
         </div>
@@ -137,6 +146,14 @@ export function GetAppPanel({
       ) : (
         <PlanView plan={plan} started={started} onStart={() => setStarted(true)} onInstall={install} canPrompt={canPrompt && os === detected} />
       )}
+
+      {isPhone(detected) && os === detected ? (
+        <div className="getapp__actions">
+          <Button size="lg" icon="check" onClick={() => setOnPhone(true)}>
+            It's on my phone
+          </Button>
+        </div>
+      ) : null}
 
       <div className="getapp__other">
         <span className="getapp__other-label" id={`${id}-pick`}>
@@ -267,41 +284,34 @@ function PlanView({
     case "ios-steps":
       return (
         <div className="getapp__plan">
-          {!plan.inSafari ? (
-            <p className="getapp__safari">
-              <Icon name="compass" size={22} />
-              <span>
-                <strong>Open this page in Safari first.</strong> Copy the link, then paste it in Safari.
-              </span>
-            </p>
+          {plan.way === "elsewhere" ? (
+            <>
+              <p className="getapp__safari">
+                <Icon name="compass" size={22} />
+                <span>
+                  <strong>Open this page in Safari first.</strong> Copy the link, then paste it in Safari.
+                </span>
+              </p>
+              <CopyLink />
+            </>
           ) : null}
-          {!plan.inSafari ? <CopyLink /> : null}
-          <ol className="steps">
-            <Step n={1} title="Tap Share" art={<ShareArt />}>
-              It is at the bottom of Safari (on iPad, at the top).
-            </Step>
-            <Step n={2} title="Tap Add to Home Screen" art={<MenuArt icon="plusSquare" label="Add to Home Screen" />}>
-              Scroll down a little if you do not see it.
-            </Step>
-            <Step n={3} title="Tap Add" art={<AddArt />}>
-              Clip Factory is now on your Home Screen.
-            </Step>
-          </ol>
+          <IosSteps way={plan.way} />
         </div>
       );
     case "android-steps":
       return (
-        <ol className="steps">
-          <Step n={1} title="Tap the menu" art={<MenuDotsArt />}>
-            The three dots at the top right of Chrome.
-          </Step>
-          <Step n={2} title="Tap Install app" art={<MenuArt icon="download" label="Install app" />}>
-            Some phones say Add to Home screen.
-          </Step>
-          <Step n={3} title="Tap Install" art={<AddArt label="Install" />}>
-            Clip Factory is now with your other apps.
-          </Step>
-        </ol>
+        <Steps
+          list={[
+            plan.samsung
+              ? { title: "Tap the menu", art: <MenuLinesArt />, say: "The three lines at the bottom right." }
+              : { title: "Tap the menu", art: <MenuDotsArt />, say: "The three dots at the top right." },
+            plan.samsung
+              ? { title: "Tap Add page to", art: <MenuArt icon="plus" label="Add page to" />, say: "Then tap Home screen." }
+              : { title: "Tap Install", art: <MenuArt icon="download" label="Install" />, say: "It can also say Install app, Install and create shortcut, or Add to Home screen." },
+            { title: plan.samsung ? "Tap Add" : "Tap Install again", art: <AddArt label={plan.samsung ? "Add" : "Install"} />, say: "Your phone asks if you are sure. Say yes." },
+            { title: "Open Clip Factory", art: <AppArt />, say: "It is with your other apps now." },
+          ]}
+        />
       );
     case "browser-steps":
       return (
@@ -315,6 +325,48 @@ function PlanView({
         </ol>
       );
   }
+}
+
+interface PhoneStep {
+  title: string;
+  art: ReactNode;
+  say: string;
+}
+
+function Steps({ list }: { list: PhoneStep[] }) {
+  return (
+    <ol className="steps">
+      {list.map((step, i) => (
+        <Step key={step.title} n={i + 1} title={step.title} art={step.art}>
+          {step.say}
+        </Step>
+      ))}
+    </ol>
+  );
+}
+
+/** The taps on an iPhone or iPad, exactly as this browser shows them (§127). */
+function IosSteps({ way }: { way: IosWay }) {
+  const share: Record<IosWay, string> = {
+    "safari-menu": "The square with an arrow pointing up.",
+    "safari-share": "The square with an arrow pointing up. On an iPhone it is at the bottom, on an iPad at the top.",
+    chrome: "The square with an arrow pointing up, at the right of the address.",
+    elsewhere: "The square with an arrow pointing up. No Share? Tap the button beside the address first.",
+  };
+  const list: PhoneStep[] = [
+    { title: "Tap Share", art: way === "safari-menu" ? <MenuArt icon="shareIos" label="Share" /> : <ShareArt />, say: share[way] },
+    {
+      title: "Tap Add to Home Screen",
+      art: <MenuArt icon="plusSquare" label="Add to Home Screen" />,
+      say: "Scroll down to find it. Not there? Scroll to the end, tap Edit Actions and add it.",
+    },
+    { title: "Tap Add", art: <AddArt />, say: way === "chrome" ? "At the top right." : "At the top right. Leave Open as Web App on." },
+    { title: "Open Clip Factory", art: <AppArt />, say: "It is on your Home Screen now. Sign in there one time." },
+  ];
+  if (way === "safari-menu") {
+    list.unshift({ title: "Tap the three dots", art: <PageMenuArt />, say: "Beside the address, at the bottom. See Share already? Go to step 2." });
+  }
+  return <Steps list={list} />;
 }
 
 function CopyLink() {
@@ -417,6 +469,42 @@ function MenuDotsArt() {
   );
 }
 
+/** Safari on a new iPhone: the address in the middle, the menu button at its right. */
+function PageMenuArt() {
+  return (
+    <span className="art art--bar">
+      <Icon name="chevronLeft" size={16} />
+      <span className="art__url" />
+      <span className="art__hit">
+        <Icon name="more" size={22} strokeWidth={3} />
+      </span>
+    </span>
+  );
+}
+
+function MenuLinesArt() {
+  return (
+    <span className="art art--bar art--end">
+      <span className="art__url" />
+      <span className="art__hit">
+        <Icon name="menu" size={22} />
+      </span>
+    </span>
+  );
+}
+
+/** The app's own picture, as it sits among the phone's apps. */
+function AppArt() {
+  return (
+    <span className="art art--add">
+      <span className="art__icon art__hit">
+        <ClipMark />
+      </span>
+      <span className="art__name">Clip Factory</span>
+    </span>
+  );
+}
+
 function AddArt({ label = "Add" }: { label?: string }) {
   return (
     <span className="art art--add">
@@ -429,7 +517,8 @@ function AddArt({ label = "Add" }: { label?: string }) {
 }
 
 /**
- * Phones only, on Home, until "Not now" (30 days) or the app is installed: one line and a button to the steps.
+ * Phones only, on Home, until the app is on the phone or "Not now" (30 days): one line and a button to the steps.
+ * Looking at the steps does not put it away: it goes when the app is there (§127).
  */
 export function GetAppBanner() {
   const { installed } = useInstall();
@@ -451,7 +540,6 @@ export function GetAppBanner() {
           size="sm"
           variant="action"
           icon="download"
-          onClick={() => snoozeBanner()}
         >
           Show me
         </LinkButton>

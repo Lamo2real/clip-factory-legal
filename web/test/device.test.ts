@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectOs, isInstalled, isIosSafari, oldAppDownloadUrl, parseManifest, planFor, type InstalledInput } from "../src/lib/device.ts";
+import { detectOs, iosWay, isInstalled, isIosSafari, oldAppDownloadUrl, parseManifest, planFor, type InstalledInput } from "../src/lib/device.ts";
 
 const UA = {
   mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
@@ -138,14 +138,21 @@ describe("planFor", () => {
     expect(planFor("windows", null, true, UA.windows)).toEqual({ kind: "prompt", os: "windows" });
   });
 
-  it("shows picture steps on iPhone, and says to open Safari first elsewhere", () => {
-    expect(planFor("ios", manifest, false, UA.iphone)).toEqual({ kind: "ios-steps", inSafari: true });
-    expect(planFor("ios", manifest, false, UA.iphoneChrome)).toEqual({ kind: "ios-steps", inSafari: false });
+  it("shows the steps this iPhone browser really has, and says to open Safari first elsewhere", () => {
+    expect(planFor("ios", manifest, false, UA.iphone)).toEqual({ kind: "ios-steps", way: "safari-share" });
+    expect(planFor("ios", manifest, false, UA.iphone.replace("Version/18.1", "Version/27.2"))).toEqual({ kind: "ios-steps", way: "safari-menu" });
+    expect(planFor("ios", manifest, false, UA.iphoneChrome)).toEqual({ kind: "ios-steps", way: "chrome" });
+    expect(iosWay(UA.iphoneInstagram)).toBe("elsewhere");
+    // An iPad (it says Macintosh) keeps Share in its toolbar.
+    expect(iosWay(UA.mac.replace("Version/18.1", "Version/27.2"))).toBe("safari-share");
+    // Another device's steps, looked at from a computer.
+    expect(iosWay("")).toBe("elsewhere");
   });
 
   it("uses the install prompt on Android when there is one, else the steps", () => {
     expect(planFor("android", manifest, true, UA.android)).toEqual({ kind: "prompt", os: "android" });
-    expect(planFor("android", manifest, false, UA.android)).toEqual({ kind: "android-steps" });
+    expect(planFor("android", manifest, false, UA.android)).toEqual({ kind: "android-steps", samsung: false });
+    expect(planFor("android", manifest, false, `${UA.android} SamsungBrowser/27.0`)).toEqual({ kind: "android-steps", samsung: true });
   });
 });
 
