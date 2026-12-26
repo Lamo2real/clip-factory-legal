@@ -12,7 +12,7 @@ import binascii
 import json
 import random
 import time
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Protocol
@@ -711,10 +711,13 @@ class Store:
         fields: Sequence[str] | None = None,
         where_in: tuple[str, Iterable[str]] | None = None,
         consistent: bool = False,
+        page_limit: int | None = None,
+        on_page: Callable[[int], None] | None = None,
     ) -> list[Item]:
         """Every item of ``pk`` with ``lo <= sk <= hi``, following every page (one slice of a range read side by side
         with the others, §80, §96). ``fields``: only these attributes come back. ``where_in``: as ``query_page``'s.
-        ``consistent``: a strongly consistent read."""
+        ``consistent``: a strongly consistent read. ``page_limit`` and ``on_page`` (called with each page's item count)
+        let a big read pace itself (§129)."""
         values: dict[str, Any] = {":pk": pk, ":lo": lo, ":hi": hi}
         kwargs: dict[str, Any] = {
             "KeyConditionExpression": "pk = :pk AND sk BETWEEN :lo AND :hi",
@@ -739,10 +742,14 @@ class Store:
             kwargs["ExpressionAttributeNames"] = names
         if consistent:
             kwargs["ConsistentRead"] = True
+        if page_limit:
+            kwargs["Limit"] = page_limit
         items: list[Item] = []
         while True:
             out = self._table.query(**kwargs)
             items.extend(from_dynamo(i) for i in out.get("Items", []))
+            if on_page:
+                on_page(len(out.get("Items", [])))
             last = out.get("LastEvaluatedKey")
             if not last:
                 return items

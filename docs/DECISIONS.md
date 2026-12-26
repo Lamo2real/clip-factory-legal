@@ -4232,3 +4232,14 @@ Save a verified Studio link before reporting success so a lost reply needs no ne
 
 A helper that may have pressed Post keeps that fact across claims and looks on TikTok before any new post (§128). An
 unreadable list is no answer. Asking the owner once more costs a tap; a second copy cannot be taken back.
+
+## ADR-192 Statistics keeps one summary per post
+
+- **Context.** One partition.
+  All of an owner's items share one partition (3,000 read units a second). Reading every snapshot on each
+  visit went past it ([CONTRACTS §129](CONTRACTS.md#129-statistics-reads-a-little-2026-12-26)).
+- **Decision.** One small item per post with each day's last reading, beside the snapshots, under its own prefix so one
+  Query reads them all. The snapshots stay the source: whatever a summary lacks is read from them, paced.
+- **Not chosen.** Caching the answer (the first read still throttles), one Query per day (more requests), a new table or
+  index (infra and a migration).
+- **Limits.** The pace holds per Lambda container, not across containers.

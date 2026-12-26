@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from .. import db, early, posts, recent_views
+from .. import db, early, posts, recent_views, statdays
 from ..clock import Clock, iso, parse, utcnow
 from ..log import log
 from ..platforms import NotConnectedError, PublishError, StatsBatch, adapter_for, label
@@ -35,6 +35,7 @@ RETRY_DELAYS = (1.0, 4.0)
 META_PLATFORMS = frozenset({"instagram", "facebook"})
 SNAPSHOT_MIN_GAP = timedelta(minutes=15)
 SNAPSHOT_CHANGE = 0.01
+BACKFILL_MAX = 50  # §129: posts whose older days one refresh run summarises
 REASONS = ("poll", "manual", "flow")
 
 
@@ -65,6 +66,7 @@ class RefreshReport:
     blocked: list[str] = field(default_factory=list)
     requests: int = 0
     early: set[str] = field(default_factory=set)  # §77: owners (userIds) with a newly frozen early number
+    backfilled: int = 0  # §129
 
     def mark(self, items: Iterable[Item], outcome: str) -> None:
         for item in items:
@@ -187,7 +189,7 @@ def write_result(
     if snap:
         # The snapshot first: the post's viewsSeen may only name a reading whose STAT# item exists (§73). A snapshot
         # whose post update then fails is harmless (it expires with its TTL, and the 1 % rule takes it next time).
-        _put_snapshot(deps, post, metrics, now, final=bool(newly_final))
+        _put_snapshot(deps, post, metrics, now, final=bool(newly_final), report=report)
     try:
         deps.store.update(post["pk"], post["sk"], sets, remove=remove, add=add)
     except db.ConditionFailed:
@@ -208,7 +210,9 @@ def _early(deps: StatsDeps, post: Item, metrics: Item, now: datetime, report: Re
         report.early.add(str(post["userId"]))
 
 
-def _put_snapshot(deps: StatsDeps, post: Item, metrics: Item, now: datetime, *, final: bool) -> None:
+def _put_snapshot(
+    deps: StatsDeps, post: Item, metrics: Item, now: datetime, *, final: bool, report: RefreshReport | None = None
+) -> None:
     at = iso(now)
     item: Item = {
         "pk": post["pk"],
@@ -231,6 +235,28 @@ def _put_snapshot(deps: StatsDeps, post: Item, metrics: Item, now: datetime, *, 
     if final:
         item["final"] = True
     deps.store.put(item)
+    _put_day(deps, post, item, now, report)
+
+
+def _put_day(deps: StatsDeps, post: Item, snapshot: Item, now: datetime, report: RefreshReport | None) -> None:
+    """§129: the snapshot into the post's day summary; a post from before gets its older days now. Never fails the
+    refresh: the Stats page reads from ``STAT#`` whatever the summary misses."""
+    ttl_days = deps.config.snapshot_ttl_days
+    try:
+        whole = statdays.add(
+            deps.store,
+            str(post["pk"]),
+            str(post["postId"]),
+            snapshot,
+            previous=post.get("lastSnapshotAt"),
+            now=now,
+            ttl_days=ttl_days,
+        )
+        if not whole and report is not None and report.backfilled < BACKFILL_MAX:
+            report.backfilled += 1
+            statdays.backfill(deps.store, post, now, ttl_days)
+    except Exception as e:
+        log("error", "stats.statday_failed", postId=post.get("postId"), error=type(e).__name__)
 
 
 def write_error(deps: StatsDeps, post: Item, text: str, now: datetime) -> None:

@@ -4,10 +4,11 @@
 // PDF" prints it as a handout (stats.css @media print). Live: a new post reads the numbers again; otherwise it looks
 // again every minute. One small celebration when a journey step turns on track. Money is never converted: USD.
 import "../../styles/stats.css";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { loadStats, STATS_CACHE, STATS_DAYS } from "../loaders.ts";
 import type { StatsBenchmarks, StatsDays, StatsJourneyState, StatsView } from "../../api/types.ts";
+import { ApiError } from "../../api/errors.ts";
 import { useSessionIfAny } from "../../app/session.tsx";
 import { Button, Empty, ErrorPanel, LinkButton, PageHeader, Segmented, Skeleton } from "../../components/ui.tsx";
 import { celebrate } from "../../lib/celebrate.ts";
@@ -96,6 +97,77 @@ function usePrinting(): [boolean, () => void] {
   return [printing, print];
 }
 
+/** One load for a burst of live messages: the stats poller changes many posts at once. */
+const SETTLE_MS = 2_000;
+/** Loads the page starts by itself are at least this far apart. */
+const GAP_MS = 30_000;
+/** After a failure: this long, doubling each time, at most `MAX_WAIT_MS` (or longer when the server asks). */
+const FIRST_WAIT_MS = 60_000;
+const MAX_WAIT_MS = 5 * 60_000;
+
+/** How the page's loads are going: `notBefore` is the earliest moment it may start one by itself. */
+interface Calm {
+  loading: number;
+  failures: number;
+  notBefore: number;
+}
+
+async function calmly<T>(calm: Calm, load: () => Promise<T>): Promise<T> {
+  calm.loading++;
+  try {
+    const value = await load();
+    calm.failures = 0;
+    calm.notBefore = Date.now() + GAP_MS;
+    return value;
+  } catch (e) {
+    const wait = Math.min(FIRST_WAIT_MS * 2 ** calm.failures++, MAX_WAIT_MS);
+    const asked = e instanceof ApiError ? (e.retryAfter ?? 0) * 1000 : 0;
+    calm.notBefore = Date.now() + Math.max(wait, asked);
+    throw e;
+  } finally {
+    calm.loading--;
+  }
+}
+
+/**
+ * The reload that live messages and the poll ask for (§129): however often they ask, at most one is waiting, none
+ * overlaps a load, and failures space them out. The last numbers stay on screen. Try again and saving load at once.
+ */
+function useCalmReload(calm: RefObject<Calm>, reload: () => Promise<void>): () => void {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      timer.current = undefined;
+    },
+    [],
+  );
+  // When the waiting timer fires: a load that succeeds meanwhile (Try again, another period) brings it forward.
+  const due = useRef(0);
+  return useCallback(() => {
+    const run = () => {
+      const c = calm.current;
+      const wait = c.loading ? SETTLE_MS : c.notBefore - Date.now();
+      if (wait > 0) {
+        schedule(wait);
+        return;
+      }
+      timer.current = undefined;
+      if (document.visibilityState !== "hidden") void reload();
+    };
+    const schedule = (ms: number) => {
+      due.current = Date.now() + ms;
+      timer.current = setTimeout(run, ms);
+    };
+    const wait = Math.max(SETTLE_MS, calm.current.notBefore - Date.now());
+    if (timer.current !== undefined) {
+      if (Date.now() + wait >= due.current) return;
+      clearTimeout(timer.current);
+    }
+    schedule(wait);
+  }, [calm, reload]);
+}
+
 /** `page` "people" is the sub page "Your users" (§126). */
 export function StatsPage({ page }: { page?: "people" }) {
   const session = useSessionIfAny();
@@ -122,17 +194,19 @@ function OwnerStats() {
       // Storage refused: the choice lasts for this page only.
     }
   };
-  const load = useCallback(() => loadStats(days), [days]);
+  const calm = useRef<Calm>({ loading: 0, failures: 0, notBefore: 0 });
+  const load = useCallback(() => calmly(calm.current, () => loadStats(days)), [days]);
   const { data, error, reload } = useLoad<StatsView>(load, String(days), STATS_CACHE);
+  const ask = useCalmReload(calm, reload);
   const session = useSessionIfAny();
 
   useLiveEvents(
     (e) => {
-      if (e.type === "post") void reload();
+      if (e.type === "post") ask();
     },
-    () => void reload(),
+    ask,
   );
-  usePoll(reload, data !== null, 60_000);
+  usePoll(async () => ask(), data !== null, 60_000);
 
   // One small celebration when a journey step turns on track (never on the first look).
   const [printing, print] = usePrinting();

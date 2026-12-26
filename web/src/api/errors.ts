@@ -12,6 +12,7 @@ export type ErrorCode =
   | "upload_failed"
   /** Switched off for this app (Content Rewards before its switch, §38.8). */
   | "unavailable"
+  | "busy"
   /** The other site did not answer (§38.8). */
   | "platform_down"
   /** Many users (§109): the owner's screens, a paused account, a used-up month, a taken email, the day's invite cap. */
@@ -58,6 +59,7 @@ const FALLBACK: Record<ErrorCode, string> = {
   network: "Clip Factory cannot be reached. Check your connection and try again.",
   upload_failed: "The upload stopped before it finished. Try again.",
   unavailable: "That is not switched on for this app yet.",
+  busy: "Busy right now. Try again in a moment.",
   platform_down: "The other site didn't answer. Try again in a minute.",
   owner_only: "Only the owner can do that.",
   paused: "Your account is paused for now.",

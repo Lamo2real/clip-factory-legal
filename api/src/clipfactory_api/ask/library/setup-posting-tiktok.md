@@ -301,7 +301,7 @@ The answers, word for word. They are all true today: do not change them to sound
 
 **While your Mac posts TikTok**, the clip's **TikTok** row is its own, like every other place: Who can see it
 (Everyone, Friends, Only me), Comments, Duet, Stitch and Commercial content (Your brand, Branded content). It starts on
-My settings (Everyone, with Comments, Duet and Stitch on, unless you changed them), with no tap needed: just press
+My settings (Everyone, with Comments, Duet and Stitch on, unless you changed them), with no tap: press
 **Upload**. A paid partnership? Tick **Branded content**: your Mac adds TikTok's **Paid partnership** label (**Your
 brand**: **Promotional content**), also from **Post with my Mac** and **Send these to my Mac**. Campaign clips have it
 ticked already. **While Your Mac posts TikTok is off**,

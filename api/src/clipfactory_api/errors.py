@@ -49,5 +49,17 @@ def rate_limited(message: str, retry_after_s: int, extra: Mapping[str, Any] | No
     )
 
 
+def busy(retry_after_s: int = 10) -> ApiError:
+    """503, worth another try: the table (or another AWS service) is being asked too fast (§129)."""
+    wait = max(1, int(retry_after_s))
+    return ApiError(
+        503,
+        "busy",
+        "Busy right now. Try again in a moment.",
+        extra={"retryAfter": wait},
+        headers={"Retry-After": str(wait)},
+    )
+
+
 def too_large(message: str) -> ApiError:
     return ApiError(413, "too_large", message)
