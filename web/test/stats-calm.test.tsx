@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "../src/api/errors.ts";
 import { buildStats } from "../src/api/mock/kpis.ts";
 import type { LiveEvent, StatsDays } from "../src/api/types.ts";
+import { forgetLoaded } from "../src/lib/hooks.ts";
 import { StatsPage } from "../src/screens/stats/StatsPage.tsx";
 
 // §129: one owner's page once asked 31 times in a minute, and every ask failed.
@@ -23,7 +24,9 @@ let root: Root;
 beforeEach(() => {
   (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
-  getStats.mockClear();
+  getStats.mockReset();
+  getStats.mockImplementation(async (days: StatsDays) => buildStats("owner", days, Date.now()));
+  forgetLoaded();
   sessionStorage.clear();
   host = document.createElement("div");
   document.body.append(host);
@@ -67,4 +70,25 @@ it("turns a burst of post messages into one load, and backs off while loads fail
   }
   expect(getStats.mock.calls.length - afterFirstFailure).toBeLessThanOrEqual(4);
   expect(host.querySelector(".sx-hero")?.textContent).toBe(shown);
+});
+
+it("lets a load that succeeds cut a long back-off short", async () => {
+  await act(async () => root.render(<StatsPage />));
+  await pass(0);
+  getStats.mockRejectedValue(new ApiError(503, "busy", "Busy right now.", undefined, 600));
+  await posts(1);
+  await pass(31_000);
+  expect(getStats).toHaveBeenCalledTimes(2);
+  await posts(1); // now waiting out the ten minutes the server asked for
+  await pass(3_000);
+
+  getStats.mockImplementation(async (days: StatsDays) => buildStats("owner", days, Date.now()));
+  const week = host.querySelector<HTMLInputElement>('.sx-period input[value="7"]');
+  await act(async () => week?.click());
+  await pass(0);
+  const after = getStats.mock.calls.length;
+  expect(after).toBe(3);
+  await posts(1);
+  await pass(40_000);
+  expect(getStats.mock.calls.length).toBeGreaterThan(after);
 });

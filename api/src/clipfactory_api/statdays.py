@@ -11,6 +11,7 @@ Whatever it does not cover is read from ``STAT#``, gently: a few posts at once, 
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 from collections.abc import Iterable, Mapping, Sequence
@@ -32,6 +33,7 @@ PAGE_ITEMS = 500
 AT_ONCE = 4  # posts read from STAT# side by side
 READ_SECONDS = 20.0  # the API gives up at 29 s: past this the page is asked to try again
 TRIES = 8
+POLL_DAYS = 35  # a post is read for 30 days, so snapshots reach this much further back than their 90
 
 
 def sk(post_id: str) -> str:
@@ -213,17 +215,27 @@ def needs_backfill(post: Mapping[str, Any], summary: Mapping[str, Any] | None, n
     """True when the post still has snapshots that its summary does not hold."""
     last = str(post.get("lastSnapshotAt") or "")
     cutoff = iso(now - timedelta(days=ttl_days))
+    if not last:
+        # Never read, as far as the post says: looked at once, so the Stats page stops asking for it.
+        recent = iso(now - timedelta(days=ttl_days + POLL_DAYS))
+        return summary is None and post.get("status") == "posted" and str(post.get("postedAt") or "") >= recent
     if last < cutoff:
         return False
     return summary is None or str(summary.get("from") or "") > cutoff or last > str(summary.get("to") or "")
 
 
 def backfill(store: db.Store, post: Mapping[str, Any], now: datetime, ttl_days: int) -> bool:
-    """Rebuilds one post's summary from its ``STAT#`` items. False when there are none."""
+    """Rebuilds one post's summary from its ``STAT#`` items. False when there are none; a post that never had a
+    snapshot then gets an empty summary, so it is not asked for again."""
     pk, post_id = str(post["pk"]), str(post["postId"])
     prefix = db.stat_prefix(post_id)
     found = _snapshots_between(store, pk, prefix + iso(now - timedelta(days=ttl_days)), prefix + "~", None)
     if not found:
+        if not post.get("lastSnapshotAt"):
+            empty: Item = {"pk": pk, "sk": sk(post_id), "type": "statday", "postId": post_id, "days": {}}
+            empty |= {"from": "", "to": "", "rev": 1, "ttl": int((now + timedelta(days=ttl_days)).timestamp())}
+            with contextlib.suppress(db.ConditionFailed):  # the poller got there first
+                store.put(empty, if_absent=True)
         return False
     _save(store, pk, post_id, found, previous=None, whole=True, now=now, ttl_days=ttl_days)
     # A disconnect or a clip delete that ran meanwhile removes the mark first: what it took stays gone.

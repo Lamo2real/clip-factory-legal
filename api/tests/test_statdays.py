@@ -282,6 +282,36 @@ def test_the_daily_run_backfills_posts_from_before(store: db.Store) -> None:
     assert (item or {}).get("from") == ""
 
 
+def test_a_post_that_never_had_a_snapshot_is_read_only_until_the_daily_run(store: db.Store, table: FastTable) -> None:
+    never = put_post(store, "c", NOW - timedelta(days=1))
+    mac = put_post(store, "c", NOW - timedelta(days=50), platform="tiktok", via="mac")
+    deps: Any = SimpleNamespace(store=store, budget_seconds=600.0, monotonic=lambda: 0.0)
+    daily._statdays(deps, USER, [never, mac], NOW, 0.0)
+    table.returned.clear()
+    table.calls.clear()
+    assert statdays.snapshots(store, PK, [never, mac], NOW) == {never["postId"]: [], mac["postId"]: []}
+    assert len([c for c in table.calls if c[0] == "query"]) == 1  # the summaries, nothing else
+    # its first snapshot later lands in the same item
+    assert add_to(store, never["postId"], iso(NOW), 3) is True
+    assert [r["views"] for r in statdays.snapshots(store, PK, [never], NOW)[never["postId"]]] == [3]
+
+
+def add_to(store: db.Store, post_id: str, at: str, views: int) -> bool:
+    reading = {"at": at, "views": views}
+    return statdays.add(store, PK, post_id, reading, previous=None, now=NOW, ttl_days=TTL)
+
+
+def test_the_daily_run_backfills_an_owner_who_stopped_posting(store: db.Store) -> None:
+    old = iso(NOW - timedelta(days=40))
+    post = put_post(store, "c", NOW - timedelta(days=60), lastSnapshotAt=old)
+    store.put({"pk": PK, "sk": db.stat_sk(post["postId"], old), "at": old, "views": 4})
+    store.put({"pk": db.TOKENOWNERS_PK, "sk": PK, "type": "tokenowner", "userId": USER})
+    deps: Any = SimpleNamespace(store=store, budget_seconds=600.0, monotonic=lambda: 0.0, clock=lambda: NOW)
+    assert daily.owners(store) == []
+    daily._statdays_quiet(deps, 0.0)
+    assert (store.get(PK, statdays.sk(post["postId"])) or {}).get("from") == ""
+
+
 def test_disconnect_and_clip_delete_take_the_summary_too(call: Call, store: db.Store) -> None:
     clip = seed_clip(store, status="posted")["clipId"]
     gone = put_post(store, clip, NOW - timedelta(days=1))

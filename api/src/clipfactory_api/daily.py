@@ -176,6 +176,7 @@ def run(deps: DailyDeps) -> dict[str, Any]:
         except Exception as e:  # one owner never stops the others
             report.failed.append(user_id)
             log("error", "learn.owner_failed", error=type(e).__name__, detail=str(e)[:300])
+    _viral_step("statdays", "", lambda: _statdays_quiet(deps, started))
     log("info", "learn.daily", **report.out())
     return report.out()
 
@@ -410,13 +411,39 @@ def _backfill(deps: DailyDeps, user_id: str, posts: list[Item], now: datetime, s
     return [p for p in deps.store.query_all(db.user_pk(user_id), "POST#") if p.get("type") == "post"]
 
 
-def _statdays(deps: DailyDeps, user_id: str, posts: Sequence[Item], now: datetime, started: float) -> None:
-    """§129: day summaries for posts from before them. Stops while half the run's time is still left for the rest."""
+def _statdays_quiet(deps: DailyDeps, started: float) -> None:
+    """§129: owners with no post left in the poll window keep their snapshots for 90 days: summarised too, after
+    everyone's daily work."""
+    now = deps.clock()
+    for user_id in sorted(set(token_owners(deps.store)) - set(owners(deps.store))):
+        keep = deps.budget_seconds / 10
+        if _left(deps, started) < keep:
+            return
+
+        def one(user_id: str = user_id, keep: float = keep) -> None:
+            posts = [p for p in deps.store.query_all(db.user_pk(user_id), "POST#") if p.get("type") == "post"]
+            _statdays(deps, user_id, posts, now, started, keep=keep)
+
+        _viral_step("statdays", user_id, one)
+
+
+def _statdays(
+    deps: DailyDeps,
+    user_id: str,
+    posts: Sequence[Item],
+    now: datetime,
+    started: float,
+    *,
+    keep: float | None = None,
+) -> None:
+    """§129: day summaries for posts from before them. Stops while ``keep`` seconds are still left (by default half
+    the run's time, for the rest of the daily work)."""
+    keep = deps.budget_seconds / 2 if keep is None else keep
     ttl_days = stats_config.load().snapshot_ttl_days
     summaries = statdays.load(deps.store, db.user_pk(user_id))
     done = 0
     for post in posts:
-        if _left(deps, started) < deps.budget_seconds / 2:
+        if _left(deps, started) < keep:
             break
         if statdays.needs_backfill(post, summaries.get(str(post.get("postId"))), now, ttl_days):
             done += statdays.backfill(deps.store, post, now, ttl_days)

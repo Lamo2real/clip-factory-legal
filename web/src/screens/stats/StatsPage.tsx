@@ -142,19 +142,29 @@ function useCalmReload(calm: RefObject<Calm>, reload: () => Promise<void>): () =
     },
     [],
   );
+  // When the waiting timer fires: a load that succeeds meanwhile (Try again, another period) brings it forward.
+  const due = useRef(0);
   return useCallback(() => {
-    if (timer.current !== undefined) return;
     const run = () => {
       const c = calm.current;
       const wait = c.loading ? SETTLE_MS : c.notBefore - Date.now();
       if (wait > 0) {
-        timer.current = setTimeout(run, wait);
+        schedule(wait);
         return;
       }
       timer.current = undefined;
       if (document.visibilityState !== "hidden") void reload();
     };
-    timer.current = setTimeout(run, SETTLE_MS);
+    const schedule = (ms: number) => {
+      due.current = Date.now() + ms;
+      timer.current = setTimeout(run, ms);
+    };
+    const wait = Math.max(SETTLE_MS, calm.current.notBefore - Date.now());
+    if (timer.current !== undefined) {
+      if (Date.now() + wait >= due.current) return;
+      clearTimeout(timer.current);
+    }
+    schedule(wait);
   }, [calm, reload]);
 }
 
