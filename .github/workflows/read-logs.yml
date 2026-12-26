@@ -191,7 +191,7 @@ jobs:
           # campaigns.* from cf-prod-campaigns. Auto-posting (§46): autopost.* from cf-prod-autopost (the hourly run) and
           # cf-prod-api (Practice run now, Private test run). The regex matches the JSON "event" value, also when Lambda
           # wraps the line. Money (§25): money.* and money.audience_* (countries: the basis, the metric, Meta's error code;
-          # only counts and states, never an amount or a name) from cf-prod-money. Statistics (§129): stats.* and statdays.*
+          # only counts and states, never an amount or a name) from cf-prod-money. Statistics (§129): stats.statday_* and statdays.*
           # (posts, items, ms: counts only) from cf-prod-api and cf-prod-stats; the daily run's are below.
           for fn in cf-prod-job-flow cf-prod-api cf-prod-clip-flow cf-prod-hooks cf-prod-campaigns cf-prod-stats cf-prod-autopost cf-prod-money; do
             echo "::group::/aws/lambda/$fn: job, posting, connect, Content Rewards, auto-posting and money events, errors, timeouts"
@@ -200,7 +200,7 @@ jobs:
               echo "no log group /aws/lambda/$fn"; echo "::endgroup::"; continue
             fi
             query "/aws/lambda/$fn" "fields @timestamp, @logStream, @message
-              | filter @message like /(?i)error|exception|traceback|timeout|timed out|job_flow\\.|clip_flow\\.|publish\\.|oauth\\.|hooks\\.|secrets\\.|callback|heartbeat|retry|event\\W{1,8}(cr|campaigns|autopost|money|stats|statdays)\\./
+              | filter @message like /(?i)error|exception|traceback|timeout|timed out|job_flow\\.|clip_flow\\.|publish\\.|oauth\\.|hooks\\.|secrets\\.|callback|heartbeat|retry|event\\W{1,8}(cr|campaigns|autopost|money|statdays)\\.|stats\\.statday_/
               $job_filter
               | sort @timestamp asc | limit 2000"
             echo "::endgroup::"

@@ -152,6 +152,7 @@ fi
 matches() { perl -e 'exit(($ARGV[1] =~ /$ARGV[0]/) ? 0 : 1)' "$1" "$2"; }
 bad=""
 for q in "${work}"/queries/q-cf-prod-*; do
+  [ "$q" = "${work}/queries/q-cf-prod-learn" ] && continue # narrower: checked on its own below
   re="$(grep -o 'filter @message like /.*/' "$q" | head -1 | sed -E 's#^filter @message like /(.*)/$#\1#')"
   if [ -z "$re" ] \
     || ! matches "$re" '{"level": "info", "event": "cr.connected", "ts": "x", "result": "not_allowed"}' \
@@ -168,6 +169,14 @@ for q in "${work}"/queries/q-cf-prod-*; do
     bad="${bad} $(basename "$q")"
   fi
 done
+re="$(sed -nE 's#.*@message like /(.*)/ *$#\1#p' "${work}/queries/q-cf-prod-learn" | head -1)"
+if [ -n "$re" ] && matches "$re" '{"level": "info", "event": "statdays.backfill", "posts": 41}' \
+  && ! matches "$re" '{"level": "error", "event": "learn.owner_failed", "detail": "secret text"}' \
+  && ! matches "$re" '{"level": "error", "event": "viral.owner_failed", "step": "statdays", "detail": "secret text"}'; then
+  ok "the daily run's query keeps only its statdays.* lines"
+else
+  not_ok "the daily run's query is wrong: ${re}"
+fi
 if [ -z "$bad" ]; then
   ok "every Lambda query keeps cr.* and campaigns.* events and skips unrelated info lines"
 else
