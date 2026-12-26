@@ -18,6 +18,7 @@ most, where my viewers are from ... which countries they're from".
   No new permission. Meta answers only with at least 100 people counted. In production (2026-12-25) it refused both Reel
   numbers and `page_fans_country`, which it removed (2025-11-15) for `page_follows_country`. Logged:
   `money.audience` (it worked: basis, rows), `money.audience_refused`, `money.audience_empty`, `money.audience_keys`.
+  YouTube's countries are read when its Shorts or watch-time report answers; a refused Shorts report logs its reason.
   A second run on the same day keeps that day's countries when its own read brings none.
 * **123.2 Stored.** Added to `ACCTSTAT#instagram|facebook#{day}`: `audience {basis, asOf, total, rows: [{country,
   count}]}`, at most 45 rows. Only two-letter codes.

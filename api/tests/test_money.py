@@ -310,6 +310,22 @@ def test_youtube_countries_say_what_happened(
     assert logged(capsys) == [{**expected, "platform": "youtube"}]
 
 
+@pytest.mark.parametrize("watch_answers", [True, False])
+def test_a_refused_shorts_report_says_why_and_alone_never_costs_the_countries(
+    watch_answers: bool, deps: MoneyDeps, store: db.Store, fake_http: FakeHttp, capsys: pytest.CaptureFixture[str]
+) -> None:
+    connect(store, "youtube", YT_SCOPES, account_id="UC1")
+    no = yt_error(403, "accessNotConfigured")
+    channel = [(200, CHANNEL), (200, playlist([2, 10, 40, 120])), no]
+    fake_http.answers.extend([*channel, (200, WATCH), (200, COUNTRIES)] if watch_answers else [*channel, no])
+    collect.run_platform(deps, USER, "youtube", now=NOW, country=None)
+    first, *rest = logged(capsys)
+    assert (first["event"], first["code"]) == ("money.audience_refused", "accessNotConfigured")
+    assert [x["event"] for x in rest] == (["money.audience"] if watch_answers else [])
+    [snap] = store.query_all(db.user_pk(USER), money.acctstat_prefix("youtube"))
+    assert ("countries" in snap) is watch_answers
+
+
 def test_instagram_countries_say_when_every_metric_is_empty_or_one_is_used(
     fake_http: FakeHttp, capsys: pytest.CaptureFixture[str]
 ) -> None:

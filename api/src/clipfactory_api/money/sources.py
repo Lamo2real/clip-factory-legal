@@ -195,7 +195,10 @@ def read_youtube(
         rows = _rows(_body(shorts))
         out.numbers["shortsViews90"] = sum(to_int(r.get("engagedViews")) or 0 for r in rows)
     else:
-        out.missing["shortsViews90"] = YT_FIX.get(_yt_reason(shorts), NOT_SHARED.format(name="YouTube"))
+        reason = _yt_reason(shorts)
+        out.missing["shortsViews90"] = YT_FIX.get(reason, NOT_SHARED.format(name="YouTube"))
+        # Without this line a channel whose reports are all refused has no countries and no word of why (§123).
+        log("warning", "money.audience_refused", platform="youtube", metric="engagedViews", code=reason)
     # 4. Watch hours of long videos and lives, 365 days (labelled "about": Studio's number is the official one).
     watch = _report(
         http,
@@ -220,7 +223,7 @@ def read_youtube(
     )
     _youtube_money(http, token, scopes=scopes, end=end, video_ids=video_ids, nonmoney_ok=nonmoney_ok, out=out)
     # Views per country for the Statistics page, last of all: nothing else waits for it.
-    if nonmoney_ok:
+    if nonmoney_ok or watch.status == 200:
         _youtube_countries(http, token, end, out)
     return out
 
