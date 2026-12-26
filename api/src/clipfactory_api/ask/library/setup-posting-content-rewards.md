@@ -6,7 +6,7 @@ Content Rewards (contentrewards.com) is where brands pay clippers for views. You
 Then you paste its link into Clip Factory, which reads the rules and follows them on every clip:
 the length, the hashtags and tags, "#Ad" first in the caption, "Paid partnership" on the video, the logo, which
 videos you may clip, and the places the campaign pays for. After each post, Clip Factory sends the clip to Content
-Rewards for you. Whop is the website where Content Rewards sends your money, then to your bank.
+Rewards. Whop is the website where Content Rewards sends your money, then to your bank.
 Content Rewards became its own app in August 2026; old payouts still go through Whop.
 
 Content Rewards is **not** one of the five places above. In Settings › Posting › Set up posting it has its own
@@ -395,7 +395,7 @@ phone gets "Send this to Content Rewards now (25 min left)". Tap it: the clip op
 1. Tap "Copy and open". It copies the link and opens the campaign. ("Link copied. Paste it on Content Rewards.")
 2. Tap **Submit clip**.
 3. Tap **Clip link** and paste.
-4. Tick the box that starts “I've read”. Tap **Submit clip**.
+4. Tick the “I've read” box. Tap **Submit clip**.
 
 Then tap "I sent it" if you like (Clip Factory finds the clip by its link anyway). Two clips waiting for one
 campaign show as one line, "Send these 2 to Content Rewards now (12 min left)", and the copy has both links. In the
@@ -405,10 +405,10 @@ Mac app a green banner shows the same line on every page.
 |---|---|
 | **Hold to confirm** | Press and hold it. |
 | A sign-in page | Type the email code, then tap **Submit clip**. |
-| "Posts have to be submitted within 30 minutes" | Too late for this one. Next time, send it as soon as I remind you. |
+| "Posts have to be submitted within 30 minutes" | Too late for this one. Next time, send it when I remind you. |
 | "You don't have a linked YouTube account" | Open Content Rewards settings, tap **Accounts**, and add it. The next clip will go. |
 | "This post's account isn't on your application" | On the campaign page tap **Add accounts** and add it. |
-| "already submitted" | Nothing to do. It's in. |
+| "already submitted" | It's in. Nothing to do. |
 
 #### Ask again (when a clip was not approved)
 Tap "Ask again". It copies the words and opens your clips on Content Rewards ("Words copied."). The words say only
@@ -419,12 +419,12 @@ what is true about the clip, for example "This clip follows the brief: #Ad is at
 3. Under “Think this rejection is wrong?”, tap **Start appeal**.
 4. Paste in **Appeal explanation**. Tap **Start appeal**.
 
-Then tap "I asked" if you like. The answer takes 2 to 7 days.
+Tap "I asked" if you like. Answers take 2 to 7 days.
 
 | If you see | Do this |
 |---|---|
 | "You can appeal one clip per day" | Try again tomorrow. |
-| "The time to appeal this decision has passed" | This one can't be asked again. |
+| "The time to appeal this decision has passed" | Too late for this one. |
 | "This clip failed the campaign's requirements check, so it can't be appealed" | This one can't be asked again. Check the rules for the next clip. |
 | "This agency isn't taking appeals yet" | This brand doesn't take appeals. |
 | "This clip already has an open appeal" | Nothing to do. Wait for the answer. |
@@ -433,12 +433,12 @@ Not in the app: a clip rejected for fake views means Content Rewards thinks some
 help page "When a clip is rejected for fake views" says what to do (it is in this guide's Sources list).
 
 #### The brand wants proof of views
-Only when the brief asks for it. When it is due, your phone gets "FaZe Clips wants proof of views now. Tap to see
+Only when the brief asks. When due, your phone gets "FaZe Clips wants proof of views now. Tap to see
 how." and the line says "To do: send the brand a screen recording of this clip's views."
 
 1. Open this clip's views ("Open YouTube Studio", "Open Instagram", "Open X" or "Open Facebook").
 2. Record your screen while they show.
-3. Send it where the brief says. If it doesn't say: open the campaign, tap **Support**, and send it to the brand there.
+3. Send it where the brief says, else to the brand: open the campaign, tap **Support**.
 
 Then tap "I sent it". How to record your screen: on an iPhone, swipe down from the top right corner, tap the round
 record button, and tap it again to stop. On a Mac, press Shift, Command and 5, then click **Record Entire Screen**.
@@ -448,7 +448,7 @@ record button, and tap it again to stop. On a Mac, press Shift, Command and 5, t
 The Money page has a Content Rewards part. Its first line: "Content Rewards pays you on Whop. Then you move it to
 your bank."
 
-It shows three tiles, all Content Rewards' own numbers, never a guess:
+Three tiles, Content Rewards' own numbers, never a guess:
 - "Still earning": "Can still change. On Content Rewards: **Queued** and **Arriving**."
 - "On its way": moving to your Whop balance.
 - "Ready to move": "Move it to Whop now. On Content Rewards: **Balance**."

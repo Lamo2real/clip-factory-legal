@@ -1,8 +1,8 @@
 """GET /v1/stats?days=28: the Stats page (reach, views per day, efficiency, what the system learns, the journey and
 a forecast per platform). Owner only: it shows AI cost.
 
-Read only. Every read that does not depend on another runs side by side (§72), like ``/v1/followers``; then each
-recent post's snapshots, side by side too. The maths is in ``kpis.py`` and ``forecast.py``.
+Read only. Every read that does not depend on another runs side by side (§72), like ``/v1/followers``; then the
+recent posts' last reading of each day (``statdays.py``, §129). The maths is in ``kpis.py`` and ``forecast.py``.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from datetime import timedelta
 from functools import partial
 from typing import Any
 
-from .. import db, kpis, money, people_numbers, settings, tiktok_mac
+from .. import db, kpis, money, people_numbers, settings, statdays, tiktok_mac
 from ..app import App
 from ..autopost import pick
 from ..clock import iso
@@ -20,10 +20,20 @@ from ..http import Request, Response, ok
 from ..numbers import TOTALWEEK_PREFIX
 from ..oauth import setup as platform_setup
 from ..recent_views import slices
+from ..stats import config as stats_config
 from ..together import together
 
-POST_FIELDS = ("postId", "clipId", "type", "status", "platform", "postedAt", "metrics", "postOptions.test")
-SNAP_FIELDS = ("at", "views", "likes")
+POST_FIELDS = (
+    "postId",
+    "clipId",
+    "type",
+    "status",
+    "platform",
+    "postedAt",
+    "metrics",
+    "postOptions.test",
+    "lastSnapshotAt",
+)
 JOB_FIELDS = ("jobId", "createdAt", "aiCost.totalDollars", "source.durationSec")
 CLIP_FIELDS = (
     "clipId",
@@ -89,13 +99,8 @@ def get_stats(app: App, req: Request) -> Response:
         *[partial(_acctstat, store, pk, p, lo, hi) for p in kpis.PLATFORMS],
     )
     recent = iso(now - SNAPSHOT_REACH)
-    wanted = [str(p["postId"]) for p in posts if kpis.is_posted(p) and str(p.get("postedAt")) >= recent]
-    found = together(
-        *[
-            partial(store.query_between_all, pk, db.stat_prefix(pid), db.stat_prefix(pid) + "~", fields=SNAP_FIELDS)
-            for pid in wanted
-        ]
-    )
+    wanted = [p for p in posts if kpis.is_posted(p) and str(p.get("postedAt")) >= recent]
+    snapshots = statdays.snapshots(store, pk, wanted, now, ttl_days=stats_config.load().snapshot_ttl_days)
     places = pick.places_now(setups)
     if tiktok_mac.is_on(current) and places:
         places = [*places, "tiktok"]
@@ -105,7 +110,7 @@ def get_stats(app: App, req: Request) -> Response:
             days=days,
             settings=current,
             posts=posts,
-            snapshots=dict(zip(wanted, found, strict=True)),
+            snapshots=snapshots,
             weeks=weeks,
             acctstats=dict(zip(kpis.PLATFORMS, accts, strict=True)),
             jobs=[j for j in jobs if j.get("jobId")],

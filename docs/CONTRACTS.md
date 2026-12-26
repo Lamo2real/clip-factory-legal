@@ -284,6 +284,7 @@ Keys: `pk` (S), `sk` (S); GSI `gsi1` on `gsi1pk`/`gsi1sk` (projection ALL); spar
 | Skill | `USER#{userId}` | `SKILL#{skillId}` | – | Skill fields + `type="skill"`, `key` (S3, current revision, §18.1); a legacy `enabled` attribute is ignored and removed on the next write |
 | Post | `USER#{userId}` | `POST#{postId}` | `CLIP#{clipId}` / `POST#{platform}`; gsi2 `STATS` / `{statsDueAt}#{postId}` while polled | Post fields + internal `platformPostId`, `statsId`, `statsDueAt`, `insightsDueAt`, `refreshStartedAt`, `lastSnapshotAt` (§16.3), `flowRun` (the clip-flow run that sends it, §17.6), `publishHandle`, `postOptions` (§17.6, §17.8) |
 | Stat snapshot | `USER#{userId}` | `STAT#{postId}#{iso}` | – | `type="stat"`, `postId`, `clipId`, `platform`, `at`, `views`, `likes`, `comments`, `shares`, `final?`, `ttl` (90 days) (§16.3) |
+| Stat day summary | `USER#{userId}` | `STATDAY#{postId}` | – | `type="statday"`, `days`, `from`, `to`, `rev`, `ttl` (§129) |
 | Week | `USER#{userId}` | `WEEK#{yyyy-Www}` | – | `type="week"`, WeekView fields without `clips` + `revision`, `unpickedClipIds` (§16.3) |
 | Rate budget | `RATE#{platform}` | `BUDGET` | – | `type="rate"`, per-platform counters, `blockedUntil` (§16.4) |
 | Learning | `USER#{userId}` | `LEARNING#{learningId}` | – | Learning fields (incl. `kind`, `week`, `title`, `clipIds`) |
@@ -26623,3 +26624,22 @@ Before any new post of such a clip the helper reads Studio › Posts, scrolled t
 Each Mac keeps its own ledger and each person's queue is their own (§110): a member's helper never reads, claims or
 retries the owner's post. Offline coverage: `mac/tiktok-helper/test/tick-token.test.js`, `test/plan.test.js`,
 `api/tests/test_tiktok_mac.py`.
+
+## 129. Statistics reads a little (2026-12-26)
+
+Same answer, small read.
+
+`GET /v1/stats` read every `STAT#` snapshot of every post and was throttled.
+
+* `STATDAY#{postId}` keeps each day's last views and likes. `days`: `YYYY-MM-DD` (UTC) → `"time views likes"`
+  (`-` = not said; two more times when views or likes are from an earlier reading). `to`: newest reading held. `from`:
+  whole from here (`""`: from the first snapshot). `rev`: written only if unchanged. `ttl`: `to` + 90 days.
+* The stats Lambda adds each snapshot right after its `STAT#` put. A later reading of a day wins; an older one never
+  replaces it. A failed write is logged; the next one moves `from` past the gap.
+* Older posts are summarised by that Lambda (50 a run) and by the daily run (first half of its time).
+* The route reads `STATDAY#`, and `STAT#` only for what a summary lacks: 4 posts at once, 30,000 items a second,
+  20 seconds, then 503. Days older than the snapshots' 90 are left out.
+* YouTube disconnect, clip delete and member removal delete it with the snapshots.
+* Any AWS throttle answers 503 `busy` with `retryAfter` and `Retry-After`, not 500.
+* The page: live messages and the poll load at most once in 30 s; after failures 1, 2, 4, then 5 minutes. The last
+  numbers stay.

@@ -31,7 +31,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from .. import db, early, lessons, money
+from .. import db, early, lessons, money, statdays
 from ..ids import is_ulid
 from ..log import log
 from .poll import run_tick
@@ -247,6 +247,7 @@ def _forget(event: dict[str, Any], deps: StatsDeps) -> dict[str, Any]:
         for stat in deps.store.query_all(pk, db.stat_prefix(str(post["postId"]))):
             deps.store.delete(stat["pk"], stat["sk"])
             snapshots += 1
+        deps.store.delete(pk, statdays.sk(str(post["postId"])))  # §129: the same numbers, by day
     removed = lessons.forget_platform(deps.store, user_id, platform)
     hits = _forget_viral(deps.store, user_id, platform)
     # §25.6: the channel snapshots, reported money and money state read from YouTube go too.

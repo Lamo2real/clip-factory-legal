@@ -23,7 +23,7 @@ from typing import Any
 
 from . import tenant as tenant_mod
 from .app import App, from_env
-from .errors import ApiError, bad_request, not_found, too_large
+from .errors import ApiError, bad_request, busy, not_found, too_large
 from .log import log
 
 MAX_BODY_BYTES = 64 * 1024
@@ -182,6 +182,9 @@ def _bearer(event: Mapping[str, Any]) -> str:
 INTERNAL_MESSAGE = "Something went wrong in Clip Factory. Try again in a moment."
 
 
+THROTTLED = frozenset({"ThrottlingException", "ProvisionedThroughputExceededException", "RequestLimitExceeded"})
+
+
 def dispatch(
     event: Mapping[str, Any],
     app: App | Callable[[], App],
@@ -265,6 +268,8 @@ def dispatch(
         log("info", "http.error", method=method, path=route, status=e.status, code=e.code, requestId=request_id)
         return error_response(e.status, e.code, e.message, request_id, field=e.field, extra=e.extra, headers=e.headers)
     except Exception as e:
+        if _aws_code(e) in THROTTLED:
+            return _throttled(method, route, _aws_code(e), request_id)
         log(
             "error",
             "http.internal",
@@ -276,6 +281,13 @@ def dispatch(
             requestId=request_id,
         )
         return error_response(500, "internal", internal_message, request_id)
+
+
+def _throttled(method: str, route: str, code: str | None, request_id: str) -> dict[str, Any]:
+    """§129: AWS was asked too fast. Nothing is broken: 503, a kind sentence and when to try again."""
+    log("warning", "http.throttled", method=method, path=route, awsCode=code, requestId=request_id)
+    late = busy()
+    return error_response(late.status, late.code, late.message, request_id, extra=late.extra, headers=late.headers)
 
 
 def _aws_code(e: BaseException) -> str | None:

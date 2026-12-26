@@ -20,6 +20,7 @@ from .. import (
     release,
     s3,
     settings,
+    statdays,
     tiktok_find,
     tiktok_link,
     tiktok_mac,
@@ -1091,6 +1092,7 @@ def _delete_children(app: App, user_id: str, rows: list[dict[str, Any]]) -> None
         *(lambda r=row: app.store.query_all(pk, db.stat_prefix(str(r["postId"])), fields=("sk",)) for row in rows)
     )
     keys = [(str(r["pk"]), str(r["sk"])) for r in rows] + [(pk, str(s["sk"])) for found in stats for s in found]
+    keys += [(pk, statdays.sk(str(r["postId"]))) for r in rows]  # §129
 
     def gone(key: tuple[str, str]) -> bool:
         try:

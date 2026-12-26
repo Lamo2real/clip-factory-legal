@@ -40,7 +40,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from . import autopost, day7, db, early, lessons, money, s3, skill_prompt
+from . import autopost, day7, db, early, lessons, money, s3, skill_prompt, statdays
 from .clock import Clock, iso, parse, utcnow
 from .creators import ALL_CREATORS, creator_keys, creator_name
 from .flow_client import FlowClient
@@ -55,6 +55,7 @@ from .log import log
 from .oauth import setup
 from .oauth.tokens import REFRESHING, SecretsTokenProvider
 from .skills import BuiltinSkill, load_builtins
+from .stats import config as stats_config
 from .traits import candidates
 from .winners import Group, Measured, groups, judge, needed, recent, settle, verdict_item
 
@@ -352,6 +353,7 @@ def run_owner(deps: DailyDeps, user_id: str, report: Report, started: float) -> 
     store, now = deps.store, deps.clock()
     posts = freeze_due(deps, user_id, now, report, started)
     posts = _viral_step("backfill", user_id, lambda: _backfill(deps, user_id, posts, now, started)) or posts
+    _viral_step("statdays", user_id, lambda: _statdays(deps, user_id, posts, now, started))
     measured = recent(measured_posts(store, user_id, posts, now), now)
     verdicts, new = settle(measured, judge(measured), now)
     store_verdicts(store, measured, new, now)
@@ -406,6 +408,20 @@ def _backfill(deps: DailyDeps, user_id: str, posts: list[Item], now: datetime, s
     if not early.backfill(deps.store, posts, now, budget=lambda: _left(deps, started)):
         return None
     return [p for p in deps.store.query_all(db.user_pk(user_id), "POST#") if p.get("type") == "post"]
+
+
+def _statdays(deps: DailyDeps, user_id: str, posts: Sequence[Item], now: datetime, started: float) -> None:
+    """§129: day summaries for posts from before them. Stops while half the run's time is still left for the rest."""
+    ttl_days = stats_config.load().snapshot_ttl_days
+    summaries = statdays.load(deps.store, db.user_pk(user_id))
+    done = 0
+    for post in posts:
+        if _left(deps, started) < deps.budget_seconds / 2:
+            break
+        if statdays.needs_backfill(post, summaries.get(str(post.get("postId"))), now, ttl_days):
+            done += statdays.backfill(deps.store, post, now, ttl_days)
+    if done:
+        log("info", "statdays.backfill", posts=done)
 
 
 def _day7_hits(
