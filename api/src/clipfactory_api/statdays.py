@@ -22,6 +22,7 @@ from typing import Any
 from . import db
 from .clock import iso, parse
 from .errors import busy
+from .log import log
 from .together import together
 
 Item = dict[str, Any]
@@ -200,8 +201,14 @@ def add(
     return _save(store, pk, post_id, [reading], previous=previous, whole=False, now=now, ttl_days=ttl_days)
 
 
-def _snapshots_between(store: db.Store, pk: str, lo: str, hi: str, deadline: float | None) -> list[Item]:
+def _snapshots_between(
+    store: db.Store, pk: str, lo: str, hi: str, deadline: float | None, *, read: list[int] | None = None
+) -> list[Item]:
+    """``read``: gets each page's item count."""
+
     def page(items: int) -> None:
+        if read is not None:
+            read.append(items)
         _pace.took(items)
         if deadline is not None and time.monotonic() > deadline:
             raise busy()
@@ -280,12 +287,19 @@ def snapshots(
             missing.append((post_id, prefix + to, prefix + "~"))
     if not missing:
         return out
-    deadline = time.monotonic() + READ_SECONDS
+    started = time.monotonic()
+    deadline = started + READ_SECONDS
+    read: list[int] = []
 
     def lane(ranges: Sequence[tuple[str, str, str]]) -> list[tuple[str, list[Item]]]:
-        return [(pid, _snapshots_between(store, pk, lo, hi, deadline)) for pid, lo, hi in ranges]
+        return [(pid, _snapshots_between(store, pk, lo, hi, deadline, read=read)) for pid, lo, hi in ranges]
 
-    found = together(*[partial(lane, missing[n::AT_ONCE]) for n in range(min(AT_ONCE, len(missing)))])
+    try:
+        found = together(*[partial(lane, missing[n::AT_ONCE]) for n in range(min(AT_ONCE, len(missing)))])
+    finally:  # also when it gives up as busy: how much the summaries still lack
+        posts_read = len({pid for pid, _, _ in missing})
+        ms = int((time.monotonic() - started) * 1000)
+        log("info", "stats.statday_missing", posts=posts_read, items=sum(read), ms=ms)
     extra: dict[str, list[Item]] = {}
     for post_id, items in (row for rows in found for row in rows):
         extra.setdefault(post_id, []).extend(items)

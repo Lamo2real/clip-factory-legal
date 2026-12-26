@@ -187,10 +187,26 @@ def _read(deps: MoneyDeps, user_id: str, platform: str, account: dict[str, Any],
 # --- writing -------------------------------------------------------------------------------------------------------
 
 
-def _snapshot(deps: MoneyDeps, user_id: str, platform: str, reading: sources.Reading, now: datetime) -> None:
+def _kept_countries(old: dict[str, Any], account: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """Today's countries from an earlier run, for a reading that has none. Nothing when the account was connected
+    again since that run: it may be another account."""
+    read_at, connected = parse(old.get("readAt")), parse(account.get("connectedAt"))
+    if read_at is None or (connected is not None and connected > read_at):
+        return {}
+    kept: dict[str, Any] = {}
+    for names in (("audience",), ("countries", "countriesViews", "countriesAsOf")):
+        if names[0] not in new:
+            kept.update({k: old[k] for k in names if k in old})
+    return kept
+
+
+def _snapshot(
+    deps: MoneyDeps, user_id: str, platform: str, reading: sources.Reading, now: datetime, *, account: dict[str, Any]
+) -> None:
     if not reading.snapshot:
         return
     day = now.date().isoformat()
+    old = deps.store.get(db.user_pk(user_id), acctstat_sk(platform, day)) or {}
     deps.store.put(
         {
             "pk": db.user_pk(user_id),
@@ -198,6 +214,7 @@ def _snapshot(deps: MoneyDeps, user_id: str, platform: str, reading: sources.Rea
             "type": "acctstat",
             "platform": platform,
             "day": day,
+            **_kept_countries(old, account, reading.snapshot),
             **reading.snapshot,
             "readAt": iso(now),
             "source": f"{platform}.api",
@@ -564,7 +581,7 @@ def run_platform(deps: MoneyDeps, user_id: str, platform: str, *, now: datetime,
     except NotConnectedError:
         out.state = "not_connected"
         return out
-    _snapshot(deps, user_id, platform, reading, now)
+    _snapshot(deps, user_id, platform, reading, now, account=account)
     numbers, counting = _numbers(deps, user_id, platform, reading, now)
     verified = platform != "facebook" or cfg.platform("facebook").money_verified
     if reading.days and verified:

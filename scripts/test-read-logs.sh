@@ -93,6 +93,12 @@ results cf-prod-money \
   '{"level": "warning", "event": "money.time_budget", "ts": "2026-11-22T11:00:03+00:00", "owners": 3, "done": 1}' \
   '{"level": "warning", "event": "money.windows_failed", "ts": "2026-11-22T11:00:04+00:00", "periods": "28,7", "errors": "error-text-secret", "rows": ["row-secret"]}'
 
+# cf-prod-learn (the daily run): how many posts' numbers were summarised, never which.
+results cf-prod-learn \
+  '{"level": "info", "event": "statdays.backfill", "ts": "2026-11-22T05:00:00+00:00", "posts": 41}' \
+  '{"level": "info", "event": "stats.statday_missing", "ts": "2026-11-22T05:00:01+00:00", "posts": 3, "items": 900, "ms": 120}' \
+  '{"level": "warning", "event": "statdays.post_failed", "ts": "2026-11-22T05:00:02+00:00", "postId": "post-secret-77", "posts": ["post-secret-77"], "error": "Boom"}'
+
 # Three CRCONN items: the pilot case (refused, email sent, steps as a string set), a connected one (steps as a list,
 # sign-in date far ahead) and a connected one past its sign-in date (the setup page says sign in again).
 cat >"${work}/crconn.json" <<'JSON'
@@ -188,6 +194,15 @@ if grep -q '"event":"autopost.planned","runId":"2026-11-22T10:00:00.000Z#schedul
   ok "autopost.* lines are printed (runId, mode, clips, note, slot, error) without the owner's id"
 else
   not_ok "auto-posting lines missing or carrying the owner's id: $(grep -n autopost "$log" || true)"
+fi
+
+# 4b1. Statistics lines: counts only, also from the daily run, never a post's id.
+if grep -q '"event":"statdays.backfill","posts":41}' "$log" \
+  && grep -q '"event":"stats.statday_missing","posts":3,"items":900,"ms":120}' "$log" \
+  && grep -q '"event":"statdays.post_failed","error":"Boom"}' "$log"; then
+  ok "statdays.* lines of the daily run are printed (posts, items, ms) without post ids"
+else
+  not_ok "Statistics lines wrong: $(grep -n statday "$log" || true)"
 fi
 
 # 4b2. Money lines: the countries' basis, metric and code and the run's counts, never an example key or error text.

@@ -240,6 +240,7 @@ def _youtube_countries(http: HttpClient, token: str, end: date, out: Reading) ->
         )
         out.requests += 1
         if resp.status != 200:
+            log("warning", "money.audience_refused", platform="youtube", code=str(resp.status))
             return
         rows: list[dict[str, Any]] = []
         total = 0
@@ -257,6 +258,9 @@ def _youtube_countries(http: HttpClient, token: str, end: date, out: Reading) ->
         if rows:
             rows.sort(key=lambda r: (-r["views"], r["country"]))
             out.snapshot.update(countries=rows[:COUNTRIES_KEPT], countriesViews=total, countriesAsOf=end.isoformat())
+            log("info", "money.audience", platform="youtube", basis="views", rows=len(rows[:COUNTRIES_KEPT]))
+        else:
+            log("info", "money.audience_empty", platform="youtube", basis="views")
     except Exception as e:  # an extra number: never the reason the others are lost
         log("warning", "money.countries_failed", error=type(e).__name__)
 
@@ -513,7 +517,7 @@ def _graph_error(resp: HttpResponse) -> str | None:
     return None
 
 
-def _put_audience(out: Reading, counts: dict[str, float], basis: str, as_of: date) -> bool:
+def _put_audience(out: Reading, platform: str, counts: dict[str, float], basis: str, as_of: date) -> bool:
     """The people, views or minutes per country as today's snapshot's ``audience``. Only two-letter codes count; what
     else a platform sends is logged once, never guessed."""
     good = {k.upper(): v for k, v in counts.items() if len(k) == 2 and k.isascii() and k.isalpha() and v > 0}
@@ -529,6 +533,7 @@ def _put_audience(out: Reading, counts: dict[str, float], basis: str, as_of: dat
         "total": round(sum(good.values())),
         "rows": [{"country": k, "count": round(v)} for k, v in top[:COUNTRIES_KEPT]],
     }
+    log("info", "money.audience", platform=platform, basis=basis, rows=len(top[:COUNTRIES_KEPT]))
     return True
 
 
@@ -548,11 +553,13 @@ def _audience_refused(platform: str, metric: str, resp: HttpResponse) -> bool:
 
 
 def _instagram_countries(http: HttpClient, token: str, user: str, *, version: str, day: date, out: Reading) -> None:
+    refused = False
     for metric, basis, extra in INSTAGRAM_COUNTRIES:
         params = {"metric": metric, "period": "lifetime", "metric_type": "total_value", "breakdown": "country", **extra}
         resp = _get(http, _graph(version, f"{user}/insights", params), token)
         out.requests += 1
         if _audience_refused("instagram", metric, resp):
+            refused = True
             continue
         counts: dict[str, float] = {}
         for row in _body(resp).get("data") or []:
@@ -565,8 +572,10 @@ def _instagram_countries(http: HttpClient, token: str, user: str, *, version: st
                     values = obj(r).get("dimension_values") or []
                     if len(values) > at:
                         _add_counts(counts, {str(values[at]): obj(r).get("value")})
-        if _put_audience(out, counts, basis, day):
+        if _put_audience(out, "instagram", counts, basis, day):
             return
+    if not refused:
+        log("info", "money.audience_empty", platform="instagram")
 
 
 def _facebook_countries(
@@ -579,14 +588,18 @@ def _facebook_countries(
             if i == FACEBOOK_EMPTY_REELS and not counts:
                 break
             path = f"{quote(reel, safe='')}/video_insights"
-            resp = _get(http, _graph(version, path, {"metric": metric, "period": "lifetime"}), token)
+            try:
+                resp = _get(http, _graph(version, path, {"metric": metric, "period": "lifetime"}), token)
+            except NetworkError as e:  # the Page's followers are still asked below
+                log("warning", "money.audience_failed", platform="facebook", error=type(e).__name__)
+                break
             out.requests += 1
             if _audience_refused("facebook", metric, resp):
                 break
             for row in _body(resp).get("data") or []:
                 for v in (obj(row).get("values") or [])[-1:]:
                     _add_counts(counts, obj(v).get("value"))
-        if _put_audience(out, counts, basis, day):
+        if _put_audience(out, "facebook", counts, basis, day):
             return
     params = {"metric": FACEBOOK_FOLLOWER_COUNTRIES, "period": "day"}
     resp = _get(http, _graph(version, f"{page}/insights", params), token)
@@ -597,7 +610,7 @@ def _facebook_countries(
     for row in _body(resp).get("data") or []:
         values = [obj(obj(v).get("value")) for v in obj(row).get("values") or []]
         _add_counts(fans, next((v for v in reversed(values) if v), {}))  # the newest day that has any
-    if not _put_audience(out, fans, "followers", day):
+    if not _put_audience(out, "facebook", fans, "followers", day):
         log("info", "money.audience_empty", platform="facebook", metric=FACEBOOK_FOLLOWER_COUNTRIES)
 
 

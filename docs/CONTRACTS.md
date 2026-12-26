@@ -26464,7 +26464,8 @@ most, where my viewers are from ... which countries they're from".
 
   No new permission. Meta answers only with at least 100 people counted. In production (2026-12-25) it refused both Reel
   numbers and `page_fans_country`, which it removed (2025-11-15) for `page_follows_country`. Logged:
-  `money.audience_refused`, `money.audience_empty`, `money.audience_keys`.
+  `money.audience` (it worked: basis, rows), `money.audience_refused`, `money.audience_empty`, `money.audience_keys`.
+  A second run on the same day keeps that day's countries when its own read brings none.
 * **123.2 Stored.** Added to `ACCTSTAT#instagram|facebook#{day}`: `audience {basis, asOf, total, rows: [{country,
   count}]}`, at most 45 rows. Only two-letter codes.
 * **123.3 Answer.** An added field on `GET /v1/stats`: `viewers {days 28, total {rows: [{country, share}], coverage,
@@ -26644,4 +26645,7 @@ Same answer, small read.
 * YouTube disconnect, clip delete and member removal delete it with the snapshots.
 * Any AWS throttle answers 503 `busy` with `retryAfter` and `Retry-After`, not 500.
 * The page: live messages and the poll load at most once in 30 s; after failures 1, 2, 4, then 5 minutes. The last
-  numbers stay.
+  numbers stay. The poll: every 15 minutes while live, else every minute. Behind Clips Funded it does not load; it
+  asks once on return.
+* One post's failed summary never stops the next (`statdays.post_failed`; five in a row end that run's part). Logged
+  as counts: `statdays.backfill`, `stats.statday_missing` (posts, items, ms).

@@ -61,6 +61,7 @@ from .winners import Group, Measured, groups, judge, needed, recent, settle, ver
 
 Item = dict[str, Any]
 PLATFORMS = ("youtube", "tiktok", "instagram", "facebook", "x")
+STATDAY_FAILURES = 5  # this many posts failing in a row is a throttle or an outage: stop asking
 
 
 @dataclass
@@ -441,12 +442,21 @@ def _statdays(
     keep = deps.budget_seconds / 2 if keep is None else keep
     ttl_days = stats_config.load().snapshot_ttl_days
     summaries = statdays.load(deps.store, db.user_pk(user_id))
-    done = 0
+    done = failed = 0
     for post in posts:
         if _left(deps, started) < keep:
             break
-        if statdays.needs_backfill(post, summaries.get(str(post.get("postId"))), now, ttl_days):
+        try:
+            if not statdays.needs_backfill(post, summaries.get(str(post.get("postId"))), now, ttl_days):
+                continue
             done += statdays.backfill(deps.store, post, now, ttl_days)
+            failed = 0
+        except Exception as e:  # one post never stops the newer ones
+            log("warning", "statdays.post_failed", postId=str(post.get("postId")), error=type(e).__name__)
+            failed += 1
+            if failed >= STATDAY_FAILURES:
+                log("warning", "statdays.stopped", failures=failed)
+                break
     if done:
         log("info", "statdays.backfill", posts=done)
 

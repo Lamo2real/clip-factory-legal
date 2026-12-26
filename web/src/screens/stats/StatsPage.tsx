@@ -2,7 +2,8 @@
 // each platform is heading. Simple first, more on the way down: views (the hero), three big figures and five small
 // ones; if you were monetized; views per day; where the viewers are; cost and value; what works; the journey; markets; the forecast; what the words mean. "Save
 // PDF" prints it as a handout (stats.css @media print). Live: a new post reads the numbers again; otherwise it looks
-// again every minute. One small celebration when a journey step turns on track. Money is never converted: USD.
+// again every 15 minutes (every minute without the live connection), and not at all while hidden behind Clips Funded.
+// One small celebration when a journey step turns on track. Money is never converted: USD.
 import "../../styles/stats.css";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
@@ -10,10 +11,11 @@ import { loadStats, STATS_CACHE, STATS_DAYS } from "../loaders.ts";
 import type { StatsBenchmarks, StatsDays, StatsJourneyState, StatsView } from "../../api/types.ts";
 import { ApiError } from "../../api/errors.ts";
 import { useSessionIfAny } from "../../app/session.tsx";
+import { useAppActive } from "../../app/shell.ts";
 import { Button, Empty, ErrorPanel, LinkButton, PageHeader, Segmented, Skeleton } from "../../components/ui.tsx";
 import { celebrate } from "../../lib/celebrate.ts";
 import { usePoll, useLoad } from "../../lib/hooks.ts";
-import { useLiveEvents } from "../../lib/live.ts";
+import { useLiveEvents, useLiveStatus } from "../../lib/live.ts";
 import { audienceLine, longDay, summaryLine, turnedOnTrack } from "../../lib/statsView.ts";
 import { CostValue } from "./CostValue.tsx";
 import { Definitions } from "./Definitions.tsx";
@@ -104,12 +106,19 @@ const GAP_MS = 30_000;
 /** After a failure: this long, doubling each time, at most `MAX_WAIT_MS` (or longer when the server asks). */
 const FIRST_WAIT_MS = 60_000;
 const MAX_WAIT_MS = 5 * 60_000;
+/** How often the page looks again: the numbers change every 15 minutes, so that often while live news arrives. */
+const LIVE_EVERY_MS = 15 * 60_000;
+const OFFLINE_EVERY_MS = 60_000;
+/** Back from behind Clips Funded, numbers older than this are asked for again. */
+const STALE_MS = 60_000;
 
 /** How the page's loads are going: `notBefore` is the earliest moment it may start one by itself. */
 interface Calm {
   loading: number;
   failures: number;
   notBefore: number;
+  /** When a load last succeeded (at first: when the page opened, as it may open on numbers just loaded). */
+  loadedAt: number;
 }
 
 async function calmly<T>(calm: Calm, load: () => Promise<T>): Promise<T> {
@@ -117,7 +126,8 @@ async function calmly<T>(calm: Calm, load: () => Promise<T>): Promise<T> {
   try {
     const value = await load();
     calm.failures = 0;
-    calm.notBefore = Date.now() + GAP_MS;
+    calm.loadedAt = Date.now();
+    calm.notBefore = calm.loadedAt + GAP_MS;
     return value;
   } catch (e) {
     const wait = Math.min(FIRST_WAIT_MS * 2 ** calm.failures++, MAX_WAIT_MS);
@@ -132,20 +142,37 @@ async function calmly<T>(calm: Calm, load: () => Promise<T>): Promise<T> {
 /**
  * The reload that live messages and the poll ask for (§129): however often they ask, at most one is waiting, none
  * overlaps a load, and failures space them out. The last numbers stay on screen. Try again and saving load at once.
+ * While Clip Factory is not `active` none starts; back again, it asks once if one was skipped or the numbers are old.
  */
-function useCalmReload(calm: RefObject<Calm>, reload: () => Promise<void>): () => void {
+function useCalmReload(calm: RefObject<Calm>, reload: () => Promise<void>, active: boolean): () => void {
+  const activeNow = useRef(active);
+  activeNow.current = active;
+  const skipped = useRef(false);
+  const wasAway = useRef(false);
+  const alive = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
       clearTimeout(timer.current);
       timer.current = undefined;
-    },
-    [],
-  );
+    };
+  }, []);
   // When the waiting timer fires: a load that succeeds meanwhile (Try again, another period) brings it forward.
   const due = useRef(0);
-  return useCallback(() => {
+  const ask = useCallback(() => {
+    if (!alive.current) return;
+    if (!activeNow.current) {
+      skipped.current = true;
+      return;
+    }
     const run = () => {
+      if (!activeNow.current) {
+        timer.current = undefined;
+        skipped.current = true;
+        return;
+      }
       const c = calm.current;
       const wait = c.loading ? SETTLE_MS : c.notBefore - Date.now();
       if (wait > 0) {
@@ -166,6 +193,17 @@ function useCalmReload(calm: RefObject<Calm>, reload: () => Promise<void>): () =
     }
     schedule(wait);
   }, [calm, reload]);
+  useEffect(() => {
+    if (!active) {
+      wasAway.current = true;
+      return;
+    }
+    if (!wasAway.current) return;
+    wasAway.current = false;
+    if (skipped.current || Date.now() - calm.current.loadedAt > STALE_MS) ask();
+    skipped.current = false;
+  }, [active, ask, calm]);
+  return ask;
 }
 
 /** `page` "people" is the sub page "Your users" (§126). */
@@ -194,10 +232,20 @@ function OwnerStats() {
       // Storage refused: the choice lasts for this page only.
     }
   };
-  const calm = useRef<Calm>({ loading: 0, failures: 0, notBefore: 0 });
-  const load = useCallback(() => calmly(calm.current, () => loadStats(days)), [days]);
+  const calm = useRef<Calm>({ loading: 0, failures: 0, notBefore: 0, loadedAt: Date.now() });
+  const retry = useRef<() => void>(() => undefined);
+  // A load that failed is asked for again after its wait, not at the next look 15 minutes on.
+  const load = useCallback(
+    () =>
+      calmly(calm.current, () => loadStats(days)).catch((e: unknown) => {
+        retry.current();
+        throw e;
+      }),
+    [days],
+  );
   const { data, error, reload } = useLoad<StatsView>(load, String(days), STATS_CACHE);
-  const ask = useCalmReload(calm, reload);
+  const ask = useCalmReload(calm, reload, useAppActive());
+  retry.current = ask;
   const session = useSessionIfAny();
 
   useLiveEvents(
@@ -206,7 +254,7 @@ function OwnerStats() {
     },
     ask,
   );
-  usePoll(async () => ask(), data !== null, 60_000);
+  usePoll(async () => ask(), data !== null, useLiveStatus() === "live" ? LIVE_EVERY_MS : OFFLINE_EVERY_MS);
 
   // One small celebration when a journey step turns on track (never on the first look).
   const [printing, print] = usePrinting();

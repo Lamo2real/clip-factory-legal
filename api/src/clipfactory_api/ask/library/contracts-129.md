@@ -17,4 +17,7 @@ Same answer, small read.
 * YouTube disconnect, clip delete and member removal delete it with the snapshots.
 * Any AWS throttle answers 503 `busy` with `retryAfter` and `Retry-After`, not 500.
 * The page: live messages and the poll load at most once in 30 s; after failures 1, 2, 4, then 5 minutes. The last
-  numbers stay.
+  numbers stay. The poll: every 15 minutes while live, else every minute. Behind Clips Funded it does not load; it
+  asks once on return.
+* One post's failed summary never stops the next (`statdays.post_failed`; five in a row end that run's part). Logged
+  as counts: `statdays.backfill`, `stats.statday_missing` (posts, items, ms).

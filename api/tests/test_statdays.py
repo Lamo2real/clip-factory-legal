@@ -17,6 +17,7 @@ import pytest
 
 from clipfactory_api import daily, db, statdays
 from clipfactory_api.clock import iso
+from clipfactory_api.errors import ApiError
 from clipfactory_api.ids import ulid
 from clipfactory_api.routes import kpis as route
 from clipfactory_api.stats import config, handler, refresh
@@ -280,6 +281,76 @@ def test_the_daily_run_backfills_posts_from_before(store: db.Store) -> None:
     daily._statdays(deps, USER, [post], NOW, 0.0)
     item = store.get(PK, statdays.sk(post["postId"]))
     assert (item or {}).get("from") == ""
+
+
+def logged(out: str, event: str) -> list[dict[str, Any]]:
+    return [line for line in map(json.loads, out.splitlines()) if line["event"] == event]
+
+
+def backfill_posts(store: db.Store, count: int) -> list[dict[str, Any]]:
+    at = iso(NOW - timedelta(days=1))
+    posts = [put_post(store, "c", NOW - timedelta(days=20 - n), lastSnapshotAt=at) for n in range(count)]
+    for post in posts:
+        store.put({"pk": PK, "sk": db.stat_sk(post["postId"], at), "at": at, "views": 4})
+    return posts
+
+
+def test_one_failing_post_does_not_stop_the_newer_ones(
+    store: db.Store, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    posts = backfill_posts(store, 3)
+    real = statdays.backfill
+
+    def middle_raises(s: db.Store, post: Any, now: Any, ttl_days: int) -> bool:
+        if post["postId"] == posts[1]["postId"]:
+            raise ValueError("bad item")
+        return real(s, post, now, ttl_days)
+
+    monkeypatch.setattr(statdays, "backfill", middle_raises)
+    deps: Any = SimpleNamespace(store=store, budget_seconds=600.0, monotonic=lambda: 0.0)
+    daily._statdays(deps, USER, posts, NOW, 0.0)
+    assert [bool(store.get(PK, statdays.sk(p["postId"]))) for p in posts] == [True, False, True]
+    [line] = logged(capsys.readouterr().out, "statdays.post_failed")
+    assert (line["postId"], line["error"]) == (posts[1]["postId"], "ValueError")
+
+
+def test_the_backfill_stops_after_five_failures_in_a_row(
+    store: db.Store, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    posts = backfill_posts(store, 8)
+    asked: list[str] = []
+
+    def down(s: db.Store, post: Any, now: Any, ttl_days: int) -> bool:
+        asked.append(post["postId"])
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(statdays, "backfill", down)
+    deps: Any = SimpleNamespace(store=store, budget_seconds=600.0, monotonic=lambda: 0.0)
+    daily._statdays(deps, USER, posts, NOW, 0.0)
+    assert len(asked) == 5
+    assert len(logged(capsys.readouterr().out, "statdays.stopped")) == 1
+
+
+def test_reading_missing_snapshots_is_logged_once(
+    store: db.Store, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    posts = backfill_posts(store, 2)
+    statdays.snapshots(store, PK, posts, NOW)
+    [line] = logged(capsys.readouterr().out, "stats.statday_missing")
+    assert (line["posts"], line["items"]) == (2, 2)
+    assert isinstance(line["ms"], int)
+
+    for post in posts:
+        statdays.backfill(store, post, NOW, TTL)
+    statdays.snapshots(store, PK, posts, NOW)
+    assert logged(capsys.readouterr().out, "stats.statday_missing") == []
+
+    store.delete(PK, statdays.sk(posts[0]["postId"]))
+    monkeypatch.setattr(statdays, "READ_SECONDS", -1.0)
+    with pytest.raises(ApiError):
+        statdays.snapshots(store, PK, posts, NOW)
+    [line] = logged(capsys.readouterr().out, "stats.statday_missing")
+    assert (line["posts"], line["items"]) == (1, 0)
 
 
 def test_a_post_that_never_had_a_snapshot_is_read_only_until_the_daily_run(store: db.Store, table: FastTable) -> None:
