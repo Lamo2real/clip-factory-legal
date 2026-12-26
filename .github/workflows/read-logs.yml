@@ -79,6 +79,9 @@ jobs:
                           clipId, clipIds, where, awsCode, method, path, basis, metric, periods,
                           rows: (.rows | if type == "number" then . else null end),
                           skipped: (.skipped | if type == "number" then . else null end),
+                          posts: (.posts | if type == "number" then . else null end),
+                          items: (.items | if type == "number" then . else null end),
+                          ms: (.ms | if type == "number" then . else null end),
                           platforms: (.platforms | if type == "number" then . else null end),
                           errors: (.errors | if type == "number" then . else null end),
                           done: (.done | if type == "number" or type == "boolean" then . else null end),
@@ -188,7 +191,8 @@ jobs:
           # campaigns.* from cf-prod-campaigns. Auto-posting (§46): autopost.* from cf-prod-autopost (the hourly run) and
           # cf-prod-api (Practice run now, Private test run). The regex matches the JSON "event" value, also when Lambda
           # wraps the line. Money (§25): money.* and money.audience_* (countries: the basis, the metric, Meta's error code;
-          # only counts and states, never an amount or a name) from cf-prod-money.
+          # only counts and states, never an amount or a name) from cf-prod-money. Statistics (§129): stats.statday_* and statdays.*
+          # (posts, items, ms: counts only) from cf-prod-api and cf-prod-stats; the daily run's are below.
           for fn in cf-prod-job-flow cf-prod-api cf-prod-clip-flow cf-prod-hooks cf-prod-campaigns cf-prod-stats cf-prod-autopost cf-prod-money; do
             echo "::group::/aws/lambda/$fn: job, posting, connect, Content Rewards, auto-posting and money events, errors, timeouts"
             if [ -z "$(aws logs describe-log-groups --log-group-name-prefix "/aws/lambda/$fn" \
@@ -196,11 +200,24 @@ jobs:
               echo "no log group /aws/lambda/$fn"; echo "::endgroup::"; continue
             fi
             query "/aws/lambda/$fn" "fields @timestamp, @logStream, @message
-              | filter @message like /(?i)error|exception|traceback|timeout|timed out|job_flow\\.|clip_flow\\.|publish\\.|oauth\\.|hooks\\.|secrets\\.|callback|heartbeat|retry|event\\W{1,8}(cr|campaigns|autopost|money)\\./
+              | filter @message like /(?i)error|exception|traceback|timeout|timed out|job_flow\\.|clip_flow\\.|publish\\.|oauth\\.|hooks\\.|secrets\\.|callback|heartbeat|retry|event\\W{1,8}(cr|campaigns|autopost|money|statdays)\\.|stats\\.statday_/
               $job_filter
               | sort @timestamp asc | limit 2000"
             echo "::endgroup::"
           done
+
+          # The daily run (cf-prod-learn): only its statdays.* counts (§129), none of its other lines.
+          fn=cf-prod-learn
+          echo "::group::/aws/lambda/$fn: Statistics summaries (posts summarised, posts failed)"
+          if [ -z "$(aws logs describe-log-groups --log-group-name-prefix "/aws/lambda/$fn" \
+                --query "logGroups[?logGroupName=='/aws/lambda/$fn'].logGroupName" --output text)" ]; then
+            echo "no log group /aws/lambda/$fn"
+          else
+            query "/aws/lambda/$fn" "fields @timestamp, @logStream, @message
+              | filter @message like /event\\W{1,8}statdays\\./
+              | sort @timestamp asc | limit 500"
+          fi
+          echo "::endgroup::"
 
           # Live-progress WebSocket Lambda: connect, disconnect, message, route, timeout and error lines.
           ws=/aws/lambda/cf-prod-ws

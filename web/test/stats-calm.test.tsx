@@ -4,18 +4,22 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "../src/api/errors.ts";
 import { buildStats } from "../src/api/mock/kpis.ts";
 import type { LiveEvent, StatsDays } from "../src/api/types.ts";
+import { PaneContext } from "../src/app/shell.ts";
 import { forgetLoaded } from "../src/lib/hooks.ts";
+import type { LiveStatus } from "../src/lib/live.ts";
 import { StatsPage } from "../src/screens/stats/StatsPage.tsx";
 
 // §129: one owner's page once asked 31 times in a minute, and every ask failed.
 const getStats = vi.fn(async (days: StatsDays) => buildStats("owner", days, Date.now()));
 let heard: (e: LiveEvent) => void = () => undefined;
+let status: LiveStatus = "off";
 vi.mock("../src/api/index.ts", async (orig) => ({ ...(await orig<object>()), api: () => ({ getStats }) }));
 vi.mock("../src/lib/live.ts", async (orig) => ({
   ...(await orig<object>()),
   useLiveEvents: (onEvent: (e: LiveEvent) => void) => {
     heard = onEvent;
   },
+  useLiveStatus: () => status,
 }));
 
 let host: HTMLDivElement;
@@ -26,6 +30,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   getStats.mockReset();
   getStats.mockImplementation(async (days: StatsDays) => buildStats("owner", days, Date.now()));
+  status = "off";
   forgetLoaded();
   sessionStorage.clear();
   host = document.createElement("div");
@@ -91,4 +96,96 @@ it("lets a load that succeeds cut a long back-off short", async () => {
   await posts(1);
   await pass(40_000);
   expect(getStats.mock.calls.length).toBeGreaterThan(after);
+});
+
+it("looks again every minute without the live connection", async () => {
+  await act(async () => root.render(<StatsPage />));
+  await pass(0);
+  await pass(63_000);
+  expect(getStats).toHaveBeenCalledTimes(2);
+});
+
+it("looks again only every 15 minutes while live", async () => {
+  status = "live";
+  await act(async () => root.render(<StatsPage />));
+  await pass(0);
+  await pass(14 * 60_000);
+  expect(getStats).toHaveBeenCalledTimes(1);
+  await pass(63_000);
+  expect(getStats).toHaveBeenCalledTimes(2);
+});
+
+/** The page in Clip Factory's pane: `active` false is hidden behind Clips Funded. */
+const show = (active: boolean) =>
+  act(async () =>
+    root.render(
+      <PaneContext.Provider value={{ active, clipsMounted: true, hosted: true }}>
+        <StatsPage />
+      </PaneContext.Provider>,
+    ),
+  );
+
+it("loads nothing while hidden behind Clips Funded, and asks once on the return", async () => {
+  await show(true);
+  await pass(0);
+  await show(false);
+  await posts(5);
+  await pass(5 * 60_000);
+  expect(getStats).toHaveBeenCalledTimes(1);
+
+  await show(true);
+  await pass(3_000);
+  expect(getStats).toHaveBeenCalledTimes(2);
+  await pass(20_000);
+  expect(getStats).toHaveBeenCalledTimes(2);
+});
+
+it("asks on a quick return only when something was skipped, even a load already waiting", async () => {
+  status = "live";
+  await show(true);
+  await pass(0);
+  await show(false);
+  await pass(10_000);
+  await show(true);
+  await pass(5_000);
+  expect(getStats).toHaveBeenCalledTimes(1);
+
+  await posts(1); // waits for the gap between loads
+  await show(false);
+  await pass(20_000);
+  expect(getStats).toHaveBeenCalledTimes(1);
+  await show(true); // 35 s after the load: not old, but one was skipped
+  await pass(3_000);
+  expect(getStats).toHaveBeenCalledTimes(2);
+});
+
+it("asks on the return when the numbers are older than a minute", async () => {
+  status = "live";
+  await show(true);
+  await pass(0);
+  await show(false);
+  await pass(61_000);
+  await show(true);
+  await pass(3_000);
+  expect(getStats).toHaveBeenCalledTimes(2);
+});
+
+it("asks again after a failure's wait while live, not 15 minutes later, and never once closed", async () => {
+  status = "live";
+  await act(async () => root.render(<StatsPage />));
+  await pass(0);
+  getStats.mockRejectedValueOnce(new ApiError(503, "busy", "Busy right now."));
+  await posts(1);
+  await pass(31_000);
+  expect(getStats).toHaveBeenCalledTimes(2);
+  await pass(62_000);
+  expect(getStats).toHaveBeenCalledTimes(3);
+
+  getStats.mockRejectedValueOnce(new ApiError(503, "busy", "Busy right now."));
+  await posts(1);
+  await pass(31_000);
+  expect(getStats).toHaveBeenCalledTimes(4);
+  await act(async () => root.render(<div />));
+  await pass(10 * 60_000);
+  expect(getStats).toHaveBeenCalledTimes(4);
 });

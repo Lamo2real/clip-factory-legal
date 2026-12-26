@@ -1,5 +1,5 @@
 {
- "version": "85d8ccd37715",
+ "version": "c22cb7a14a85",
  "parts": [
   {
    "id": "app-map",
@@ -759,7 +759,7 @@
    "id": "contracts-123",
    "title": "CONTRACTS: 123. Where the viewers are (owner request, 2026-12-25)",
    "line": "The owner: \"add something to my statistics, which is per platform where I have most, and also in total where I have",
-   "chars": 2452
+   "chars": 2584
   },
   {
    "id": "contracts-124",
@@ -801,7 +801,7 @@
    "id": "contracts-129",
    "title": "CONTRACTS: 129. Statistics reads a little (2026-12-26)",
    "line": "Same answer, small read.",
-   "chars": 1456
+   "chars": 1773
   },
   {
    "id": "adr-01",

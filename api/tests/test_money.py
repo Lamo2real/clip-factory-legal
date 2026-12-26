@@ -280,6 +280,95 @@ def test_facebook_countries_all_refused_leave_no_guess(last: Any, fake_http: Fak
     assert not any("page_fans_country" in u for u in fake_http.urls)  # removed by Meta
 
 
+# --- country reads are never silent, and a later failure keeps the day's countries ------------------------------
+
+
+def logged(capsys: pytest.CaptureFixture[str], prefix: str = "money.audience") -> list[dict[str, Any]]:
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
+    return [{k: v for k, v in x.items() if k != "ts"} for x in lines if x["event"].startswith(prefix)]
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ((200, COUNTRIES), {"level": "info", "event": "money.audience", "basis": "views", "rows": 2}),
+        ((200, report(["country", "views"], [])), {"level": "info", "event": "money.audience_empty", "basis": "views"}),
+        (yt_error(403, "forbidden"), {"level": "warning", "event": "money.audience_refused", "code": "403"}),
+    ],
+)
+def test_youtube_countries_say_what_happened(
+    answer: Any,
+    expected: dict[str, Any],
+    deps: MoneyDeps,
+    store: db.Store,
+    fake_http: FakeHttp,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    connect(store, "youtube", YT_SCOPES, account_id="UC1")
+    fake_http.answers.extend(yt_answers(countries=answer))
+    collect.run_platform(deps, USER, "youtube", now=NOW, country=None)
+    assert logged(capsys) == [{**expected, "platform": "youtube"}]
+
+
+def test_instagram_countries_say_when_every_metric_is_empty_or_one_is_used(
+    fake_http: FakeHttp, capsys: pytest.CaptureFixture[str]
+) -> None:
+    empty = (200, {"data": []})
+    fake_http.answers.extend([(200, {"followers_count": 5}), empty, empty, empty])
+    sources.read_instagram(fake_http, "t", user_id="1784", graph_version="v27.0", now=NOW)
+    assert logged(capsys) == [{"level": "info", "event": "money.audience_empty", "platform": "instagram"}]
+    fake_http.answers.extend([(200, {"followers_count": 5}), ig_countries(SE=3)])
+    sources.read_instagram(fake_http, "t", user_id="1784", graph_version="v27.0", now=NOW)
+    used = {"level": "info", "event": "money.audience", "platform": "instagram", "basis": "reached", "rows": 1}
+    assert logged(capsys) == [used]
+
+
+def test_facebook_reel_network_error_still_asks_for_the_followers(
+    fake_http: FakeHttp, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fans = (200, {"data": [{"name": "page_follows_country", "values": [{"value": {"SE": 7}}]}]})
+    # One failed call per metric, never one per Reel (fb_read checks every answer was used).
+    out = fb_read(fake_http, NetworkError("down"), NetworkError("down"), fans)
+    assert out.snapshot["audience"]["basis"] == "followers"
+    lines = logged(capsys)
+    assert [x["event"] for x in lines] == ["money.audience_failed"] * 2 + ["money.audience"]
+    assert lines[0]["error"] == "NetworkError"
+
+
+@pytest.mark.parametrize(("reconnected", "kept"), [(False, True), (True, False)])
+def test_a_later_failed_country_read_keeps_the_days_countries_of_the_same_account(
+    reconnected: bool, kept: bool, deps: MoneyDeps, store: db.Store, fake_http: FakeHttp
+) -> None:
+    connect(store, "youtube", YT_SCOPES, account_id="UC1")
+    fake_http.answers.extend(yt_answers())
+    collect.run_platform(deps, USER, "youtube", now=NOW, country=None)
+    later = NOW + timedelta(hours=2)
+    if reconnected:
+        fields = {"accountId": "UC2", "scopes": YT_SCOPES, "connectedAt": (NOW + timedelta(hours=1)).isoformat()}
+        setup.put_account(store, USER, "youtube", "connected", now=later, fields=fields)
+    fake_http.answers.extend(yt_answers(countries=NetworkError("down")))
+    collect.run_platform(deps, USER, "youtube", now=later, country=None)
+    [snap] = store.query_all(db.user_pk(USER), money.acctstat_prefix("youtube"))
+    assert snap["subscribers"] == 812
+    assert ("countries" in snap) is kept
+    if kept:
+        assert (snap["countriesViews"], snap["countriesAsOf"]) == (1000, "2026-11-17")
+        assert snap["countries"][0]["country"] == "SE"
+
+
+def test_a_later_run_without_an_audience_keeps_the_days_audience(
+    deps: MoneyDeps, store: db.Store, fake_http: FakeHttp
+) -> None:
+    connect(store, "instagram", [], account_id="1784")
+    fake_http.answers.extend([(200, {"followers_count": 500}), ig_countries(SE=30)])
+    collect.run_platform(deps, USER, "instagram", now=NOW, country=None)
+    fake_http.answers.extend([(200, {"followers_count": 501}), NetworkError("down")])
+    collect.run_platform(deps, USER, "instagram", now=NOW + timedelta(hours=2), country=None)
+    [snap] = store.query_all(db.user_pk(USER), money.acctstat_prefix("instagram"))
+    assert snap["followers"] == 501
+    assert snap["audience"]["rows"] == [{"country": "SE", "count": 30}]
+
+
 # --- YouTube: the state matrix ---------------------------------------------------------------------------------
 
 
