@@ -55,7 +55,7 @@ def lesson(text: str, creator: str = ME, status: str = "active", **kw: Any) -> d
         "status": status,
         "text": text,
         "supportPostIds": ["P1"],
-        "expiresAt": "2027-01-01T00:00:00.000Z",
+        "expiresAt": "2099-01-01T00:00:00.000Z",
         **kw,
     }
 
