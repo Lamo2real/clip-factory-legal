@@ -59,9 +59,9 @@ describe("the TikTok helper download", () => {
     expect(HELPER_STEPS).toHaveLength(3);
     expect(GATEKEEPER_STEPS.length).toBeGreaterThan(0);
   });
-  it("only a Mac can run it, and the others are told kindly", () => {
-    expect(canRunHelper("mac")).toBe(true);
-    for (const os of ["windows", "linux", "ios", "android", "chromeos", "unknown"] as const) expect(canRunHelper(os)).toBe(false);
+  it("only a Mac or a Windows PC can run it, and the others are told kindly", () => {
+    for (const os of ["mac", "windows"] as const) expect(canRunHelper(os)).toBe(true);
+    for (const os of ["linux", "ios", "android", "chromeos", "unknown"] as const) expect(canRunHelper(os)).toBe(false);
     expect(HELPER_MAC_ONLY).toMatch(/Mac/);
     expect(HELPER_MAC_ONLY).toMatch(/Windows/);
   });

@@ -1,6 +1,7 @@
 // Auto-posting's words (docs/CONTRACTS.md §46.2, §46.12): the result line under the controls and its warnings, the
 // local "Sun 15:00" times, where the clips go, the Recent lines, the Review card's line, Home's hint and the post-row
 // words in Library and on the clip page. Pure: no screen, no api.
+import { say } from "./helperComputer.ts";
 import type { AutoPostSettings, AutoRun, Clip, PerfStatus, Platform, Post } from "../api/types.ts";
 import { PLATFORM_LABEL, PLATFORM_ORDER, plural, shortDate } from "./format.ts";
 import { failedForPublicAccount } from "./tiktokYourself.ts";
@@ -161,7 +162,7 @@ export interface RunLine {
 
 /** §47: TikTok with the owner's Mac: "TikTok (your Mac)" while it waits or works, "TikTok (your Mac stopped)". */
 const macPart = (p: AutoRun["clips"][number]["posts"][number]) =>
-  `${PLATFORM_LABEL[p.platform]} (${p.mac === "stopped" ? "your Mac stopped" : "your Mac"})`;
+  `${PLATFORM_LABEL[p.platform]} (${say(p.mac === "stopped" ? "your Mac stopped" : "your Mac")})`;
 
 /** ✓ posted, ✗ didn't work, … still on its way. */
 const mark = (status: Post["status"]) => (status === "posted" ? "✓" : status === "failed" ? "✗" : "…");
@@ -174,10 +175,10 @@ const mark = (status: Post["status"]) => (status === "posted" ? "✓" : status =
  */
 export function runLines(run: AutoRun, now: number = Date.now()): RunLine[] {
   const lead = run.mode === "private" ? "Private test" : timeWords(run.at, now);
-  if (!run.clips.length) return [{ key: run.runId, text: `${lead} · ${run.note ?? "Nothing posted."}`, opens: [] }];
+  if (!run.clips.length) return [{ key: run.runId, text: `${lead} · ${say(run.note ?? "Nothing posted.")}`, opens: [] }];
   return run.clips.map((c, i) => {
     const key = `${run.runId}:${c.clipId}:${i}`;
-    if (c.outcome === "skipped") return { key, text: `${lead} · ${quoted(c.hook)}: ${c.reason ?? "Not sent."}`, opens: [] };
+    if (c.outcome === "skipped") return { key, text: `${lead} · ${quoted(c.hook)}: ${say(c.reason ?? "Not sent.")}`, opens: [] };
     if (run.mode === "practice" || c.outcome === "would_send") {
       const where = c.places.length ? ` to ${placeNames(c.places)}` : "";
       return { key, text: `${lead} · Practice: would post ${quoted(c.hook)}${where}.`, opens: [] };
@@ -220,7 +221,7 @@ export function reviewLine(
     if (!at) return a.practice ? PRACTICE_IN_LINE : null;
     return a.practice ? `Practice picks it ${at}. Nothing gets sent.` : `Goes up by itself ${at}. Throw it away to stop it.`;
   }
-  if (waiting) return `Auto-posting skips this one: ${waiting.reason} Upload it yourself.`;
+  if (waiting) return `Auto-posting skips this one: ${say(waiting.reason)} Upload it yourself.`;
   return null;
 }
 

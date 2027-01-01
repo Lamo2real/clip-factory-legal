@@ -21,6 +21,7 @@ would let the Mac go on.
 from __future__ import annotations
 
 import contextlib
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -65,6 +66,9 @@ MAC_BEATS_FROM = "1.1.0"
 # (its paths.js VERSION; the web's MAC_BRAND_FROM, web and helper tests pin them). An older helper would post a
 # labelled clip without its label, so it never claims one (``helper_brands``).
 MAC_BRAND_FROM = "1.3.0"
+# The helper also runs on a Windows PC (1.5.0): its device id starts "pc-" (a Mac's "mac-"). Stored reasons and wire
+# texts keep saying "Mac" (some are matched by text); only what a person reads says "PC" (``helper_words``).
+WINDOWS_DEVICE = "pc-"
 # The internal fields that make a post a Mac post (§47): its state (public as ``mac``), who claimed it and its beat,
 # when an earlier try pressed Post and when the owner tried again after it (``macPressedBefore``, ``macAgainAt``: the
 # helper's never-twice guard reads them), what a Clip Factory post was before it was handed over (``beforeMac``), and
@@ -176,6 +180,23 @@ def helper_beats(item: Mapping[str, Any] | None) -> bool:
     ``MAC_BEATS_FROM`` (the helper on his Mac until it is installed again)."""
     said = _version(item.get("version")) if item else None
     return said is None or said >= (_version(MAC_BEATS_FROM) or ())
+
+
+def computer_of(device: Any) -> str:
+    """The helper's computer, ``"windows"`` or ``"mac"``, from its device id."""
+    return "windows" if str(device or "").startswith(WINDOWS_DEVICE) else "mac"
+
+
+def helper_computer(item: Mapping[str, Any]) -> str:
+    """``computer_of`` a helper item: the one that stopped while it needs the owner (``needsYouDevice``, which the
+    other computer's ping never overwrites), else the one that checked in last."""
+    stopper = item.get("needsYouDevice") if item.get("state") == "needs_you" else None
+    return computer_of(stopper or item.get("device"))
+
+
+def helper_words(text: str, computer: str) -> str:
+    """A TikTok helper text as a person reads it: "Mac" is "PC" on Windows. Only for the helper's own texts."""
+    return re.sub(r"\bMac\b", "PC", text) if computer == "windows" else text
 
 
 def helper_brands(version: Any) -> bool:

@@ -33,7 +33,14 @@ from .. import db, mojibake
 from ..clock import iso, parse
 from ..errors import ApiError, bad_request, conflict, not_found
 from ..log import log
-from ..tiktok_self import MAC_BEAT_STALE, MAC_CLAIM_MAX, beat_fresh, mac_beat, window_over
+from ..tiktok_self import (
+    MAC_BEAT_STALE,
+    MAC_CLAIM_MAX,
+    beat_fresh,
+    helper_computer,
+    mac_beat,
+    window_over,
+)
 from . import guard, media, publish, story_posted
 from . import types as ws
 from .destinations import DestinationProblem, confirm_not_clips_update, story_sk, validate_destination
@@ -119,8 +126,8 @@ def helper_item(store: db.Store, user_id: str, workspace_id: str) -> Item | None
 
 
 def public_helper(item: Mapping[str, Any] | None) -> Item | None:
-    """``WsMacHelper``: when the Mac last checked in for this workspace and how it is (never its device id), and why
-    it needs the owner (``needsYouCode``, only while it does)."""
+    """``WsMacHelper``: when the Mac last checked in for this workspace and how it is (never its device id, only which
+    ``computer`` it is: ``mac`` or ``windows``), and why it needs the owner (``needsYouCode``, only while it does)."""
     if not item or not item.get("seenAt"):
         return None
     state = item.get("state")
@@ -128,6 +135,7 @@ def public_helper(item: Mapping[str, Any] | None) -> Item | None:
         "seenAt": str(item["seenAt"]),
         "state": state if state in HELPER_STATES else "ok",
         "setUp": item.get("setUp") is True,
+        "computer": helper_computer(item),
     }
     for key in ("reason", "version", "handle", "needsYouJobId", "needsYouStoryId"):
         if item.get(key):

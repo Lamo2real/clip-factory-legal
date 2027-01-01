@@ -4,6 +4,7 @@
 // Mac posts TikTok, every Review card but a campaign clip starts on these, TikTok too, with no tap, and his Mac posts
 // TikTok with what the clip's row says (§47.9): for a paid partnership he ticks Branded content on that clip's TikTok
 // row and the Mac adds TikTok's label. While it is off, TikTok's API rule still wants his own tap on each clip.
+import { useSay } from "../../lib/helperComputer.ts";
 import type { PostPreset, XReplies, YoutubePrivacy } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
 import { Dropdown } from "../../components/Dropdown.tsx";
@@ -30,6 +31,7 @@ export const MAC_PAID_STEPS = [
 ];
 
 export function MySettingsBranch() {
+  const say = useSay();
   const { me, saveSettings } = useSession();
   const setup = useSetup();
   const xReady = !!setup.data?.platforms.find((p) => p.platform === "x")?.ready;
@@ -104,7 +106,7 @@ export function MySettingsBranch() {
           <Toggle label="Comments" checked={tt.comments} onChange={(v) => save("tiktok", { comments: v })} />
           <Toggle label="Duet" checked={tt.duet} onChange={(v) => save("tiktok", { duet: v })} />
           <Toggle label="Stitch" checked={tt.stitch} onChange={(v) => save("tiktok", { stitch: v })} />
-          <p className="field__hint">{macPosts ? MAC_COMMERCIAL : `${COMMERCIAL_OFF} ${OWN_TAP}`}</p>
+          <p className="field__hint">{macPosts ? say(MAC_COMMERCIAL) : `${COMMERCIAL_OFF} ${OWN_TAP}`}</p>
           {/* Only for a paid partnership: the how-to waits in one fold. */}
           <details className="cr-fold" data-my="paid">
             <summary className="cr-fold__q">
@@ -115,7 +117,7 @@ export function MySettingsBranch() {
             <div className="cr-fold__body">
               <ul className="gstep__say">
                 {(macPosts ? MAC_PAID_STEPS : PAID_STEPS).map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>{say(line)}</li>
                 ))}
               </ul>
             </div>

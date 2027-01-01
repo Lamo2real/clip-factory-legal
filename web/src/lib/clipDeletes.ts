@@ -1,6 +1,7 @@
 // Clips the owner deleted (DELETE /v1/clips/{clipId}, owner request 2026-11-29: "Nothing should not be deletable.").
 // Like a job delete, nothing is sent while the 5-second Undo is up; the clip stays out of the Library (and every list
 // that asks) from the tap on, so a reload or a live event answered a moment before can never show it again.
+import { say } from "./helperComputer.ts";
 import { useSyncExternalStore } from "react";
 import { api } from "../api/index.ts";
 import { ApiError, friendlyMessage } from "../api/errors.ts";
@@ -64,7 +65,7 @@ export function joinNames(names: string[]): string {
 /** The kid-proof sentence while the clip is being posted (the server says the same with a 409), else null. */
 export function busyReason(clip: Pick<Clip, "status">, posts: readonly Pick<Post, "status" | "mac">[]): string | null {
   if (posts.some((p) => p.status === "mac" && p.mac?.state === "working")) {
-    return "Your Mac is posting this clip right now. Wait until it's done, then try again.";
+    return say("Your Mac is posting this clip right now. Wait until it's done, then try again.");
   }
   if (clip.status === "publishing" || posts.some((p) => p.status === "queued")) {
     return "This clip is being posted right now. Wait a minute, then try again.";

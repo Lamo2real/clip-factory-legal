@@ -3167,3 +3167,52 @@ def test_a_members_mac_can_never_retry_the_owners_press(call: Call, store: db.St
     body = {"device": DEVICE, "step": "pressing", "retryPress": True, "attempt": 1}
     assert call("POST", f"/v1/clips/{clip_id}/tiktok/mac/step", body, sub=OTHER)[0] == 404
     assert "macPressedAt" not in _raw_post(store, clip_id)
+
+
+# --- the helper on a Windows PC (device "pc-<uuid>") ------------------------------------------------------------------
+
+PC = "pc-0b9f6c1e-2d3a-4f5b-8c7d-1e2f3a4b5c6d"
+
+
+def test_the_computer_comes_from_the_device_id() -> None:
+    assert tiktok_self.computer_of(PC) == "windows"
+    for device in (DEVICE, "another-mac", "", None):
+        assert tiktok_self.computer_of(device) == "mac"
+
+
+def test_only_a_windows_computer_reads_pc() -> None:
+    text = "Your Mac is posting it. My Mac's Keychain. Macro stays."
+    assert tiktok_self.helper_words(text, "windows") == "Your PC is posting it. My PC's Keychain. Macro stays."
+    assert tiktok_self.helper_words(text, "mac") == text
+
+
+def test_version_1_5_0_passes_every_gate() -> None:
+    assert tiktok_self.helper_beats({"version": "1.5.0"})
+    assert tiktok_self.helper_brands("1.5.0")
+
+
+def test_a_windows_helper_checks_in_claims_and_is_named(call: Call, store: db.Store, table: FakeTable) -> None:
+    _mac_on(call)
+    assert call("POST", "/v1/tiktok/mac/ping", {"state": "ok", "device": PC, "version": "1.5.0"})[0] == 200
+    helper = call("GET", "/v1/tiktok/mac")[1]["helper"]
+    assert helper["computer"] == "windows"
+    assert "device" not in helper
+    clip = _mac_clip(store)
+    assert _claim(call, clip["clipId"], PC)[0] == 200
+    raw = _raw_tiktok(table, clip["clipId"])
+    assert raw is not None
+    assert raw["macDevice"] == PC
+
+
+@pytest.mark.parametrize(("stopper", "other", "computer"), [(PC, DEVICE, "windows"), (DEVICE, PC, "mac")])
+def test_a_hold_names_the_computer_that_stopped(
+    call: Call, store: db.Store, stopper: str, other: str, computer: str
+) -> None:
+    _mac_on(call)
+    clip = _mac_clip(store)
+    assert _claim(call, clip["clipId"], stopper)[0] == 200
+    body = {"device": stopper, "reason": "TikTok logged the helper out.", "needsYou": True}
+    assert call("POST", f"/v1/clips/{clip['clipId']}/tiktok/mac/stopped", body)[0] == 200
+    call("POST", "/v1/tiktok/mac/ping", {"state": "needs_you", "device": other, "reason": "x"})
+    helper = call("GET", "/v1/tiktok/mac")[1]["helper"]
+    assert (helper["state"], helper["computer"]) == ("needs_you", computer)

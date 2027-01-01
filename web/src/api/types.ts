@@ -814,6 +814,8 @@ export interface MacHelper {
   state: "ok" | "needs_you" | "paused";
   reason?: string;
   version?: string;
+  /** The computer the helper runs on, from its device id (absent: a Mac). */
+  computer?: "mac" | "windows";
   /** §47.8: whether a TikTok login is kept in the Mac's Keychain (absent: a helper from before it said). */
   login?: "saved" | "none";
   /** §47.8: the owner's Change or Forget, until the Mac did it. */

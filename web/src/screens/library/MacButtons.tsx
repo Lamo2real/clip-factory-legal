@@ -5,6 +5,7 @@
 // needs him, Start my Mac again while it is paused, the inline Add link (with Find it for me) on a post made without
 // its link, and It's on TikTok (with a quieter Try again once the Mac stopped looking, which asks first) when it is not
 // sure it posted: the Mac pressed Post but couldn't tell, or its post is stuck.
+import { useSay } from "../../lib/helperComputer.ts";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
@@ -72,6 +73,7 @@ export function useTikTokRowContext({ audited, needsMac }: { audited: boolean; n
 
 /** Try again on a stopped Mac post: back to the Mac at once. After the Mac pressed Post it also says it's not on TikTok. */
 export function MacTryAgain({ clip, mac, onKept, size = "sm" }: { clip: Pick<Clip, "clipId">; mac: Pick<PostMac, "pressedAt">; onKept: Kept; size?: Size }) {
+  const say = useSay();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const act = useAction("retry");
@@ -80,10 +82,10 @@ export function MacTryAgain({ clip, mac, onKept, size = "sm" }: { clip: Pick<Cli
     try {
       const out = await api().retryMac(clip.clipId, !!mac.pressedAt, true);
       onKept(out.clip, out.posts);
-      toast.success("Sent to your Mac again.", { group: "tiktok-mac" });
+      toast.success(say("Sent to your Mac again."), { group: "tiktok-mac" });
     } catch (e) {
       act.fail({ sound: false });
-      toast.error(friendlyMessage(e));
+      toast.error(say(friendlyMessage(e)));
     } finally {
       setBusy(false);
     }
@@ -103,6 +105,7 @@ export function MacTryAgain({ clip, mac, onKept, size = "sm" }: { clip: Pick<Cli
  * words and the toast. The server's refusal (a closed campaign, say) is the toast.
  */
 export function PostWithMyMac({ clip, onKept, size = "sm", label }: { clip: Pick<Clip, "clipId">; onKept: Kept; size?: Size; label?: string }) {
+  const say = useSay();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const act = useAction("send");
@@ -112,15 +115,15 @@ export function PostWithMyMac({ clip, onKept, size = "sm", label }: { clip: Pick
       const [result] = await api().sendToMac([clip.clipId], true);
       if (!result?.sent) {
         act.fail({ sound: false });
-        toast.error(result?.reason ?? "Your Mac couldn't take this clip.");
+        toast.error(say(result?.reason ?? "Your Mac couldn't take this clip."));
         return;
       }
       const [posts, fresh] = await Promise.all([api().listPosts(clip.clipId), api().getClip(clip.clipId)]);
       onKept(fresh, posts);
-      toast.success(postWithMacToast(label), { group: "tiktok-mac" });
+      toast.success(say(postWithMacToast(label)), { group: "tiktok-mac" });
     } catch (e) {
       act.fail({ sound: false });
-      toast.error(friendlyMessage(e));
+      toast.error(say(friendlyMessage(e)));
     } finally {
       setBusy(false);
     }
@@ -128,7 +131,7 @@ export function PostWithMyMac({ clip, onKept, size = "sm", label }: { clip: Pick
   return (
     <span className="post__retry">
       <Button size={size} variant="glass" icon="monitor" act={act} loading={busy} onClick={() => void press()}>
-        Post with my Mac
+        {say("Post with my Mac")}
       </Button>
     </span>
   );
@@ -140,10 +143,11 @@ export function PostWithMyMac({ clip, onKept, size = "sm", label }: { clip: Pick
  * words for a Turn on that stands away from TikTok's row (the clip page's actions), so it says what it turns on.
  */
 export function TurnOnMac({ href, size = "sm", open = false, label = "Turn on" }: { href: string; size?: Size; open?: boolean; label?: string }) {
+  const say = useSay();
   return (
     <span className={open ? "post__retry post__retry--wide" : "post__retry"}>
       <LinkButton href={href} size={size} variant="glass" icon="monitor" iconAfter="chevronRight">
-        {open ? MAC_OPEN_BUTTON : label}
+        {say(open ? MAC_OPEN_BUTTON : label)}
       </LinkButton>
     </span>
   );
@@ -151,9 +155,10 @@ export function TurnOnMac({ href, size = "sm", open = false, label = "Turn on" }
 
 /** Open the stopped clip (D5): the clip the Mac stopped on while it needs him, on a line of its own under the words. */
 export function OpenStoppedClip({ href, size = "sm", wide = true }: { href: string; size?: Size; wide?: boolean }) {
+  const say = useSay();
   const link = (
     <LinkButton href={href} size={size} variant="glass" icon="monitor" iconAfter="chevronRight">
-      {MAC_OPEN_STOPPED_BUTTON}
+      {say(MAC_OPEN_STOPPED_BUTTON)}
     </LinkButton>
   );
   return wide ? <span className="post__retry post__retry--wide">{link}</span> : link;
@@ -164,6 +169,7 @@ export function OpenStoppedClip({ href, size = "sm", wide = true }: { href: stri
  * view reads the Mac again at once (macChanged), so its rows and Settings say "starting again" within a second.
  */
 export function MacStartAgain({ size = "sm" }: { size?: Size }) {
+  const say = useSay();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const act = useAction("send");
@@ -171,11 +177,11 @@ export function MacStartAgain({ size = "sm" }: { size?: Size }) {
     setBusy(true);
     try {
       await api().tiktokMacRequest("resume");
-      toast.success(MAC_RESUMED_TOAST, { group: "tiktok-mac" });
+      toast.success(say(MAC_RESUMED_TOAST), { group: "tiktok-mac" });
       macChanged();
     } catch (e) {
       act.fail({ sound: false });
-      toast.error(friendlyMessage(e));
+      toast.error(say(friendlyMessage(e)));
       macChanged();
     } finally {
       setBusy(false);
@@ -183,7 +189,7 @@ export function MacStartAgain({ size = "sm" }: { size?: Size }) {
   }
   return (
     <Button size={size} variant="glass" icon="monitor" act={act} loading={busy} onClick={() => void press()}>
-      {MAC_RESUME_BUTTON}
+      {say(MAC_RESUME_BUTTON)}
     </Button>
   );
 }
@@ -214,6 +220,7 @@ export function AddTikTokLink({
   noLink?: boolean;
   id?: string;
 }) {
+  const say = useSay();
   const id = useId();
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -267,12 +274,12 @@ export function AddTikTokLink({
       onKept(out.clip, out.posts);
       const linked = !!out.posts.find((p) => p.platform === "tiktok")?.url;
       // The note wins: a link from another account is kept, but its views are not read.
-      if (out.note || !linked) toast.info(out.note ?? "Clip Factory could not find it yet. Paste its link instead.");
+      if (out.note || !linked) toast.info(say(out.note ?? "Clip Factory could not find it yet. Paste its link instead."));
       else toast.success(typed ? "Link saved! Clip Factory will count its views." : "Found it on your TikTok! Clip Factory will count its views.");
     } catch (err) {
       // Not found (or TikTok not connected): the server's words, in the row; nothing was saved.
       act.fail({ sound: false });
-      setProblem(friendlyMessage(err));
+      setProblem(say(friendlyMessage(err)));
     } finally {
       setLoading(false);
     }
@@ -325,6 +332,7 @@ export function AddTikTokLink({
 
 /** "Save it as on TikTok without its link? …": Yes saves it with no link (`noLink`), Not now goes back to the box. */
 function NoLinkConfirm({ clip, since, onKept, id: groupId, onClose }: { clip: Pick<Clip, "clipId">; since?: string; onKept: Kept; id?: string; onClose: () => void }) {
+  const say = useSay();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const act = useAction("check");
@@ -337,10 +345,10 @@ function NoLinkConfirm({ clip, since, onKept, id: groupId, onClose }: { clip: Pi
     try {
       const out = await api().markTikTokPosted(clip.clipId, undefined, since, true);
       onKept(out.clip, out.posts);
-      toast.success(MAC_NO_LINK_SAVED, { group: "tiktok-mac" });
+      toast.success(say(MAC_NO_LINK_SAVED), { group: "tiktok-mac" });
     } catch (e) {
       act.fail({ sound: false });
-      toast.error(friendlyMessage(e));
+      toast.error(say(friendlyMessage(e)));
       onClose();
     } finally {
       setBusy(false);
@@ -425,6 +433,7 @@ export function MacOnTikTok({
 
 /** Try again after It's on TikTok: "Post it again? Only if it's not on your TikTok." Yes says it isn't there (`notOnTikTok`). */
 function MacAgainConfirm({ clip, onKept, size, onClose }: { clip: Pick<Clip, "clipId">; onKept: Kept; size: Size; onClose: () => void }) {
+  const say = useSay();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const act = useAction("retry");
@@ -437,11 +446,11 @@ function MacAgainConfirm({ clip, onKept, size, onClose }: { clip: Pick<Clip, "cl
     try {
       const out = await api().retryMac(clip.clipId, true, true);
       onKept(out.clip, out.posts);
-      toast.success("Sent to your Mac again.", { group: "tiktok-mac" });
+      toast.success(say("Sent to your Mac again."), { group: "tiktok-mac" });
       onClose();
     } catch (e) {
       act.fail({ sound: false });
-      toast.error(friendlyMessage(e));
+      toast.error(say(friendlyMessage(e)));
     } finally {
       setBusy(false);
     }

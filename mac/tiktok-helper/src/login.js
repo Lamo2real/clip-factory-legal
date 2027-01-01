@@ -15,7 +15,10 @@
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 
-import { KEYCHAIN_SERVICE, SECURITY } from "./paths.js";
+import { KEYCHAIN_SERVICE, SECRETS_DIR, SECURITY } from "./paths.js";
+import { isWindows, packText, runPowerShell, unpackText } from "./platform.js";
+import { dpapiStore } from "./secrets.js";
+import { forPerson } from "./words.js";
 import { addSecret } from "./notify.js";
 import { at, bare, sameAccount } from "./whoami.js";
 
@@ -42,7 +45,11 @@ function securityIn(line) {
   });
 }
 
+// On Windows the same items are DPAPI files (secrets.js).
+const windowsStore = isWindows() ? dpapiStore(SECRETS_DIR) : null;
+
 async function readItem(account) {
+  if (windowsStore) return (await windowsStore.read(account)) ?? null;
   try {
     const { stderr } = await run(SECURITY, ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account, "-g"]);
     const line = String(stderr || "").split("\n").find((l) => l.startsWith("password:")) || "";
@@ -56,6 +63,11 @@ async function readItem(account) {
 }
 
 export async function saveLogin(username, password) {
+  if (windowsStore) {
+    await windowsStore.write(USER_ACCOUNT, username);
+    await windowsStore.write(PASS_ACCOUNT, password);
+    return;
+  }
   await securityIn(`add-generic-password -U -s ${quoteKc(KEYCHAIN_SERVICE)} -a ${quoteKc(USER_ACCOUNT)} -w ${quoteKc(username)}`);
   await securityIn(`add-generic-password -U -s ${quoteKc(KEYCHAIN_SERVICE)} -a ${quoteKc(PASS_ACCOUNT)} -w ${quoteKc(password)}`);
 }
@@ -81,7 +93,8 @@ export async function hasLogin() {
 export async function forgetLogin() {
   for (const account of [USER_ACCOUNT, PASS_ACCOUNT]) {
     try {
-      await run(SECURITY, ["delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account]);
+      if (windowsStore) await windowsStore.remove(account);
+      else await run(SECURITY, ["delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account]);
     } catch {
       // not there
     }
@@ -90,8 +103,62 @@ export async function forgetLogin() {
 
 // --- asking the owner once ------------------------------------------------------------------------------------------
 
+/**
+ * The Windows form: one box (dots for a password), Save and Cancel, gone after 10 minutes. Its words arrive on stdin
+ * as data, never as part of the script; the answer leaves on stdout only.
+ */
+export const DIALOG_SCRIPT = [
+  "Add-Type -AssemblyName System.Windows.Forms, System.Drawing",
+  `Add-Type -Namespace CF -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);'`,
+  "$d = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd().Trim())) | ConvertFrom-Json",
+  "$form = New-Object Windows.Forms.Form",
+  "$form.Text = $d.title",
+  "$form.ClientSize = New-Object Drawing.Size(460, 210)",
+  "$form.StartPosition = 'CenterScreen'",
+  "$form.FormBorderStyle = 'FixedDialog'",
+  "$form.MaximizeBox = $false",
+  "$form.MinimizeBox = $false",
+  "$form.TopMost = $true",
+  "$label = New-Object Windows.Forms.Label",
+  "$label.SetBounds(16, 12, 428, 112)",
+  "$label.Text = $d.text",
+  "$box = New-Object Windows.Forms.TextBox",
+  "$box.SetBounds(16, 132, 428, 24)",
+  "$box.UseSystemPasswordChar = [bool]$d.hidden",
+  "$save = New-Object Windows.Forms.Button",
+  "$save.Text = 'Save'",
+  "$save.SetBounds(354, 168, 90, 28)",
+  "$save.DialogResult = 'OK'",
+  "$cancel = New-Object Windows.Forms.Button",
+  "$cancel.Text = 'Cancel'",
+  "$cancel.SetBounds(256, 168, 90, 28)",
+  "$cancel.DialogResult = 'Cancel'",
+  "$form.Controls.AddRange(@($label, $box, $save, $cancel))",
+  "$form.AcceptButton = $save",
+  "$form.CancelButton = $cancel",
+  "$timer = New-Object Windows.Forms.Timer",
+  "$timer.Interval = 600000",
+  "$timer.Add_Tick({ $form.Close() })",
+  "$timer.Start()",
+  // The helper starts PowerShell hidden: the form is shown again, on top.
+  "$form.Add_Shown({ [void][CF.Win]::ShowWindow($form.Handle, 5); [void][CF.Win]::SetForegroundWindow($form.Handle); [void]$box.Focus() })",
+  "if ($form.ShowDialog() -eq 'OK') { [Console]::Out.Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($box.Text))) }",
+].join("\n");
+
+/** null = Cancel, no answer, or the form could not show. ``powershell`` is a fake in tests. */
+export async function windowsDialog(text, { hidden = false, title }, powershell = runPowerShell) {
+  try {
+    const input = packText(JSON.stringify({ title: forPerson(title, "win32"), text: forPerson(text, "win32"), hidden }));
+    const answer = unpackText(await powershell(DIALOG_SCRIPT, { input, timeout: 660_000 }));
+    return answer.trim() ? answer : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One Mac dialog; its answer comes back through osascript's stdout (never a file). null = Cancel or no answer. */
 async function dialog(text, { hidden = false, title = "TikTok login for your Mac" } = {}) {
+  if (isWindows()) return windowsDialog(text, { hidden, title });
   const script = [
     `set r to display dialog ${JSON.stringify(text)} default answer "" ${hidden ? "with hidden answer " : ""}with title ${JSON.stringify(title)} buttons {"Cancel", "Save"} default button "Save" giving up after 600`,
     `if gave up of r then return ""`,
@@ -111,12 +178,13 @@ async function dialog(text, { hidden = false, title = "TikTok login for your Mac
 export async function askAndSaveLogin(handle) {
   // The owner (22 Nov): "the first one should be email and second is password". Anything half-saved goes first.
   await forgetLogin();
+  const kept = isWindows() ? "on your PC, locked by Windows" : "in your Mac's Keychain";
   const username = await dialog(
-    `Email for TikTok\n\nThe email you log in to TikTok with${handle ? ` (${handle})` : ""}. It is kept only in your Mac's Keychain, so your Mac can log back in to TikTok by itself.`,
+    `Email for TikTok\n\nThe email you log in to TikTok with${handle ? ` (${handle})` : ""}. It is kept only ${kept}, so your Mac can log back in to TikTok by itself.`,
     { title: "Email for TikTok" }
   );
   if (!username) return false;
-  const password = await dialog("Password for TikTok\n\nIt shows as dots. It is kept only in your Mac's Keychain, never sent anywhere.", {
+  const password = await dialog(`Password for TikTok\n\nIt shows as dots. It is kept only ${kept}, never sent anywhere.`, {
     hidden: true,
     title: "Password for TikTok",
   });

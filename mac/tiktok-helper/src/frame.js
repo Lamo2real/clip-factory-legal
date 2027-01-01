@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 
 import { notify } from "./notify.js";
 import { IS_MEMBER } from "./paths.js";
+import { isWindows } from "./platform.js";
 
 const run = promisify(execFile);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -54,7 +55,12 @@ async function notifyStep(step) {
 }
 
 /** Standalone helper alerts never claim control of the screen. The text is an argument, not AppleScript. */
-export function ask(message, launch = spawn) {
+export function ask(message, launch = spawn, platform = process.platform) {
+  if (isWindows(platform)) {
+    // No frame app on Windows: a notification (notify.js says "PC").
+    void notify("Clip Factory needs you", message);
+    return () => {};
+  }
   const say = path.join(CONTROL, "say.sh");
   if (!fs.existsSync(say)) {
     // A person's own Mac has no frame app (§110): the one thing it can do is say so in a Mac notification.
@@ -104,7 +110,7 @@ export async function yourTurn(message, fn) {
 
 /** Is the frame there to be shown? (No frame app: the helper does not post.) */
 export function frameAvailable() {
-  return fs.existsSync(APP());
+  return !isWindows() && fs.existsSync(APP());
 }
 
 /**

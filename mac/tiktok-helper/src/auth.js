@@ -16,9 +16,13 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 import { event, log } from "./notify.js";
-import { APP_URL, KEYCHAIN_SERVICE, SECURITY, TOKEN_LOCK } from "./paths.js";
+import { APP_URL, KEYCHAIN_SERVICE, SECRETS_DIR, SECURITY, TOKEN_LOCK } from "./paths.js";
+import { HELD_CODES, isWindows } from "./platform.js";
+import { dpapiStore } from "./secrets.js";
 
 const run = promisify(execFile);
+// On Windows the items are DPAPI files (secrets.js); everything else here is the same.
+const windowsStore = isWindows() ? dpapiStore(SECRETS_DIR) : null;
 const ACCOUNT = "refresh-token";
 const ACCESS_ACCOUNT = "access-token"; // {token, savedAt, until, app, signIn}
 const REFUSED = /NotAuthorized|InvalidParameter|UserNotFound|RefreshTokenReuse/i;
@@ -55,6 +59,7 @@ export async function appConfig(fetchImpl = fetch) {
 
 /** The item; null when there is none; undefined when the Keychain could not be read (locked, no answer). */
 async function readItem(account) {
+  if (windowsStore) return windowsStore.read(account);
   try {
     const { stdout } = await run(SECURITY, ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account, "-w"]);
     return stdout.trim() || null;
@@ -64,6 +69,12 @@ async function readItem(account) {
 }
 
 async function writeItem(account, value) {
+  if (windowsStore) {
+    await windowsStore.write(account, value).catch((e) => {
+      throw new Error(`Windows did not take it (${e.code ?? "no answer"}).`);
+    });
+    return;
+  }
   try {
     await run(SECURITY, ["add-generic-password", "-U", "-s", KEYCHAIN_SERVICE, "-a", account, "-w", value]);
   } catch (e) {
@@ -74,6 +85,7 @@ async function writeItem(account, value) {
 
 async function deleteItem(account) {
   try {
+    if (windowsStore) return await windowsStore.remove(account);
     await run(SECURITY, ["delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", account]);
   } catch {
     // nothing stored
@@ -181,7 +193,8 @@ async function withTokenLock(fn, waitMs = TIMING.lockMs) {
         fs.linkSync(mine, TOKEN_LOCK);
         break;
       } catch (e) {
-        if (e.code !== "EEXIST") throw e;
+        // Windows can say "held" instead of "exists" while another process lets the lock go.
+        if (e.code !== "EEXIST" && !(isWindows() && HELD_CODES.has(e.code))) throw e;
       }
       if (lockIsStale()) fs.rmSync(TOKEN_LOCK, { force: true });
       else if (performance.now() > until) throw new Error("The helper's sign-in is busy. Try again in a minute.");

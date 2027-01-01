@@ -84,7 +84,9 @@ test("only a plain workspace id can be a lane (it names a folder)", () => {
   assert.throws(() => wsLane(root(), "../chrome", {}));
 });
 
-test("a Clips Funded lane never reads Clip Factory's Keychain login; Clip Factory's lane still does", async () => {
+// Mac and Linux only: the stand-in for macOS's security tool is a #!/bin/sh script, which Windows can't run.
+const macTool = { skip: process.platform === "win32" && "Mac/Linux only: fakes a Mac shell tool" };
+test("a Clips Funded lane never reads Clip Factory's Keychain login; Clip Factory's lane still does", macTool, async () => {
   fs.rmSync(calls, { force: true });
   const state = root();
   assert.equal(await readLogin(wsLane(state, "stories", {})), null);

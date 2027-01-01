@@ -2,6 +2,7 @@
 // only the fields that platform really gives, a sparkline, how fresh the numbers are, and a link to the post.
 // A platform with nothing to show gets one calm line and one link instead of a wall of dashes. TikTok's stack says what
 // the owner's Mac is doing (§47.4) when the page passes its row: its one button sits in the page's actions.
+import { useSay } from "../lib/helperComputer.ts";
 import type { ReactNode, Ref } from "react";
 import type { PlatformPerformance, SeriesPoint } from "../api/types.ts";
 import { PLATFORM_LABEL } from "../lib/format.ts";
@@ -79,6 +80,7 @@ export function PlatformStack({
   /** This place's own button under its calm line (the clip page's Try again for a post that didn't work). */
   action?: ReactNode;
 }) {
+  const say = useSay();
   const name = PLATFORM_LABEL[perf.platform];
   const id = `stack-${perf.platform}`;
   const privateTest = isPrivateTest(perf.status, auto, perf.by);
@@ -113,9 +115,9 @@ export function PlatformStack({
         <div className="pstack__chip">
           <Pill tone={CHIP_TONE[perf.status]} icon={perf.status === "failed" ? "alert" : perf.status === "posted" ? "checkCircle" : undefined}>
             {perf.status === "mac" && perf.mac
-              ? macChip(perf.mac, perf.platform === "tiktok" ? row : null)
+              ? say(macChip(perf.mac, perf.platform === "tiktok" ? row : null))
               : perf.via === "mac"
-                ? "Posted by your Mac"
+                ? say("Posted by your Mac")
                 : autoPerfLabel(perf.status, perf.platform, auto, perf.by, STATUS_LABEL[perf.status])}
           </Pill>
         </div>
@@ -124,7 +126,7 @@ export function PlatformStack({
           <div className="pstack__calm">
             <p className="pstack__calm-text">
               {calm.spinner ? <span className="spinner spinner--sm" aria-hidden="true" /> : null}
-              <span className="user-text">{calm.text}</span>
+              <span className="user-text">{say(calm.text)}</span>
             </p>
             {calm.link ? (
               <LinkButton href={calm.link.href} size="sm" iconAfter="chevronRight" className="pstack__calm-link">

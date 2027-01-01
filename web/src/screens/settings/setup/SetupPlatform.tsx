@@ -1,6 +1,7 @@
 // One platform's setup page (docs/CONTRACTS.md §17.1): Get ready, Make your {Platform} key, Connect, Go public,
 // each a checklist of big numbered steps that reopens at the first step not done; then "When it's done".
 // Connect runs in the same tab and comes back here with ?result=…, read once and removed from the address.
+import { useSay } from "../../../lib/helperComputer.ts";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "../../../api/index.ts";
 import { friendlyMessage } from "../../../api/errors.ts";
@@ -99,6 +100,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
     }
   }, []);
   const toast = useToast();
+  const say = useSay();
   const { me, saveSettings } = useSession();
   // A person the owner invited (§110): one Connect button, unless they set this place up with their own app (§124).
   // `keysMode` is only ever sent to a member, so the page is right even before the session has answered.
@@ -630,7 +632,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
             <div className="done-panel__who">
               <span className="done-panel__name user-text" title={name ?? guide.name}>{name ?? guide.name}</span>
               <span className={`done-panel__state${reconnect ? " is-bad" : ""}`}>
-                {simple || macOnly ? (leaving ? "Disconnecting…" : memberLine(platform, setup)) : doneLine(guide.name, setup, { leaving, macOn: macOn(me?.settings) })}
+                {(platform === "tiktok" ? say : (t: string) => t)(simple || macOnly ? (leaving ? "Disconnecting…" : memberLine(platform, setup)) : doneLine(guide.name, setup, { leaving, macOn: macOn(me?.settings) }))}
               </span>
             </div>
           </div>
@@ -639,7 +641,7 @@ export function SetupPlatform({ platform }: { platform: Platform }) {
           {platform === "tiktok" && !member && !leaving && postsPrivate(setup) && !macOn(me?.settings) ? (
             <div className="done-panel__actions">
               <LinkButton href={settingsPath("posting", "tiktok-mac")} variant="glass" iconAfter="chevronRight" data-setup="tiktok-mac">
-                {MAC_OPEN_BUTTON}
+                {say(MAC_OPEN_BUTTON)}
               </LinkButton>
             </div>
           ) : null}

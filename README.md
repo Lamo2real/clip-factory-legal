@@ -23,7 +23,8 @@ from the browser). It is built so simply that a child could use it.
 5. **You review.** Watch each clip, edit its captions, then press **Confirm** or **Decline**.
 6. **Confirmed clips are posted, and checked 48 hours later.** A durable Lambda function handles each kept clip: it
    posts it to every platform you set up (YouTube, TikTok, Instagram, Facebook and X; a platform not set up yet
-   shows "waiting for the account connection"), waits 48 hours without running, reads the numbers, writes a short learning and remembers the clip in
+   shows "waiting for the account connection"). Until TikTok approves the app, your own Mac or Windows PC posts to
+   TikTok ([how](mac/tiktok-helper/README.md)). It then waits 48 hours without running, reads the numbers, writes a short learning and remembers the clip in
    S3 Vectors, so the next jobs see "what worked before".
 7. **Get the app.** **Get the app** in the sidebar (on a phone: Settings › App & account) offers what fits your device: the Mac
    `.dmg`, the Windows `.exe`, the Android install button or the iPhone Add to Home Screen steps. Once the app is

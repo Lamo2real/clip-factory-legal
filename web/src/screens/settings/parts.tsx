@@ -1,4 +1,5 @@
 // The small pieces every branch page is built from: a glass panel of apples, each apple with its leaf under it.
+import { useSay } from "../../lib/helperComputer.ts";
 import type { ReactNode } from "react";
 import { Icon } from "../../components/Icon.tsx";
 import { A, LinkButton } from "../../components/ui.tsx";
@@ -37,6 +38,7 @@ export function Apple({
   /** Something small beside the heading (a count, a version). */
   aside?: ReactNode;
 }) {
+  const say = useSay();
   const found = findApple(id);
   if (!found) throw new Error(`Unknown setting ${id}`);
   const { apple } = found;
@@ -45,13 +47,13 @@ export function Apple({
       <div className="apple__text">
         <div className="apple__head">
           <h2 className="apple__name" id={`${id}-name`}>
-            {title ?? apple.name}
+            {title ?? say(apple.name)}
           </h2>
-          {title ? <span className="apple__tag">{apple.name}</span> : null}
+          {title ? <span className="apple__tag">{say(apple.name)}</span> : null}
           {aside}
         </div>
         <p className="apple__leaf" id={`${id}-leaf`}>
-          {apple.leaf}
+          {say(apple.leaf)}
         </p>
       </div>
       {children ? <div className="apple__control">{children}</div> : null}

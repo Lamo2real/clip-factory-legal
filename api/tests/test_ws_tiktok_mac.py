@@ -417,6 +417,7 @@ def test_ping_validates_and_stores_the_workspace_helper_item(
         "setUp": True,
         "version": "1.2.0",
         "handle": "@lamostories",
+        "computer": "mac",
     }
     assert "device" not in helper
     for bad in (
@@ -1234,3 +1235,28 @@ def test_the_workspace_hold_codes_are_clip_factorys() -> None:
     assert re.findall(r"^HOLD_CODES: Final = \(([^)]*)\)$", text, re.MULTILINE) == ['"login",']
     assert mac.HOLD_CODES == tiktok_mac.HOLD_CODES
     assert mac.NOT_LOGIN_HOLD == tiktok_mac.NOT_LOGIN_HOLD
+
+
+PC = "pc-0b9f6c1e-2d3a-4f5b-8c7d-1e2f3a4b5c6d"
+
+
+def test_a_windows_helper_says_pc_and_the_stored_reason_keeps_mac(
+    call: Call, store: db.Store, table: FakeTable, starter: sup.FakeStarter
+) -> None:
+    ping = {"state": "ok", "version": "1.5.0", "device": PC, "setUp": True}
+    assert call("POST", PING, ping)[0] == 200
+    assert call("GET", STATUS)[1]["helper"]["computer"] == "windows"
+    mac_job(store)
+    assert claim(call, device=PC, version="1.5.0")[0] == 200
+    reason = "Your Mac needs you."
+    body = {"device": PC, "reason": reason, "needsYou": True}
+    assert call("POST", job_path("stopped"), body)[0] == 200
+    assert stored(table)["macReason"] == reason
+    assert stored(table, "MACHELPER")["reason"] == reason
+    dashboard = call("GET", f"{WSP}/dashboard")[1]["dashboard"]
+    (shown,) = [n for n in dashboard["needsYou"] if n["publishingJobId"] == JOB_ID]
+    assert shown["sentence"] == "Your PC needs you."
+    # the old Mac repeats the hold: the computer that stopped is still the one shown
+    call("POST", PING, {**ping, "state": "needs_you", "device": DEVICE})
+    helper = call("GET", STATUS)[1]["helper"]
+    assert (helper["state"], helper["computer"]) == ("needs_you", "windows")

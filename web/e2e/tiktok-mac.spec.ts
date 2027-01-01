@@ -156,7 +156,8 @@ test("settings: the switch, the Mac's check-in and Send these to my Mac", async 
   await settle(page);
   await go(page, "/settings/posting/tiktok-mac");
   await expect(page.getByText("Off. Your Mac doesn't post your TikTok clips.")).toBeVisible();
-  await expect(page.getByText("Your Mac hasn't checked in yet. Set it up on your Mac.")).toBeVisible();
+  // Never checked in, and this browser is a Windows PC (Desktop Chrome's): it is the PC that gets set up.
+  await expect(page.getByText("Your PC hasn't checked in yet. Set it up on your PC.")).toBeVisible();
   // Never a dead end: how to set it up, right under it.
   const setUp = page.locator('[data-mac="setup"]');
   await expect(setUp).toContainText("./install.sh --no-start");

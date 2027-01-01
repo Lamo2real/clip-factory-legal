@@ -25,6 +25,7 @@ from datetime import timedelta
 from typing import Any, Final
 
 from ..clock import iso, parse
+from ..tiktok_self import computer_of, helper_words
 from . import activity, sentences, shapes, skips
 from . import types as ws
 from . import vehicle_drafts as drafts_rules
@@ -76,9 +77,10 @@ def _post_sentence(job: Mapping[str, Any], title: str = "", account_fixed: bool 
 
 
 def _mac_sentence(job: Mapping[str, Any]) -> str:
-    """Why the Mac stopped (its stored reason, the row's "Didn't work: …"), else a plain Try again."""
+    """Why the Mac stopped (its stored reason, the row's "Didn't work: …"), else a plain Try again. "PC" when the
+    computer that had the post is a Windows one."""
     reason = str(job.get("macReason") or "").strip()
-    return reason or MAC_STOPPED
+    return helper_words(reason or MAC_STOPPED, computer_of(job.get("macDevice")))
 
 
 def _account_sentence(account: Mapping[str, Any]) -> str | None:

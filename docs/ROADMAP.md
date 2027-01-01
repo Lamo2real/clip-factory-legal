@@ -120,6 +120,8 @@ your picks" to the seven questions asked before building):
 - **What waits**: TikTok is never one of a run's places (while **Your Mac posts TikTok** is on, his Mac posts it,
   CONTRACTS §47; **Post it yourself** went on 22 Nov 2026, ADR-86); campaign clips wait for his Upload until Content
   Rewards can take clips from Clip Factory by itself; a clip with a failed important check waits.
+- **TikTok from a Windows PC** ([CONTRACTS §130](CONTRACTS.md#130-tiktok-from-a-windows-pc-owner-request-2027-01-01)):
+  built, not yet proven on a real PC.
 - **Testing with nothing public**: **Practice**, **Practice run now** and **Private test run**.
 
 **Built by the owner's viral request** ([CONTRACTS.md §77](CONTRACTS.md#77-make-more-like-a-hit-when-a-clip-goes-viral-study-it-and-make-1-more-like-it-owner-request-2026-12-14),

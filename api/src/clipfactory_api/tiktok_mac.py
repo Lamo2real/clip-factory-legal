@@ -55,6 +55,7 @@ from .tiktok_self import (
     MADE_MARK,
     Refused,
     clear_needs_you,
+    helper_computer,
     window_over,
     working_stuck,
 )
@@ -288,12 +289,17 @@ def _attempt(post: Mapping[str, Any]) -> int:
 
 
 def public_helper(item: Mapping[str, Any] | None) -> Item | None:
-    """``MacHelper``: when the helper last checked in and how it is (never its device id), the clip a needs-you stop
+    """``MacHelper``: when the helper last checked in and how it is (never its device id, only which ``computer`` it
+    is: ``mac`` or ``windows``), the clip a needs-you stop
     is on and why (``needsYouCode``, only while it needs him), what its plan says (``backlogAt``, ``holdBefore``,
     ``backfill``) and the owner's pending requests."""
     if not item or not item.get("seenAt"):
         return None
-    out: Item = {"seenAt": str(item["seenAt"]), "state": str(item.get("state") or "ok")}
+    out: Item = {
+        "seenAt": str(item["seenAt"]),
+        "state": str(item.get("state") or "ok"),
+        "computer": helper_computer(item),
+    }
     for key in ("reason", "version", "needsYouClipId", "backlogAt", "holdBefore"):
         if item.get(key):
             out[key] = str(item[key])

@@ -17,6 +17,7 @@
 // one is connected. While My Mac posts TikTok is on (§47.10) TikTok's part is one read-only line (the Mac posts it for
 // everyone, with the AI label; Comments, Duet and Stitch on): no Who can see it and no Commercial content, and Upload
 // never waits for TikTok's choices (still asked, for Posting as and the length limit).
+import { noteHelperComputer, useSay } from "../../lib/helperComputer.ts";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Dropdown } from "../../components/Dropdown.tsx";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
@@ -273,12 +274,16 @@ export function PublishSheet({
   // My Mac posts TikTok (§47.10): TikTok goes to the owner's Mac, for everyone.
   const macMode = config.tiktokMac?.on === true;
   const [macStatus, setMacStatus] = useState<WsMacStatus | null>(null);
+  const onPc = useSay();
   useEffect(() => {
     if (!tiktokOn || !macMode) return;
     let live = true;
     storiesApi()
       .macStatus(ws)
-      .then((r) => live && setMacStatus(r))
+      .then((r) => {
+        noteHelperComputer(r.helper);
+        if (live) setMacStatus(r);
+      })
       .catch(() => undefined);
     return () => {
       live = false;
@@ -549,7 +554,7 @@ export function PublishSheet({
                 </p>
               ) : null}
               <p className="st-s-mac-line">
-                <strong>{MW.MAC_SHEET_LINE}</strong>
+                <strong>{onPc(MW.MAC_SHEET_LINE)}</strong>
               </p>
               <p className="st-s-field__hint">{MW.MAC_SHEET_SMALL}</p>
               {macStatus && !macSetUp(macStatus.helper) ? (
@@ -557,11 +562,11 @@ export function PublishSheet({
                   tone="info"
                   action={
                     <A data-press="" href={MAC_CARD_HREF} className="st-btn">
-                      {MW.MAC_SET_IT_UP}
+                      {onPc(MW.MAC_SET_IT_UP)}
                     </A>
                   }
                 >
-                  {MW.MAC_SHEET_NOT_SET_UP}
+                  {onPc(MW.MAC_SHEET_NOT_SET_UP)}
                 </Notice>
               ) : null}
               {ttTooLong ? <Notice tone="bad">This video is longer than TikTok allows for this account. Tap TikTok above to leave it out.</Notice> : null}
@@ -669,7 +674,7 @@ export function PublishSheet({
           {why && chosen.length && !nudged ? <p className="st-s-field__hint st-s-why">{why}</p> : null}
           {problem ? (
             <Notice tone="bad" action={accountProblem(problem) ? <SocialAccountsLink className="st-btn" /> : undefined}>
-              {problem}
+              {onPc(problem)}
             </Notice>
           ) : null}
           {ask ? (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { useSay } from "../../lib/helperComputer.ts";
 import { pageReturning } from "../../lib/pageSeen.ts";
 import { api } from "../../api/index.ts";
 import { ApiError, friendlyMessage } from "../../api/errors.ts";
@@ -151,6 +152,7 @@ export function hitMark(clip: Pick<Clip, "followUpOf">): string | null {
 }
 
 export function Review({ jobId }: { jobId: string | null }) {
+  const say = useSay();
   const loadedAt = useRef(0);
   const { data, error, reload, setData } = useLoad(
     () =>
@@ -545,7 +547,7 @@ export function Review({ jobId }: { jobId: string | null }) {
                     {tiktok ? (
                       <span className="kept-now__tiktok">
                         <span className="kept-now__mac small" data-mac="kept">
-                          {`TikTok: ${tiktok.words}`}
+                          {`TikTok: ${say(tiktok.words)}`}
                         </span>
                         {tiktok.url ? (
                           <a className="icon-btn kept-now__open" href={tiktok.url} target="_blank" rel="noreferrer noopener" aria-label="Open the TikTok post">
@@ -856,6 +858,7 @@ function ReviewCard({
   /** Tells the list this card is leaving (or, after a failed Upload, staying after all). */
   onSettling: (clipId: string, on: boolean) => void;
 }) {
+  const say = useSay();
   const toast = useToast();
   const { me, refresh } = useSession();
   // Back after Undo (or a decline that failed): exactly as it was when Throw away was tapped (CardStash).
@@ -1655,7 +1658,8 @@ function ReviewCard({
   const blockMain = live && copyState === "none" ? fitMain(live) : null;
   // While the copy it needs is being made (or is here), Upload's words say that, not "Tap Make a … copy first."
   const copySays = live && !live.canUpload && fitMain(live)?.fix?.kind === "remake" ? copyLine(copyState, live.campaignName) : null;
-  const fitWhy = live ? (copySays ?? uploadOffWords(live)) : null;
+  const fitSays = live ? (copySays ?? uploadOffWords(live)) : null;
+  const fitWhy = fitSays === null ? null : say(fitSays);
   const suggested = suggestedFit(clipFit);
   // Why Upload is off because of TikTok, in plain words (null when TikTok is ready or not ticked).
   const ttWhy = tiktokBlockReason({
@@ -1856,7 +1860,7 @@ function ReviewCard({
             campaign={
               campaign
                 ? {
-                    lines: placesLines(campaign, tiktokGoes),
+                    lines: placesLines(campaign, tiktokGoes).map(say),
                     unlinked: unlinkedPlaces(campaign, cr.data?.connection),
                     onRelinked: relink,
                   }
@@ -2012,18 +2016,18 @@ function ReviewCard({
             // What the Mac is doing now (never set up, needs him, paused, not seen lately), with its one fix (§47.4).
             macLine.row ? (
               <div className="tt-yourself-hint-row" data-mac="card">
-                <p className="tt-yourself-hint">{macLine.words}</p>
+                <p className="tt-yourself-hint">{say(macLine.words)}</p>
                 <TikTokRowAction clip={clip} row={macLine.row} onKept={() => undefined} />
               </div>
             ) : (
               <p className="tt-yourself-hint" data-mac="card">
-                {macLine.words}
+                {say(macLine.words)}
               </p>
             )
           ) : macOn(me?.settings) ? null : (
             // Off: Turn on, right beside it, goes to the switch (Settings › Posting › Your Mac posts TikTok).
             <div className="tt-yourself-hint-row">
-              <p className="tt-yourself-hint">{TIKTOK_PUBLIC_HINT}</p>
+              <p className="tt-yourself-hint">{say(TIKTOK_PUBLIC_HINT)}</p>
               <TurnOnMac href={settingsPath("posting", "tiktok-mac")} />
             </div>
           )

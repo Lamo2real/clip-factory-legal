@@ -1,4 +1,5 @@
 import "../styles/contentrewards.css";
+import { say } from "../lib/helperComputer.ts";
 import "../styles/finder.css";
 import "../styles/app-slide.css";
 import { lazy, memo, Suspense, use, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ComponentType, type MouseEvent as ReactMouseEvent } from "react";
@@ -108,7 +109,7 @@ export function titleFor(route: Route): string {
   if (route.name === "settings" && route.tree) {
     const tree = findTree(route.tree);
     const branch = tree && route.branch ? findBranch(tree, route.branch) : undefined;
-    return `${branch?.name ?? tree?.name ?? "Settings"} · Settings`;
+    return say(`${branch?.name ?? tree?.name ?? "Settings"} · Settings`);
   }
   if (route.name === "skill") return `${route.mode === "new" ? "Write a skill" : route.mode === "edit" ? "Change a skill" : "Skill"} · Settings`;
   if (route.name === "stats" && route.page === "people") return "Your users · Statistics";

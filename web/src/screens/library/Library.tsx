@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSay } from "../../lib/helperComputer.ts";
 import { useArrival, useEnterers, useJustPosted } from "./arrival.ts";
 import { DoneTick } from "../../components/DoneTick.tsx";
 import { useListRise } from "../../lib/listRise.ts";
@@ -475,6 +476,7 @@ function LibraryCard({
   ready?: readonly Platform[];
   onKept: (clip: Clip, posts: Post[]) => void;
 }) {
+  const say = useSay();
   // Posts still waiting for an account read as one line, not five identical rows.
   // Every row and mark follows the one app-wide platform order (YouTube, TikTok, Instagram, Facebook, X).
   const ordered = byPlatformOrder(posts);
@@ -494,9 +496,9 @@ function LibraryCard({
   const onlyPublicTikTok = failedPosts.length > 0 && failedPosts.every(failedForPublicAccount);
   // A row's state words: TikTok's row, or the post's own state.
   const rowWords = (p: Post): string => {
-    if (p.platform === "tiktok" && tiktok) return tiktok.words;
+    if (p.platform === "tiktok" && tiktok) return say(tiktok.words);
     if (canPostNow(p)) return "Ready to post";
-    if (p.status === "failed" && p.error) return `${autoPostLabel(p, postStatusLabel(p))}. ${postError(p.error)}`;
+    if (p.status === "failed" && p.error) return `${autoPostLabel(p, postStatusLabel(p))}. ${say(postError(p.error))}`;
     return autoPostLabel(p, postStatusLabel(p));
   };
   // TikTok's own row (§47.4): its one button replaces Try again and Post now, which would go through TikTok's API.
@@ -641,6 +643,7 @@ function LibraryCard({
 
 /** TikTok's row on a kept clip with no TikTok post at all: what the Mac can do with it, and its one button (§47.4). */
 function NoTikTokRow({ clip, row, onKept }: { clip: Clip; row: TikTokRow; onKept: (clip: Clip, posts: Post[]) => void }) {
+  const say = useSay();
   return (
     <li className="post is-none">
       <span className="post__mark" title={PLATFORM_LABEL.tiktok}>
@@ -648,7 +651,7 @@ function NoTikTokRow({ clip, row, onKept }: { clip: Clip; row: TikTokRow; onKept
       </span>
       <span className="post__text">
         <span className="post__name">{PLATFORM_LABEL.tiktok}</span>
-        <span className="post__status">{row.words}</span>
+        <span className="post__status">{say(row.words)}</span>
       </span>
       <TikTokRowAction clip={clip} row={row} onKept={onKept} />
     </li>

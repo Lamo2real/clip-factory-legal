@@ -15,6 +15,7 @@
 // A video made from the owner's own script (§45.46) shows "Your script" (the scenes as written), Change my script in
 // place of Ask for changes (no note: the AI never changes what happens), and a fact about "Your scene N" opens Change
 // my script at that scene.
+import { useSay } from "../../lib/helperComputer.ts";
 import "../styles/studio.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { A } from "../../components/ui.tsx";
@@ -351,6 +352,7 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
   // My Mac posts TikTok (§47.10): the Mac's status, read every minute while a Mac post is shown.
   const macOn = cfg.tiktokMac?.on === true;
   const macShown = (pubs.data ?? []).some((j) => j.publishingStatus === "mac");
+  const onPc = useSay();
   const macStatus = useMacStatus(ws, macOn && macShown);
 
   // Not while Clip Factory is on screen: a remake or a post that finished meanwhile is noticed, and celebrated, once
@@ -484,14 +486,14 @@ function ReviewStory({ ws, storyId }: { ws: string; storyId: string }) {
     const r = await retryPost(ws, { publishingJobId: j.publishingJobId, platform: j.platform, mac }, { confirmAccount, notOnTikTok });
     setRetrying(null);
     if (r.kind === "ask") return setConfirm({ job: j, account: r.account, message: r.message, notOnTikTok });
-    if (r.kind === "error") return toast.error(r.message);
+    if (r.kind === "error") return toast.error(j.platform === "tiktok" ? onPc(r.message) : r.message);
     const next = r.job;
     pubs.setData((list) => (list ? list.map((x) => (x.publishingJobId === next.publishingJobId ? next : x)) : [next]));
     setConfirm(null);
     if (mac) void macStatus.reload();
     // Still stuck: its reason (its row shows what to fix).
     const stuck = stillStuck(next, "It is still stuck. Its row says what to fix.");
-    if (stuck) toast.error(stuck);
+    if (stuck) toast.error(j.platform === "tiktok" ? onPc(stuck) : stuck);
   }
 
   /** It's on TikTok on a Mac post (§47.10): its link, or none. Answers the problem to show, or null once saved. */

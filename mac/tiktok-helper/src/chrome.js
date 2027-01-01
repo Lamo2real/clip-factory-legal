@@ -13,6 +13,7 @@
 // only when its profile's DevToolsActivePort proves it is that lane's profile.
 import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -20,6 +21,7 @@ import { chromium } from "playwright-core";
 
 import { browserUrl, closeBrowser } from "./cdp.js";
 import { CDP_PORT, CHROME, CHROME_APP, PROFILE } from "./paths.js";
+import { isWindows, windowsChromeVersion } from "./platform.js";
 
 const run = promisify(execFile);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -99,24 +101,38 @@ async function closeOthers(lane) {
   for (const port of others) if (port !== lane.port) await closePort(port);
 }
 
-// What the helper's headless Chrome tells TikTok: the installed Chrome's own version, this Mac's screen.
-export const SCREEN = { width: 1512, height: 982 };
+// What the helper's headless Chrome tells TikTok: the installed Chrome's own version, this computer's kind of screen.
+export const screenFor = (platform = process.platform) =>
+  isWindows(platform) ? { width: 1920, height: 1080, scale: 1 } : { width: 1512, height: 982, scale: 2 };
+export const SCREEN = screenFor();
+const FALLBACK_VERSION = "157.0.8103.80";
 
 async function chromeVersion() {
+  if (isWindows()) return windowsChromeVersion(CHROME) || FALLBACK_VERSION;
   try {
     const { stdout } = await run(CHROME, ["--version"]);
-    return (/(\d+)\.(\d+)\.(\d+)\.(\d+)/.exec(stdout) || [])[0] || "157.0.8103.80";
+    return (/(\d+)\.(\d+)\.(\d+)\.(\d+)/.exec(stdout) || [])[0] || FALLBACK_VERSION;
   } catch {
-    return "157.0.8103.80";
+    return FALLBACK_VERSION;
   }
 }
 
-export function identity(full) {
+/** The Windows version as Chrome's client hints give it (``release`` is os.release(), like "10.0.26100"). */
+export function windowsPlatformVersion(release) {
+  const build = Number(String(release).split(".")[2]) || 0;
+  if (build >= 26100) return "19.0.0";
+  if (build >= 22621) return "15.0.0";
+  return build >= 22000 ? "13.0.0" : "10.0.0";
+}
+
+export function identity(full, platform = process.platform, release = os.release()) {
   const major = String(full).split(".")[0];
+  const win = isWindows(platform);
+  const system = win ? "Windows NT 10.0; Win64; x64" : "Macintosh; Intel Mac OS X 10_15_7";
   return {
-    userAgent: `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`,
+    userAgent: `Mozilla/5.0 (${system}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`,
     acceptLanguage: "en-US,en",
-    platform: "MacIntel",
+    platform: win ? "Win32" : "MacIntel",
     userAgentMetadata: {
       brands: [
         { brand: "Google Chrome", version: major },
@@ -129,15 +145,29 @@ export function identity(full) {
         { brand: "Not/A)Brand", version: "24.0.0.0" },
       ],
       fullVersion: full,
-      platform: "macOS",
-      platformVersion: "15.7.0",
-      architecture: "arm",
+      platform: win ? "Windows" : "macOS",
+      platformVersion: win ? windowsPlatformVersion(release) : "15.7.0",
+      architecture: win ? "x86" : "arm",
       bitness: "64",
       model: "",
       mobile: false,
       wow64: false,
     },
   };
+}
+
+/**
+ * A window the owner sees. A Mac goes through /usr/bin/open; Windows starts chrome.exe itself, on its own, and not
+ * hidden (windowsHide would hide the very window he must use; chrome.exe opens no console).
+ */
+async function showWindow(args) {
+  if (!isWindows()) {
+    await run("/usr/bin/open", ["-n", "-a", CHROME_APP, "--args", ...args]);
+    return;
+  }
+  const child = spawn(CHROME, args, { detached: true, stdio: "ignore", windowsHide: false });
+  child.on("error", () => {}); // the port check says it did not start
+  child.unref();
 }
 
 /** Every page of the headless Chrome tells TikTok the same as the visible one would. */
@@ -174,14 +204,15 @@ export async function open(lane = CLIPS_CHROME, { visible = false } = {}) {
   if ((await cdpUp(lane.port)) && !(await proven(lane))) await closePort(lane.port);
   if (!(await cdpUp(lane.port))) {
     if (visible) {
-      await run("/usr/bin/open", ["-n", "-a", CHROME_APP, "--args", ...flags(lane), "--window-position=80,60", "--window-size=1280,900"]);
+      await showWindow([...flags(lane), "--window-position=80,60", "--window-size=1280,900"]);
     } else {
       // Started directly (not through `open`), so nothing is registered for the Dock; headless is BackgroundOnly.
       const child = spawn(
         CHROME,
-        [...flags(lane), "--headless=new", "--window-size=1280,900", "--force-device-scale-factor=2", `--user-agent=${who.userAgent}`, "about:blank"],
-        { detached: true, stdio: "ignore" }
+        [...flags(lane), "--headless=new", "--window-size=1280,900", `--force-device-scale-factor=${screenFor().scale}`, `--user-agent=${who.userAgent}`, "about:blank"],
+        { detached: true, stdio: "ignore", windowsHide: true }
       );
+      if (isWindows()) child.on("error", () => {});
       child.unref();
       headless = true;
     }
@@ -242,7 +273,7 @@ export async function openPlain(lane, url) {
   await closeOthers(lane);
   await closePort(lane.port);
   hardenProfile(lane.profile);
-  await run("/usr/bin/open", ["-n", "-a", CHROME_APP, "--args", ...flags(lane), ...PLAIN_FLAGS, "--window-position=80,60", "--window-size=1100,860", url]);
+  await showWindow([...flags(lane), ...PLAIN_FLAGS, "--window-position=80,60", "--window-size=1100,860", url]);
   for (let i = 0; i < 60 && !(await cdpUp(lane.port)); i++) await sleep(500);
   if (!(await cdpUp(lane.port))) throw new Error("The helper's Chrome did not start.");
 }

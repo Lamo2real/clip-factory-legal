@@ -29,7 +29,7 @@ test("helper alerts never restore a stale red frame or overwrite another session
     ask('Sign in "again"', (program, args) => {
       command = { program, args };
       return { on() {}, unref() {} };
-    });
+    }, "darwin"); // the Mac's alert, on whatever computer runs this
     assert.equal(command.program, "/usr/bin/osascript");
     assert.equal(command.args.at(-1), 'Sign in "again"');
     assert.doesNotMatch(command.args[1], /say\.sh|state\.txt|Sign in/);

@@ -8,6 +8,7 @@
 // It's on TikTok (its link, or none) and the way to the TikTok card. Every row can go (§62): a post not sent yet has
 // Cancel post, any other row Delete (a posted one stays on its platform: only the app's row goes); a post being sent
 // right now has neither until it is done.
+import { useSay } from "../../lib/helperComputer.ts";
 import "../styles/sd-delete.css";
 import { useState } from "react";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
@@ -139,6 +140,7 @@ export function waitingLine(job: Pick<PublishingJob, "publishingStatus" | "waiti
 type OnDeletePost = (j: PublishingJob, words: PostDeleteWords) => void;
 
 export function PostRow({ job, onRetry, busy = false, mac, onDelete }: { job: PublishingJob; onRetry: (j: PublishingJob) => void; busy?: boolean; mac?: PostMacProps; onDelete?: OnDeletePost }) {
+  const onPc = useSay();
   const row = macRow(job, mac ? { on: mac.on, status: mac.status } : null);
   if (row) return <MacPostRow job={job} row={row} mac={mac} onRetry={onRetry} busy={busy} onDelete={onDelete} />;
   const del = onDelete ? postDeleteWords(job) : null;
@@ -153,7 +155,7 @@ export function PostRow({ job, onRetry, busy = false, mac, onDelete }: { job: Pu
       <span className="st-s-post__body">
         <span className="st-s-post__top">
           <strong>{PLATFORM_LABEL[job.platform]}</strong>
-          <Tag tone={PUBLISH_TONE[job.publishingStatus]}>{PUBLISH_LABEL[job.publishingStatus]}</Tag>
+          <Tag tone={PUBLISH_TONE[job.publishingStatus]}>{onPc(PUBLISH_LABEL[job.publishingStatus])}</Tag>
         </span>
         <span className="st-s-post__account">
           {accountShown({ accountName: job.accountName, handle: job.handle ?? null }) ?? "The connected account"}
@@ -167,7 +169,7 @@ export function PostRow({ job, onRetry, busy = false, mac, onDelete }: { job: Pu
         ) : job.publishingStatus === "queued" || job.publishingStatus === "publishing" ? (
           <span className="st-s-post__when">{job.publishingStatus === "queued" ? "Waiting to send…" : "Sending now…"}</span>
         ) : null}
-        {stuck && job.error ? <span className="st-s-post__why">{job.error}</span> : null}
+        {stuck && job.error ? <span className="st-s-post__why">{job.platform === "tiktok" ? onPc(job.error) : job.error}</span> : null}
         {m ? (
           <span className="st-s-post__numbers" aria-label={`Numbers from ${PLATFORM_LABEL[job.platform]}`}>
             <span>
@@ -214,6 +216,7 @@ export function PostRow({ job, onRetry, busy = false, mac, onDelete }: { job: Pu
 
 /** A TikTok post the owner's Mac posts or posted (§47.10): the row's words, its chip and its buttons. */
 function MacPostRow({ job, row, mac, onRetry, busy, onDelete }: { job: PublishingJob; row: MacRow; mac?: PostMacProps; onRetry: (j: PublishingJob) => void; busy: boolean; onDelete?: OnDeletePost }) {
+  const onPc = useSay();
   const del = onDelete ? postDeleteWords(job, row) : null;
   const [open, setOpen] = useState<"none" | "again" | "link" | "no_link">("none");
   const [link, setLink] = useState("");
@@ -264,7 +267,7 @@ function MacPostRow({ job, row, mac, onRetry, busy, onDelete }: { job: Publishin
       <span className="st-s-post__body">
         <span className="st-s-post__top">
           <strong>{PLATFORM_LABEL[job.platform]}</strong>
-          <Tag tone={row.tone}>{row.chip}</Tag>
+          <Tag tone={row.tone}>{onPc(row.chip)}</Tag>
         </span>
         <span className="st-s-post__account">
           {accountShown({ accountName: job.accountName, handle: job.handle ?? null }) ?? "The connected account"}
@@ -272,11 +275,11 @@ function MacPostRow({ job, row, mac, onRetry, busy, onDelete }: { job: Publishin
         {row.spinner ? (
           <span className="st-s-post__when st-s-post__mac st-s-post__busy" role="status">
             <span className="st-s-busy__dot" aria-hidden="true" />
-            {row.line}
+            {onPc(row.line)}
           </span>
         ) : (
           <span className={`st-s-post__when st-s-post__mac${row.look === "failed" ? " st-s-post__why" : ""}`} role="status">
-            {row.line}
+            {onPc(row.line)}
           </span>
         )}
         {m ? (
@@ -297,7 +300,7 @@ function MacPostRow({ job, row, mac, onRetry, busy, onDelete }: { job: Publishin
         ) : null}
         {problem ? (
           <span className="st-s-post__why" role="alert">
-            {problem}
+            {onPc(problem)}
           </span>
         ) : null}
         {job.externalAccountId ? (
@@ -318,13 +321,13 @@ function MacPostRow({ job, row, mac, onRetry, busy, onDelete }: { job: Publishin
             case "turn_on":
               return (
                 <A key={b} href={MAC_CARD_HREF} className={`${small} st-btn--main`}>
-                  {MW.MAC_TURN_ON}
+                  {onPc(MW.MAC_TURN_ON)}
                 </A>
               );
             case "set_up":
               return (
                 <A key={b} href={MAC_CARD_HREF} className={`${small} st-btn--main`}>
-                  {MW.MAC_SET_IT_UP}
+                  {onPc(MW.MAC_SET_IT_UP)}
                 </A>
               );
             case "open_stopped":
@@ -356,17 +359,17 @@ function MacPostRow({ job, row, mac, onRetry, busy, onDelete }: { job: Publishin
             case "resume":
               return mac?.onResume ? (
                 <button key={b} type="button" className={`${small} st-btn--main`} aria-disabled={saving || undefined} onClick={() => void resume()}>
-                  {saving ? "Asking your Mac…" : MW.MAC_RESUME}
+                  {onPc(saving ? "Asking your Mac…" : MW.MAC_RESUME)}
                 </button>
               ) : (
                 <A key={b} href={MAC_CARD_HREF} className={`${small} st-btn--main`}>
-                  {MW.MAC_RESUME}
+                  {onPc(MW.MAC_RESUME)}
                 </A>
               );
             case "post_with_mac":
               return mac?.onPostWithMac ? (
                 <button key={b} type="button" className={`${small} st-btn--main`} onClick={() => mac.onPostWithMac?.(job)}>
-                  {MW.MAC_POST_WITH_MAC}
+                  {onPc(MW.MAC_POST_WITH_MAC)}
                 </button>
               ) : null;
             default:

@@ -1,6 +1,7 @@
 // One campaign's card (/campaigns/{uuid}, docs/CONTRACTS.md §38.4): the head, the one next step, the pay, the rules
 // Clip Factory follows and the things the owner does, the logo, the videos to clip, his clips for it, and Remove.
 // Brand text is shown as plain words, never HTML; amounts are Content Rewards' own, only formatted.
+import { useSay } from "../../lib/helperComputer.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
@@ -327,6 +328,7 @@ function MoneyLeftBar({ left }: { left: number }) {
 }
 
 function PaySection({ c }: { c: Campaign }) {
+  const say = useSay();
   const me = useSessionIfAny()?.me;
   const countries = [...new Set(c.pay.flatMap((p) => countryLines(p)))]; // each once when the places match
   const chip = budgetChip(c.budget.usedPct);
@@ -364,7 +366,7 @@ function PaySection({ c }: { c: Campaign }) {
       <p className="cr-quiet">{c.access === "open" ? "Open to everyone" : "The brand picks creators (you apply)"}</p>
       <p className="cr-quiet">Pays for: {placeList(paidHere.length ? c.platformsPaid : c.platformsPaid) || "not shown yet"}</p>
       {/* TikTok goes through his Mac (with TikTok's Paid partnership label) until TikTok approves the app (§47). */}
-      {c.platformsPaid.includes("tiktok") ? <p className="cr-quiet">{macOn(me?.settings) ? CAMPAIGN_TIKTOK_MAC : TIKTOK_NOT_YET}</p> : null}
+      {c.platformsPaid.includes("tiktok") ? <p className="cr-quiet">{say(macOn(me?.settings) ? CAMPAIGN_TIKTOK_MAC : TIKTOK_NOT_YET)}</p> : null}
       <p className="cr-quiet small">Content Rewards&apos; own rates, not a guess of what you&apos;ll earn.</p>
     </section>
   );

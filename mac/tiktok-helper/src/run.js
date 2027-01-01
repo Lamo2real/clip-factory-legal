@@ -26,6 +26,8 @@ import { freeName } from "./match.js";
 import { event, log } from "./notify.js";
 import { DOWNLOADS, LOCK, VERSION } from "./paths.js";
 import { startBeats, findBeat } from "./beats.js";
+import { awakeCommand, isWindows, retryHeld } from "./platform.js";
+import { forPerson } from "./words.js";
 import {
   BEAT_EVERY_MS,
   FIND_FOR_MS,
@@ -69,6 +71,13 @@ export const THREE_TRIES = "Your Mac's helper ran into a problem three times. Ta
 // reason, so Clip Factory's rows say why its TikTok posts wait (never a silent stall).
 export const WAIT_TARGET = "Your Mac can't tell which TikTok is Clip Factory's. Connect TikTok in Settings › Posting.";
 
+// Windows hands out process ids again quickly, so a lock left by a crash could look alive for ever. No run is that long
+// (the Windows task stops one after 2 hours).
+const WINDOWS_LOCK_STALE_MS = 3 * 60 * 60_000;
+export function lockTooOld(mtimeMs, now = Date.now(), platform = process.platform) {
+  return isWindows(platform) && now - mtimeMs > WINDOWS_LOCK_STALE_MS;
+}
+
 function takeLock() {
   try {
     fs.mkdirSync(LOCK);
@@ -83,14 +92,14 @@ function takeLock() {
     } catch {
       alive = false;
     }
-    if (alive) return false;
-    fs.rmSync(LOCK, { recursive: true, force: true });
+    if (alive && !(isWindows() && lockTooOld(fs.statSync(LOCK).mtimeMs))) return false;
+    fs.rmSync(LOCK, { recursive: true, force: true, maxRetries: 5 });
     return takeLock();
   }
 }
 
 function dropLock() {
-  fs.rmSync(LOCK, { recursive: true, force: true });
+  fs.rmSync(LOCK, { recursive: true, force: true, maxRetries: 5 });
 }
 
 /**
@@ -155,14 +164,23 @@ async function videoFile(lane, job) {
  * the file the helper itself saved for it. Nothing else in Downloads is ever touched. */
 function deleteVideo(lane, clipId) {
   const file = lane.state.ledger[clipId]?.file;
-  if (ownFile(file)) fs.rmSync(file, { force: true });
+  if (ownFile(file)) {
+    try {
+      retryHeld(() => fs.rmSync(file, { force: true }));
+    } catch (e) {
+      // Windows still holds it: the post is done, so this is no error. It stays listed and tidy() tries again.
+      if (!isWindows()) throw e;
+      log("video.held", { account: lane.id, error: words(e) });
+      return;
+    }
+  }
   if (file) lane.remember(clipId, { file: null });
 }
 
-/** Keeps the Mac from idle-sleeping while a post runs (not through a lid close). */
+/** Keeps the computer from idle-sleeping while a post runs (not through a lid close). */
 function stayAwake() {
   try {
-    const child = spawn("/usr/bin/caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore", detached: false });
+    const child = spawn(...awakeCommand(process.platform, process.pid), { stdio: "ignore", detached: false, windowsHide: true });
     child.on("error", () => {}); // no caffeinate there (tick-token.test.js on Linux CI): the post goes on, never a crash
     return () => child.kill();
   } catch {
@@ -205,7 +223,7 @@ async function stopped(lane, job, reason, needsYou, { code } = {}) {
     lane.event("batch_halted", { clipId: job.clipId, reason: said });
   }
   // On screen only when he is truly needed (yellow frame, one pop-up); otherwise the clip's row says it.
-  if (needsYou) ask(`${job.hook ? `“${job.hook}”: ` : ""}${said}`);
+  if (needsYou) ask(`${job.hook ? `“${job.hook}”: ` : ""}${forPerson(said)}`);
 }
 
 /** The account this lane's job may go to ("@name"), and what post() needs to check it (D3). */
