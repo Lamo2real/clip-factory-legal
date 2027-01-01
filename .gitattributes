@@ -1,0 +1,5 @@
+# The TikTok helper is checked out with the same line endings everywhere (its tests and scripts run on Windows too);
+# Windows' .cmd files need CRLF.
+mac/tiktok-helper/** text=auto eol=lf
+*.cmd text eol=crlf
+web/public/helper/*.zip binary

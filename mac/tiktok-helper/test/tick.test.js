@@ -5,7 +5,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test as anyTest } from "node:test";
+
+// Mac and Linux only: its stand-in for the Keychain is a #!/bin/sh script, which Windows can't run.
+// Windows keeps these items with DPAPI instead (windows.test.js).
+const test = (title, fn) => anyTest(title, { skip: process.platform === "win32" && "Mac/Linux only: fakes a Mac shell tool" }, fn);
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), "cf-tick-test-"));
 process.env.CF_TT_BASE = base;

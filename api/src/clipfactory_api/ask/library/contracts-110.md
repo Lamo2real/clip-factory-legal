@@ -26,8 +26,9 @@ platforms and start posting, and ask him nothing. TikTok is the one exception: i
   `scripts/test-tiktok-installer.sh`) needs no git, Homebrew or Terminal: it checks Chrome, downloads the helper from
   the public repo and a pinned Node (checked against nodejs.org's SHASUMS), runs `install.sh` with `CF_TT_MEMBER=1`
   (a `member` marker; its downloads folder is inside the helper's own folder) and `cli.js setup`. Nothing shows on
-  screen in a normal run. Unsigned: the card explains the one Gatekeeper step. Mac only: other devices read a kind
-  "Mac only for now" line. `MAC_BRAND_FROM` stays 1.3.0 on the server (1.4.0 changes no label behaviour).
+  screen in a normal run. Unsigned: the card explains the one Gatekeeper step. From 1.5.0 a Windows PC has its own
+  download (§130); phones and Linux read that it needs a Mac or a Windows PC. `MAC_BRAND_FROM` stays 1.3.0 on the
+  server (1.4.0 changes no label behaviour).
 * **S6. App reviews.** `TENANT/REVIEWS` keeps one word per review (`meta`, `google`, `tiktok`: `todo`, `sent`,
   `approved`); `GET/PUT /v1/users/app-reviews`, owner only. Settings › People › Let anyone connect shows them with a
   Steps link to [APP_REVIEW_KITS.md](APP_REVIEW_KITS.md). Submitting a review, business verification and
@@ -38,4 +39,4 @@ platforms and start posting, and ask him nothing. TikTok is the one exception: i
   `/legal/privacy.html#delete`; its deauthorize callback is already per person (`hooks_process`).
 * **S8. Not done.** Meta works for others only after App Review and Business Verification; Google caps an unverified app
   at about 100 people; X posts spend the owner's credits (no per-person cap, no low-credit alert); no self-serve
-  "send me a new code"; no Windows helper; Twitch and Kick keys still show "Needs a grown-up" to members.
+  "send me a new code"; Twitch and Kick keys still show "Needs a grown-up" to members.

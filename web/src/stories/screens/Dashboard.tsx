@@ -18,6 +18,7 @@
 // arc with a white knob (ArcDial), round glass marks (.st-round-btn) with warm glyphs, and pills to pick what "What
 // happened lately" shows (on the sliding highlight). One orange main action per screen: the setup's way on while it
 // is open, else the empty studio's first video, else Make a video; every other button is glass.
+import { useSay } from "../../lib/helperComputer.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../../api/errors.ts";
 import { PlatformMark } from "../../components/PlatformMark.tsx";
@@ -162,8 +163,11 @@ export { needCaption, needTitle, rowIcon, sentenceShown } from "../ui.tsx";
 
 type AccountRow = StoriesDashboard["accounts"][number];
 
-function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashboard["needsYou"]; accounts: readonly AccountRow[]; i: number }) {
+function NeedsYou({ ws, items: sent, accounts, i }: { ws: string; items: StoriesDashboard["needsYou"]; accounts: readonly AccountRow[]; i: number }) {
   const toast = useToast();
+  // A TikTok row's sentence is about the computer that posts it: "PC" when that is a Windows PC.
+  const onPc = useSay();
+  const items = sent.map((n) => (n.platform === "tiktok" ? { ...n, sentence: onPc(n.sentence) } : n));
   const [busy, setBusy] = useState<string | null>(null);
   // The API asks before a post goes to another account than before (error.account, §45.34): yes or not now, here.
   const [ask, setAsk] = useState<{ id: string; account: ErrorAccount; message: string; mac: boolean } | null>(null);
@@ -176,13 +180,13 @@ function NeedsYou({ ws, items, accounts, i }: { ws: string; items: StoriesDashbo
       return "ask";
     }
     if (r.kind === "error") {
-      toast.error(r.message);
+      toast.error(platform === "tiktok" ? onPc(r.message) : r.message);
       return false;
     }
     setAsk(null);
     const stuck = stillStuck(r.job);
     // Still stuck: its reason, never confetti (it did not work).
-    if (stuck) toast.error(stuck);
+    if (stuck) toast.error(platform === "tiktok" ? onPc(stuck) : stuck);
     else {
       celebrate(centerOf(el));
       toast.success("Trying again now.");

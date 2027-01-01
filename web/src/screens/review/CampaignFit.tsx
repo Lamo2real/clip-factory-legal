@@ -4,6 +4,7 @@
 // never adds a second vermilion: when it has its own main button (a copy, new clips, the one thing to do first)
 // Upload steps back to glass; otherwise Upload is the screen's vermilion. A note asking to set up a skipped place
 // ("X pays too. Set it up…") is left out; a campaign that pays only there keeps its own blocker.
+import { useSay } from "../../lib/helperComputer.ts";
 import { useId, useState } from "react";
 import type { CampaignFit as Fit, FitItem, FitState, Platform } from "../../api/types.ts";
 import { DrawIcon, Icon, type IconName } from "../../components/Icon.tsx";
@@ -55,11 +56,13 @@ const NO_SKIPS: readonly Platform[] = [];
 
 /** One line of the block: an icon for its state (never colour alone) and the server's sentence. */
 export function FitLine({ item, text }: { item: FitItem; text?: string }) {
+  const say = useSay();
+  const words = text ?? item.text;
   return (
     <li className={`cr-fit__line is-${item.state}`} data-rule={item.rule} data-state={item.state}>
       <Icon name={isWait(item) ? "clock" : ICON[item.state]} size={18} />
       <span>
-        <Rich text={text ?? item.text} />
+        <Rich text={item.platform === "tiktok" ? say(words) : words} />
       </span>
     </li>
   );
@@ -67,12 +70,14 @@ export function FitLine({ item, text }: { item: FitItem; text?: string }) {
 
 /** A fix's link: a setup page gets the way back here (§39.1); Content Rewards' pages open in a new tab. */
 function FixLink({ item, primary, label }: { item: FitItem; primary: boolean; label?: string }) {
+  const say = useSay();
   // §41.6 change 2: while the finder is on, Content Rewards' Discover becomes the Find page (same tab).
   const finderOn = !!useFinderSummary();
   const safe = safeFixHref(item.fix);
   const to = safe ? finderHref(safe.href, finderOn) : null;
   if (!to || !item.fix) return null;
-  const text = label ?? item.fix.label;
+  const words = label ?? item.fix.label;
+  const text = item.platform === "tiktok" ? say(words) : words;
   if (to.external) return <OpenButton label={text} href={to.href} primary={primary} size={primary ? "lg" : "md"} />;
   const href = withBack(to.href, herePath());
   return (

@@ -1,6 +1,7 @@
 // How one clip did on each platform (docs/CONTRACTS.md §16.8): the video on top, five smooth lines growing out of
 // it into five platform stacks, a crown on the best one, a "Best this week" star and one Refresh numbers button.
 // Numbers arrive live over the WebSocket; while it is down the page checks every minute.
+import { useSay } from "../../lib/helperComputer.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ApiError, api, friendlyMessage } from "../../api/index.ts";
 import type { Clip, ClipPerformance as Perf, Platform, Post, RefreshResult } from "../../api/types.ts";
@@ -139,6 +140,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
   // No numbers because it still waits in Review: the empty page sends him there (where it can be uploaded).
   const waitingClip = useWaitingClip(clipId, !!error?.missing && !perf);
   const inReview = waitingClip?.status === "review";
+  const say = useSay();
   // TikTok's row (§47.4): what the owner's Mac is doing, said in its stack, with its one button in the actions.
   const setup = useSetup();
   // The places he skipped that are not set up (rule S, §48.3): no stack, fit line or campaign note asks him to set one up.
@@ -528,7 +530,7 @@ export function ClipPerformance({ clipId }: { clipId: string }) {
               row={tiktok}
               mac={perf.posts.find((p) => p.platform === "tiktok")?.mac}
               size="md"
-              turnOnLabel="Turn on TikTok on my Mac"
+              turnOnLabel={say("Turn on TikTok on my Mac")}
               onKept={() => void load().catch(() => undefined)}
             />
             {/* Not a live region: the clock re-renders it every minute. New numbers are announced by the toast. */}

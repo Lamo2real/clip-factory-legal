@@ -5,13 +5,17 @@
 // Forget (§47.8), and how to stop it. GET /v1/tiktok/mac on open, on focus, every 60 s while open, after a post changes (its live news) and
 // after the owner asked the Mac something (macChanged). Until TikTok approves the app the Mac is the only way to TikTok
 // (ADR-86); the words are in lib/tiktokMac.ts.
+import { forComputer } from "../../lib/computerWords.ts";
+import { currentOs } from "../../lib/device.ts";
+import { HELPER_MAC_OFF_INTRO, HELPER_MAC_OFF_LINE } from "../../lib/tiktokHelperDownload.ts";
+import { noteHelperComputer, useSay } from "../../lib/helperComputer.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
 import type { Clip, MacHelper, MacLoginAction, Post, TikTokMacStatus } from "../../api/types.ts";
 import { useSession } from "../../app/session.tsx";
 import { useToast } from "../../components/Toasts.tsx";
-import { DrawIcon } from "../../components/Icon.tsx";
+import { DrawIcon, Icon } from "../../components/Icon.tsx";
 import { Button, ErrorPanel, Skeleton } from "../../components/ui.tsx";
 import { CopyChip } from "./setup/bits.tsx";
 import { timeWords } from "../../lib/autopost.ts";
@@ -77,6 +81,7 @@ export function useTikTokMac(active: boolean): TikTokMacData {
     try {
       const next = await api().tiktokMacStatus();
       if (mine === seq.current) {
+        noteHelperComputer(next.helper);
         setStatus(next);
         setError(null);
       }
@@ -144,6 +149,7 @@ export function SendToMac({
   labels?: readonly (string | null)[];
 }) {
   const toast = useToast();
+  const say = useSay();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const act = useAction("send");
@@ -160,29 +166,29 @@ export function SendToMac({
         why ||= results.find((r) => !r.sent)?.reason ?? "";
       }
       setAsking(false);
-      if (sent) toast.success(sentLine(sent, waits));
+      if (sent) toast.success(say(sentLine(sent, waits)));
       else {
         act.fail({ sound: false });
-        toast.error(why || "Nothing could go to your Mac.");
+        toast.error(say(why || "Nothing could go to your Mac."));
       }
       onSent();
     } catch (e) {
       act.fail({ sound: false });
-      toast.error(friendlyMessage(e));
+      toast.error(say(friendlyMessage(e)));
     } finally {
       setBusy(false);
     }
   }
 
   return asking ? (
-    <div className="mac-send" role="group" aria-label="Send these to my Mac">
-      <p className="mac-send__confirm">{MAC_SEND_CONFIRM}</p>
+    <div className="mac-send" role="group" aria-label={say("Send these to my Mac")}>
+      <p className="mac-send__confirm">{say(MAC_SEND_CONFIRM)}</p>
       {sendLabelLines(labels).map((line) => (
         <p className="mac-send__confirm" key={line} data-mac="label">
-          {line}
+          {say(line)}
         </p>
       ))}
-      {waits ? <p className="mac-send__confirm">{MAC_SENT_WAITS}</p> : null}
+      {waits ? <p className="mac-send__confirm">{say(MAC_SENT_WAITS)}</p> : null}
       <div className="mac-send__buttons">
         <Button variant="primary" icon="monitor" act={act} loading={busy} onClick={() => void send()}>
           Yes, send them
@@ -194,7 +200,7 @@ export function SendToMac({
     </div>
   ) : (
     <Button variant="glass" icon="monitor" onClick={() => setAsking(true)}>
-      Send these to my Mac
+      {say("Send these to my Mac")}
     </Button>
   );
 }
@@ -212,8 +218,9 @@ export const MAC_SETUP_STEPS: readonly { type: string; then?: string }[] = [
 
 function MacSetUp() {
   // A person the owner invited gets the download card (§110); the owner keeps the Terminal steps he has always had.
-  if (useSession().me?.role === "member") return <MacHelperCard />;
-  return (
+  const member = useSession().me?.role === "member";
+  if (member) return <MacHelperCard />;
+  const terminal = (
     <div className="autopost__where" data-mac="setup">
       <p className="autopost__line">To set it up, open Terminal on your Mac. Copy each line, paste it there and press Return:</p>
       <ol className="autopost__where">
@@ -228,11 +235,50 @@ function MacSetUp() {
       <p className="small">Your Mac checks in within a minute, and this page says so.</p>
     </div>
   );
+  if (currentOs() !== "windows") return terminal;
+  // On a Windows PC the download card comes first; the Mac's steps stay, one fold down.
+  return (
+    <>
+      <MacHelperCard />
+      <details className="cr-fold" data-mac="setup-mac">
+        <summary className="cr-fold__q">
+          <Icon name="info" size={18} />
+          <span>Using a Mac instead?</span>
+          <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+        </summary>
+        <div className="cr-fold__body">{terminal}</div>
+      </details>
+    </>
+  );
+}
+
+/** Moving to another computer: the card for the device in hand, folded, under the one already set up. */
+function OtherComputer({ macPosts }: { macPosts: boolean }) {
+  return (
+    <details className="cr-fold" data-mac="other-computer">
+      <summary className="cr-fold__q">
+        <Icon name="monitor" size={18} />
+        <span>Use another computer</span>
+        <Icon name="chevronRight" size={18} className="icon cr-fold__chev act-turn" />
+      </summary>
+      <div className="cr-fold__body">
+        <p className="autopost__line">Only one computer should post, so turn the old one off.</p>
+        {macPosts ? (
+          <div className="autopost__where" data-mac="mac-off">
+            <p className="autopost__line">{HELPER_MAC_OFF_INTRO}</p>
+            <CopyChip label="Terminal line" value={HELPER_MAC_OFF_LINE} quiet />
+          </div>
+        ) : null}
+        <MacHelperCard />
+      </div>
+    </details>
+  );
 }
 
 /** §47.8: Change TikTok login / Forget TikTok login. The Mac does it the next time it checks in. */
 function MacLogin({ helper, onAsked }: { helper: MacHelper; onAsked: () => void }) {
   const toast = useToast();
+  const say = useSay();
   const [busy, setBusy] = useState<MacLoginAction | null>(null);
   const [asking, setAsking] = useState(false);
   const line = loginLine(helper);
@@ -242,11 +288,11 @@ function MacLogin({ helper, onAsked }: { helper: MacHelper; onAsked: () => void 
     setBusy(action);
     try {
       await api().tiktokMacLogin(action);
-      toast.success(action === "change" ? "Your Mac asks for it in a minute." : "Your Mac forgets it in a minute.", { group: "tiktok-mac" });
+      toast.success(say(action === "change" ? "Your Mac asks for it in a minute." : "Your Mac forgets it in a minute."), { group: "tiktok-mac" });
       setAsking(false);
       onAsked();
     } catch (e) {
-      toast.error(friendlyMessage(e));
+      toast.error(say(friendlyMessage(e)));
     } finally {
       setBusy(null);
     }
@@ -254,15 +300,15 @@ function MacLogin({ helper, onAsked }: { helper: MacHelper; onAsked: () => void 
 
   return (
     <div className="autopost__where">
-      {line ? <p className="autopost__line" data-mac="login">{line}</p> : null}
+      {line ? <p className="autopost__line" data-mac="login">{say(line)}</p> : null}
       {next ? (
         <p className="autopost__line" role="status">
-          {next}
+          {say(next)}
         </p>
       ) : null}
       {asking ? (
         <div className="mac-send" role="group" aria-label="Forget TikTok login">
-          <p className="mac-send__confirm">{MAC_LOGIN_FORGET_CONFIRM}</p>
+          <p className="mac-send__confirm">{say(MAC_LOGIN_FORGET_CONFIRM)}</p>
           <div className="mac-send__buttons">
             <Button variant="primary" loading={busy === "forget"} onClick={() => void ask("forget")}>
               Yes, forget it
@@ -290,10 +336,11 @@ function MacLogin({ helper, onAsked }: { helper: MacHelper; onAsked: () => void 
 
 /** §47.11: while the Mac is held only for a TikTok login, one quiet line says it carries on by itself (else nothing). */
 export function MacLoginBack({ helper }: { helper: MacHelper | null }) {
+  const say = useSay();
   const line = loginBackLine(helper);
   return line ? (
     <p className="autopost__line" data-mac="login-back">
-      {line}
+      {say(line)}
     </p>
   ) : null;
 }
@@ -304,16 +351,17 @@ export function MacLoginBack({ helper }: { helper: MacHelper | null }) {
  */
 function MacAsks({ helper }: { helper: MacHelper }) {
   const toast = useToast();
+  const say = useSay();
   const [busy, setBusy] = useState(false);
   const act = useAction("send");
   async function letGo() {
     setBusy(true);
     try {
       await api().tiktokMacRequest("let_go");
-      toast.success(MAC_LET_GO_TOAST, { group: "tiktok-mac" });
+      toast.success(say(MAC_LET_GO_TOAST), { group: "tiktok-mac" });
     } catch (e) {
       act.fail({ sound: false });
-      toast.error(friendlyMessage(e));
+      toast.error(say(friendlyMessage(e)));
     } finally {
       setBusy(false);
       macChanged();
@@ -329,7 +377,7 @@ function MacAsks({ helper }: { helper: MacHelper }) {
       {paused ? (
         helper.resumeRequest ? (
           <p className="autopost__line" role="status" data-mac="resume">
-            {MAC_RESUME_PENDING}
+            {say(MAC_RESUME_PENDING)}
           </p>
         ) : (
           <div className="mac-send__buttons" data-mac="resume">
@@ -345,16 +393,16 @@ function MacAsks({ helper }: { helper: MacHelper }) {
       {hold ? (
         <>
           <p className="autopost__line" data-mac="hold">
-            {holdLine(timeWords(hold))}
+            {say(holdLine(timeWords(hold)))}
           </p>
           {helper.letGoRequest ? (
             <p className="autopost__line" role="status">
-              {MAC_LET_GO_PENDING}
+              {say(MAC_LET_GO_PENDING)}
             </p>
           ) : (
             <div className="mac-send__buttons">
               <Button variant="glass" icon="monitor" act={act} loading={busy} onClick={() => void letGo()}>
-                {MAC_LET_GO_BUTTON}
+                {say(MAC_LET_GO_BUTTON)}
               </Button>
             </div>
           )}
@@ -367,6 +415,7 @@ function MacAsks({ helper }: { helper: MacHelper }) {
 export function TikTokMacBranch() {
   const { me, saveSettings, refresh } = useSession();
   const toast = useToast();
+  const say = useSay();
   const on = macOn(me?.settings);
   const { status, error, reload } = useTikTokMac(true);
   // When the Mac posts: with auto-posting (its next run), and at once on Upload.
@@ -423,10 +472,10 @@ export function TikTokMacBranch() {
           <AppleSwitch apple="tiktok-mac-on" checked={on} onChange={(next) => void turn(next)} />
         </Apple>
         <p className="apple-panel__note autopost__state" role="status">
-          {on ? MAC_ON_LINE : MAC_OFF_LINE}
+          {say(on ? MAC_ON_LINE : MAC_OFF_LINE)}
         </p>
         {/* The one quiet line: on the glass, under the switch it is about. */}
-        <p className="apple-panel__note mac-stop">{MAC_STOP_LINE}</p>
+        <p className="apple-panel__note mac-stop">{say(MAC_STOP_LINE)}</p>
       </Panel>
 
       <Panel>
@@ -436,18 +485,19 @@ export function TikTokMacBranch() {
               <p className="autopost__line" data-mac="helper">
                 {/* The Mac checked in and all is well: its tick draws itself in once (shown at once under calm motion). */}
                 {status.helper?.state === "ok" ? <DrawIcon name="checkCircle" size={18} className="icon autopost__tick" /> : null}
-                {helperLine(status.helper)}
+                {/* Never checked in, read on a Windows PC: it is this PC that gets set up. */}
+                {!status.helper && currentOs() === "windows" ? forComputer(helperLine(null), "windows") : say(helperLine(status.helper))}
               </p>
               <MacLoginBack helper={status.helper} />
               {status.helper ? <MacAsks helper={status.helper} /> : <MacSetUp />}
               {on ? (
                 <p className="autopost__line" data-mac="when">
-                  {whenLine(autoOn, nextRunAt, waiting)}
+                  {say(whenLine(autoOn, nextRunAt, waiting))}
                 </p>
               ) : null}
             </div>
           ) : error ? (
-            <ErrorPanel message={error} onRetry={() => void reload()} />
+            <ErrorPanel message={say(error)} onRetry={() => void reload()} />
           ) : (
             <Skeleton className="line-skel" />
           )}
@@ -462,6 +512,9 @@ export function TikTokMacBranch() {
         </Panel>
       ) : null}
 
+      {/* Not for the owner on his helper Mac: the download there would set it up as an invited person's (§130). */}
+      {status?.helper && (me.role === "member" || currentOs() === "windows") ? <OtherComputer macPosts={status.helper.computer !== "windows"} /> : null}
+
       {on ? (
         <Panel>
           <Apple id="tiktok-mac-send" wide>
@@ -469,7 +522,7 @@ export function TikTokMacBranch() {
               <Skeleton className="line-skel" />
             ) : (
               <div className="autopost__where">
-                <p className="autopost__line">{sendableLine(ids.length, waiting)}</p>
+                <p className="autopost__line">{say(sendableLine(ids.length, waiting))}</p>
                 <SendToMac
                   clipIds={ids.map((c) => c.clipId)}
                   labels={ids.map((c) => c.label)}

@@ -3,6 +3,7 @@
 // shared GET /v1/contentrewards store; and the 404 / 503 rule that lets this part ship before the API's.
 //
 // Money is only ever formatted here, never worked out (§25, §38.7): no rate × views, no sums of amounts.
+import { say } from "./helperComputer.ts";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "../api/index.ts";
 import { ApiError, friendlyMessage } from "../api/errors.ts";
@@ -534,7 +535,7 @@ export function stopText(code: StopCode, ctx: StopContext = {}): string {
     case "logo_missing":
       return "This campaign needs its logo on every clip. Add it below.";
     case "tiktok_only":
-      return `This campaign only pays for TikTok. ${CAMPAIGN_MAC_OFF} Or pick a campaign that pays for YouTube, Instagram, X or Facebook.`;
+      return `This campaign only pays for TikTok. ${say(CAMPAIGN_MAC_OFF)} Or pick a campaign that pays for YouTube, Instagram, X or Facebook.`;
     case "no_place": {
       const paid: Platform[] = (ctx.platformsPaid ?? []).filter((p) => p !== "tiktok");
       const first = PLATFORM_ORDER.find((p) => paid.includes(p));
@@ -868,7 +869,7 @@ export function budgetChip(usedPct: number | null): string | null {
  */
 export function placesLines(c: Pick<Campaign, "platformsPaid">, tiktokGoes: boolean): string[] {
   const out = ["Only places this campaign pays for."];
-  if (c.platformsPaid.includes("tiktok") && !tiktokGoes) out.push(CAMPAIGN_MAC_OFF);
+  if (c.platformsPaid.includes("tiktok") && !tiktokGoes) out.push(say(CAMPAIGN_MAC_OFF));
   return out;
 }
 

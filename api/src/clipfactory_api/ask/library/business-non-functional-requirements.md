@@ -153,8 +153,8 @@ The Mac, Windows and Linux downloads in BR-15 come from a thin desktop app ([CON
 
 ### NFR-18 The help assistant is private, capped and easy to turn off
 ([CONTRACTS.md §19.6](CONTRACTS.md#196-api-in-cf-prod-api-file-apisrcclipfactory_apirouteshelppy-package-apisrcclipfactory_apihelp),
-[ADR-38](DECISIONS.md#adr-38-bm25-over-vectors-for-help-and-the-model-is-optional),
-[ADR-39](DECISIONS.md#adr-39-help-runs-in-cf-prod-api-with-claude-haiku-55-through-the-eu-profile))
+ADR-38,
+ADR-39)
 - AC1: Questions and answers are never stored and never logged; each request logs one line with its request id and
   outcome only.
 - AC2: The model is Claude Haiku 5.5 through the EU inference profile, so help questions are processed in EU Regions

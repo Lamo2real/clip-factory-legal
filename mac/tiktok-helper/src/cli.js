@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Clip Factory TikTok helper (docs/CONTRACTS.md §47).
-//   node src/cli.js run           one tick (launchd runs this every minute)
+//   node src/cli.js run           one tick (launchd, or the Windows task, runs this every minute)
 //   node src/cli.js setup         ON THE PERSON'S OWN COMMAND ONLY: shows the helper's Chrome so they log in to TikTok and
 //                                 signs in to Clip Factory once; a clip stopped only for a TikTok login then carries
 //                                 on by itself once the profile reads Clip Factory's TikTok (§47.11)
@@ -32,6 +32,8 @@ import { backLine, freshBacks, loginBack, sendBack } from "./hold.js";
 import { WS_ID, clipsLane, normalizeWsJob, wsFileName, wsLane } from "./lanes.js";
 import { event, log } from "./notify.js";
 import { APP_URL, BASE } from "./paths.js";
+import { isWindows } from "./platform.js";
+import { forPerson } from "./words.js";
 import { loadSettings, loadState, saveSettings, saveState } from "./store.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -44,6 +46,8 @@ import { SESSION_SETTLE_MS, clipsBack, clipsTarget, lookHeadless, registerHandle
 import { at, sameAccount, whoAmI } from "./whoami.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A line a person reads ("PC" on Windows). The JSON that status, whoami and probe print stays as it is.
+const say = (text) => console.log(forPerson(text));
 /**
  * The Clip Factory sign-in for a command: every call gets a fresh token when it needs one (auth.js tokenSource), since
  * setup --workspace can wait 20 minutes for a login, longer than one access token (15). The first token is fetched
@@ -69,9 +73,9 @@ async function setup() {
     app = await context.newPage();
     await app.goto(APP_URL);
   }
-  console.log("In the Chrome window that opened:");
-  if (!tiktok) console.log(" - log in to TikTok (the QR code with your phone is easiest)");
-  if (!signedIn) console.log(" - sign in to Clip Factory in the second tab");
+  say("In the Chrome window that opened:");
+  if (!tiktok) say(" - log in to TikTok (the QR code with your phone is easiest)");
+  if (!signedIn) say(" - sign in to Clip Factory in the second tab");
   const until = Date.now() + 20 * 60_000;
   while (Date.now() < until && !(tiktok && signedIn)) {
     await sleep(2000);
@@ -99,7 +103,7 @@ async function setup() {
     }
   }
   if (tiktok) event("setup", { account: "clips", part: "tiktok" });
-  console.log(`TikTok: ${tiktok ? "logged in" : "not yet"}. Clip Factory: ${signedIn ? "signed in" : "not yet"}.`);
+  say(`TikTok: ${tiktok ? "logged in" : "not yet"}. Clip Factory: ${signedIn ? "signed in" : "not yet"}.`);
   // D6 (§47.11): a login that just happened here gets TikTok's own redirects and its kept session first, as the
   // relogin window does, so afterLogin's hidden look right after reads it (24 Nov: logged out 7 seconds later).
   if (tiktok && !wasIn) await sleep(SESSION_SETTLE_MS);
@@ -119,20 +123,20 @@ async function tellAccount(page, config) {
     const seen = await whoAmI(page, { links: false });
     const handle = at(seen.own?.[0] || seen.handles?.[0]);
     if (!handle) {
-      console.log("Could not read which TikTok that is. Run setup again in a minute.");
+      say("Could not read which TikTok that is. Run setup again in a minute.");
       return true;
     }
     const state = loadState();
     const api = client(config.apiUrl, await signIn(config));
     const told = await registerHandle(api, state, handle);
     if (!told.ok) {
-      console.log(`${handle} belongs to someone else. Log in to your own TikTok and run setup again. Nothing is posted.`);
+      say(`${handle} belongs to someone else. Log in to your own TikTok and run setup again. Nothing is posted.`);
       event("account_taken", { account: "clips" });
       return false;
     }
     state.clipsAccount = { ...(state.clipsAccount || {}), handle, checkedAt: new Date().toISOString() };
     saveState(state);
-    console.log(`TikTok account: ${handle}. Clip Factory posts only there.`);
+    say(`TikTok account: ${handle}. Clip Factory posts only there.`);
     event("setup", { account: "clips", part: "account", handle });
   } catch (e) {
     log("setup.account_error", { error: String(e?.message || e) });
@@ -160,7 +164,7 @@ async function afterLogin() {
     const d = await clipsBack(api, state, lane, { capped: false });
     const back = await loginBack(lane, hold, d);
     const line = backLine(lane, back, d.target);
-    if (line) console.log(line);
+    if (line) say(line);
     return back.outcome !== "wrong";
   } catch (e) {
     log("setup.after_login_error", { error: String(e.stack || e) });
@@ -185,13 +189,13 @@ async function wsSetup(workspaceId) {
   return withLock(async () => {
     const { api, state, lane, status, target } = await wsContext(workspaceId);
     if (!target) {
-      console.log("Connect TikTok in Clips Funded › Social accounts first.");
+      say("Connect TikTok in Clips Funded › Social accounts first.");
       return false;
     }
     await clipsTarget(api, state);
-    console.log(`A TikTok window opens. Log in as ${target}: scan the code with the TikTok app.`);
+    say(`A TikTok window opens. Log in as ${target}: scan the code with the TikTok app.`);
     const result = await loginWindow(lane, target, windowDeps(lane));
-    console.log(result.ok ? `Logged in as ${result.handle}.` : `Not logged in (${result.outcome}).`);
+    say(result.ok ? `Logged in as ${result.handle}.` : `Not logged in (${result.outcome}).`);
     // 1.4.0: the owner's helper claims each Clips Funded handle too, so no one else can ever pin it.
     if (result.ok && result.handle) await registerHandle(api, state, result.handle);
     if (result.ok) {
@@ -203,7 +207,7 @@ async function wsSetup(workspaceId) {
       const hold = loginHold(status.helper, "ws");
       if (hold) {
         const line = backLine(lane, await sendBack(lane, hold, wsBack(lane, target, { capped: false })), target);
-        if (line) console.log(line);
+        if (line) say(line);
       }
     }
     return result.ok;
@@ -429,7 +433,7 @@ try {
     await status();
   } else if (cmd === "off" || cmd === "on") {
     saveSettings({ paused: cmd === "off" });
-    console.log(cmd === "off" ? "Paused on this Mac." : "Running on this Mac.");
+    say(cmd === "off" ? "Paused on this Mac." : "Running on this Mac.");
   } else if (cmd === "login") {
     const saved = await yourTurn("Type your TikTok login in the two Mac dialogs (kept only in your Keychain)", () => askAndSaveLogin(loadState().clipsAccount?.handle));
     if (saved) {
@@ -439,12 +443,12 @@ try {
       saveState(state);
       event("login_saved", { account: "clips" });
     }
-    console.log(saved ? "Saved in the Keychain." : "Not saved (cancelled or no answer).");
+    say(saved ? (isWindows() ? "Saved on this PC." : "Saved in the Keychain.") : "Not saved (cancelled or no answer).");
     process.exitCode = saved ? 0 : 1;
   } else if (cmd === "forget-login") {
     await forgetLogin();
     event("login_forgotten", { account: "clips" });
-    console.log((await hasLogin()) ? "Still there?" : "Forgotten.");
+    say((await hasLogin()) ? "Still there?" : "Forgotten.");
   } else if (cmd === "backfill") {
     // node src/cli.js backfill on|burst|off: the owner's one-time backfill pace for the backlog (plan.js backfillAction).
     // "burst": the owner's one-time batch (22 Nov: "upload all videos ... right away"), back to back, stopping the
@@ -452,7 +456,7 @@ try {
     const burst = { everyMinutes: 1, quietMinutes: 1, maxPer24h: 10_000, totalMax24h: 10_000, haltOnStop: true };
     const paced = { everyMinutes: 120, quietMinutes: 60, maxPer24h: 7, totalMax24h: 11 };
     saveSettings({ backfill: arg === "off" ? null : arg === "burst" ? burst : paced });
-    console.log(arg === "off" ? "Backfill off." : arg === "burst" ? "Backfill burst: back to back, stops at the first limit or warning." : "Backfill on: one every 2 hours, at most 7 a day, 11 TikTok posts a day in all.");
+    say(arg === "off" ? "Backfill off." : arg === "burst" ? "Backfill burst: back to back, stops at the first limit or warning." : "Backfill on: one every 2 hours, at most 7 a day, 11 TikTok posts a day in all.");
   } else if (cmd === "probe" && flags.workspace) {
     await wsProbe(flags.workspace, flags.story === true ? undefined : flags.story);
   } else if (cmd === "probe") {
@@ -462,16 +466,16 @@ try {
     const n = arg === "none" ? null : Number(arg);
     if (n !== null && !(Number.isInteger(n) && n >= 0)) throw new Error("trial takes a whole number or none");
     saveSettings({ trialLimit: n });
-    console.log(`Trial limit: ${n === null ? "none" : n}.`);
+    say(`Trial limit: ${n === null ? "none" : n}.`);
   } else {
-    console.log(
+    say(
       "Commands: run, setup [--workspace <id>], whoami [--workspace <id>], login, forget-login, status, off, on, trial <n|none>, backfill on|burst|off, probe <clipId>, probe --workspace <id> --story <storyId>"
     );
     process.exitCode = 2;
   }
 } catch (e) {
   log("cli.error", { cmd, error: String(e.stack || e) });
-  console.error(String(e.message || e));
+  console.error(forPerson(e.message || e));
   process.exitCode = 1;
 }
 // A rotated sign-in the Keychain refused lives only in this process: one more try before it ends (§119).

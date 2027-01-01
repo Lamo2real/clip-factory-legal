@@ -5,10 +5,16 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { BASE, SETTINGS, STATE } from "./paths.js";
+import { HELD_CODES, isWindows, retryHeld } from "./platform.js";
+
+export function defaultTrial(platform = process.platform) {
+  return isWindows(platform) ? null : 3;
+}
 
 export const DEFAULT_SETTINGS = Object.freeze({
   // The owner's trial (22 Nov 2026): the first 3 posts, then a pause until their views are checked. null = no limit.
-  trialLimit: 3,
+  // The owner has lifted it since, so a Windows PC (1.5.0) starts without one.
+  trialLimit: defaultTrial(),
   // The owner (22 Nov): TikTok follows auto-posting. A run's own clips go at once (this small gap between them), one
   // backlog clip ("Send these to my Mac") goes this long after each run, and a clip he uploads goes at once, first.
   autoSpacingMinutes: 1,
@@ -18,19 +24,23 @@ export const DEFAULT_SETTINGS = Object.freeze({
   paused: false,
 });
 
-export function readJson(file, fallback) {
+/** ``held``: how platform.js retryHeld waits while Windows antivirus has the file (tests). */
+export function readJson(file, fallback, held = {}) {
   try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
+    return JSON.parse(retryHeld(() => fs.readFileSync(file, "utf8"), held));
+  } catch (e) {
+    // Windows, still held: never the fallback, which would start an empty ledger (or an unpaused helper).
+    if (isWindows(held.platform) && HELD_CODES.has(e.code)) throw e;
     return fallback;
   }
 }
 
-export function writeJson(file, value) {
+export function writeJson(file, value, held = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
-  fs.renameSync(tmp, file);
+  // Windows antivirus can hold the file for a moment. It must still land: the ledger is what stops a second press.
+  retryHeld(() => (held.rename || fs.renameSync)(tmp, file), held);
 }
 
 export function loadSettings() {
@@ -43,8 +53,9 @@ export function saveSettings(patch) {
   return next;
 }
 
-export function emptyState() {
-  return { device: `mac-${crypto.randomUUID()}`, ledger: {}, posted: [], lastPressedAt: null, lastBacklogAt: null };
+/** Clip Factory learns which computer this is from the start of the device id: "mac-" or "pc-". */
+export function emptyState(platform = process.platform) {
+  return { device: `${isWindows(platform) ? "pc" : "mac"}-${crypto.randomUUID()}`, ledger: {}, posted: [], lastPressedAt: null, lastBacklogAt: null };
 }
 
 export function loadState() {

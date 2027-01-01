@@ -6,7 +6,7 @@ About 40 minutes, plus the time TikTok takes to check your app · Free · Steps 
 post is **"Only me"**. TikTok often says no to apps that only one person uses. If it says no, Clip Factory still posts
 to TikTok, but only you can see those posts, and TikTok gives no numbers for them.
 
-**Want everyone to see it now? Your Mac posts it** (docs/CONTRACTS.md §47). Turn on **Settings › Posting › Your Mac
+**Want everyone to see it now? Your Mac posts it.** Turn on **Settings › Posting › Your Mac
 posts TikTok** and set up the helper on your Mac ([mac/tiktok-helper](../mac/tiktok-helper/README.md)). Then **Upload**
 and auto-posting give TikTok to your Mac, and it posts each clip for **Everyone**, out of sight. Each clip's TikTok row
 in Library says what your Mac is doing: **Waiting for your Mac · next** (or **in line (2 before it)**, or **goes at
@@ -22,10 +22,14 @@ checked in? Tap **Open Your Mac posts TikTok**. It is paused? Tap **Start my Mac
 stopped clip**: Try again and It's on TikTok are there. **Held on your Mac**? Tap **Post with my Mac**, or **Let them
 go** in Settings › Posting › Your Mac posts TikTok. **Everyone** needs a public TikTok account. While your
 account is public, TikTok will not let Clip Factory upload there for you (its rule for apps it has not approved), so
-your Mac does it. Keep your account public. There is no manual TikTok sheet any more (it went on 22 Nov 2026,
-[ADR-86](DECISIONS.md#adr-86-no-manual-tiktok-sheet-the-mac-is-the-only-way-to-tiktok-until-tiktok-approves-the-app)). A
+your Mac does it. Keep your account public. There is no manual TikTok sheet any more. A
 clip you posted in the TikTok app earlier keeps **Posted by you · Everyone**; with no link yet, type or paste it in the
 row and tap **Save the link**, or tap **Find it for me** to let Clip Factory look for it on your TikTok.
+
+**A Windows PC can do it instead** (then the app says PC). On the Mac, wait until nothing is posting or needs you,
+then run `"$HOME/Library/Application Support/Clip Factory TikTok/app/uninstall.sh"` in Terminal. On the PC: **Settings ›
+Posting › Your Mac posts TikTok › Use another computer › Download for Windows**, open the zip and double-click the file.
+Keep the PC on, awake and signed in. Only one computer.
 
 | # | Step | Part |
 |---|---|---|

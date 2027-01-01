@@ -4,6 +4,7 @@
 // account. The card says what the Mac is doing (GET …/tiktok/mac, read every minute while it is on) and has Log in on
 // my Mac: the Mac opens a TikTok window there, and the owner logs in with the TikTok app's code. No password is ever
 // asked for here.
+import { noteHelperComputer, useSay } from "../../lib/helperComputer.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import { friendlyMessage } from "../api/errors.ts";
 import { useToast } from "../../components/Toasts.tsx";
@@ -32,6 +33,9 @@ export function useMacStatus(ws: string, on: boolean, every = 60_000) {
   const status = useStoriesLoad<WsMacStatus | null>(() => (on ? storiesApi().macStatus(ws) : Promise.resolve(null)), `${ws}:${on ? "on" : "off"}`, "st-mac-status");
   const active = useAppActive();
   usePoll(() => status.reload(), on && active, every);
+  // Which computer posts (Mac or PC), for every TikTok text (lib/helperComputer.ts).
+  const seen = status.data?.helper;
+  useEffect(() => noteHelperComputer(seen), [seen]);
   return status;
 }
 
@@ -64,6 +68,7 @@ export function cardState(helper: WsMacHelper | null, handle: string, now: numbe
 export function TikTokMac({ ws, account }: { ws: string; account: SocialAccount }) {
   const id = useId();
   const toast = useToast();
+  const onPc = useSay();
   const box = useRef<HTMLElement | null>(null);
   const { config, save } = useWorkspaceConfig(ws);
   const on = config.tiktokMac?.on === true;
@@ -89,7 +94,7 @@ export function TikTokMac({ ws, account }: { ws: string; account: SocialAccount 
       const r = what === "login" ? await storiesApi().macLogin(ws) : await storiesApi().macResume(ws);
       status.setData((d) => (d ? { ...d, helper: r.helper } : d));
     } catch (e) {
-      toast.error(friendlyMessage(e));
+      toast.error(onPc(friendlyMessage(e)));
     } finally {
       setAsking(false);
     }
@@ -104,18 +109,18 @@ export function TikTokMac({ ws, account }: { ws: string; account: SocialAccount 
       <div className="st-note st-note--sky st-note--wide">
         <StIcon name="screen" size={18} />
         <span className="st-conn__mac-text">
-          <strong id={`${id}-t`}>{W.MAC_TITLE}</strong>
+          <strong id={`${id}-t`}>{onPc(W.MAC_TITLE)}</strong>
           <br />
-          {on ? W.MAC_CARD_ON : W.MAC_CARD_OFF}
+          {onPc(on ? W.MAC_CARD_ON : W.MAC_CARD_OFF)}
         </span>
-        <GlassToggle label={W.MAC_TITLE} checked={on} onChange={(v) => save({ tiktokMac: { on: v } })} />
+        <GlassToggle label={onPc(W.MAC_TITLE)} checked={on} onChange={(v) => save({ tiktokMac: { on: v } })} />
       </div>
       {on ? (
         <>
           {status.error && !status.data ? (
             <p className="st-note st-note--coral" role="alert">
               <StIcon name="alert" size={18} />
-              {status.error}
+              {onPc(status.error)}
             </p>
           ) : state ? (
             // The Mac's status lifts into place when it first shows, and its sign draws itself in once (a new sign, a
@@ -123,19 +128,19 @@ export function TikTokMac({ ws, account }: { ws: string; account: SocialAccount 
             <div className={`st-note st-note--${state.tone} lift-in`} role="status">
               <DrawGlyph key={state.tone === "coral" ? "alert" : "bulb"} name={state.tone === "coral" ? "alert" : "bulb"} size={18} delay={halfLanded(0)} />
               <span>
-                {state.line}
+                {onPc(state.line)}
                 {state.note ? (
                   <>
                     <br />
                     <small data-mac="login-back">
-                      {state.note}
+                      {onPc(state.note)}
                     </small>
                   </>
                 ) : null}
                 {state.steps ? (
                   <ol className="st-conn__mac-steps">
                     {state.steps.map((s) => (
-                      <li key={s}>{s}</li>
+                      <li key={s}>{onPc(s)}</li>
                     ))}
                   </ol>
                 ) : null}
@@ -150,16 +155,16 @@ export function TikTokMac({ ws, account }: { ws: string; account: SocialAccount 
                 </StLinkButton>
               ) : state.button === "resume" ? (
                 <StButton main aria-disabled={asking || undefined} onClick={() => void ask("resume")}>
-                  {asking ? "Asking your Mac…" : W.MAC_RESUME}
+                  {onPc(asking ? "Asking your Mac…" : W.MAC_RESUME)}
                 </StButton>
               ) : (
                 <StButton main={state.button === "login"} quiet={state.button === "login_quiet"} aria-disabled={asking || undefined} onClick={() => void ask("login")}>
-                  {asking ? "Asking your Mac…" : W.MAC_LOGIN_BUTTON}
+                  {onPc(asking ? "Asking your Mac…" : W.MAC_LOGIN_BUTTON)}
                 </StButton>
               )}
             </div>
           ) : null}
-          <p className="st-conn__since">{W.MAC_STOP_LINE}</p>
+          <p className="st-conn__since">{onPc(W.MAC_STOP_LINE)}</p>
         </>
       ) : null}
     </section>

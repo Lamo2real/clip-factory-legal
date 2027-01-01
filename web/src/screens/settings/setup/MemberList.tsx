@@ -2,6 +2,7 @@
 // with one big Connect button, and a quiet "Use my own keys" under it (§124). Where one tap is not possible, or they
 // chose their own keys, the button is Set up and the card shows the step ring. No Content Rewards. TikTok's main
 // button opens the Mac helper. A connected place shows who it is as, and the card opens its page (Disconnect).
+import { useSetupSay } from "../../../lib/helperComputer.ts";
 import { api } from "../../../api/index.ts";
 import { friendlyMessage } from "../../../api/errors.ts";
 import type { Platform } from "../../../api/types.ts";
@@ -28,6 +29,7 @@ function MemberCard({ platform, index }: { platform: Platform; index: number }) 
   const keys = useKeysMode(put);
   const { skipped, unskip } = useSkips();
   const toast = useToast();
+  const say = useSetupSay();
   const guide = GUIDES[platform];
   const setup = data?.platforms.find((p) => p.platform === platform) ?? null;
   const { connecting, start, opened, stop } = useConnecting(setup?.account);
@@ -56,7 +58,7 @@ function MemberCard({ platform, index }: { platform: Platform; index: number }) 
       </span>
       <span className="setup-card__text">
         <span className="setup-card__name">{guide.name}</span>
-        <span className="setup-card__state">{line}</span>
+        <span className="setup-card__state">{platform === "tiktok" ? say(line) : line}</span>
         {connected ? null : <span className="setup-card__time">{guided ? timeLine(guide) : MEMBER_NEEDS[platform]}</span>}
       </span>
     </>
@@ -83,7 +85,7 @@ function MemberCard({ platform, index }: { platform: Platform; index: number }) 
               {platform === "tiktok" ? (
                 <A href={setupPath("tiktok")} className="btn btn--primary btn--lg" data-member="tiktok-mac">
                   <Icon name="monitor" size={20} />
-                  Set up on my Mac
+                  {say("Set up on my Mac")}
                 </A>
               ) : null}
               {guided ? (

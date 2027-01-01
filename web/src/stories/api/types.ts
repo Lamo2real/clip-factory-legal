@@ -1615,6 +1615,8 @@ export interface WsMacHelper {
   state: "ok" | "needs_you" | "paused";
   reason?: string;
   version?: string;
+  /** the computer the helper runs on (absent: a Mac) */
+  computer?: "mac" | "windows";
   /** its Chrome profile for this workspace is logged in to the target TikTok */
   setUp: boolean;
   handle?: string;

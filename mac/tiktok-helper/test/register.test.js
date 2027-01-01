@@ -51,7 +51,9 @@ test("an older Clip Factory (404) or no network is not a refusal: the helper goe
 
 test("the owner's Mac has no member file: videos go to Downloads, as before", () => {
   assert.equal(paths.IS_MEMBER, false);
-  assert.equal(paths.DOWNLOADS, path.join(os.homedir(), "Downloads"));
+  // A Windows PC keeps them in the helper's own folder (windows.test.js).
+  const expected = process.platform === "win32" ? path.join(base, "videos") : path.join(os.homedir(), "Downloads");
+  assert.equal(paths.DOWNLOADS, expected);
 });
 
 test("a saved Studio link can only complete the same account, device and attempt", async () => {

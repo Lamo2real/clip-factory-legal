@@ -1,6 +1,7 @@
 // Settings as a tree (docs/CONTRACTS.md §15): the field (all of Settings, with "Find a setting"), the trees, their
 // branches, and on each branch the apples (settings) with their leaves (help). Phones drill down page by page with
 // a big Back button; from 1024 px a folder panel on the left shows the whole tree.
+import { useHelperComputer, useSay } from "../../lib/helperComputer.ts";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { AskMark } from "../../components/AskMark.tsx";
 import { Icon } from "../../components/Icon.tsx";
@@ -90,6 +91,16 @@ const BRANCHES: Record<string, () => ReactNode> = {
 /** Every branch route in the tree, for tests: each must have a page. */
 export const BRANCH_ROUTES = Object.keys(BRANCHES);
 
+/** The tree's words as they are read: "PC" for "Mac" while a Windows PC posts TikTok (lib/computerWords.ts). */
+function sayTree(t: Tree, say: (text: string) => string): Tree {
+  return {
+    ...t,
+    name: say(t.name),
+    line: say(t.line),
+    branches: t.branches.map((b) => ({ ...b, name: say(b.name), line: say(b.line), apples: b.apples.map((a) => ({ ...a, name: say(a.name), leaf: say(a.leaf) })) })),
+  };
+}
+
 export function Settings({
   tree: treeSlug = null,
   branch: branchSlug = null,
@@ -117,12 +128,14 @@ export function Settings({
   // bare draw) and an old server that sends no role read as the owner.
   const me = useSessionIfAny()?.me;
   const access = useMemo<Access>(() => ({ owner: me?.role !== "member", features: me?.features }), [me?.role, me?.features]);
-  const trees = useMemo(() => visibleTrees(installed, access), [installed, access]);
+  const say = useSay();
+  const trees = useMemo(() => visibleTrees(installed, access).map((t) => sayTree(t, say)), [installed, access, say]);
   if (skill) {
     treeSlug = "clip-making";
     branchSlug = "skills";
   }
-  const tree = treeSlug ? findTree(treeSlug) : undefined;
+  const found = treeSlug ? findTree(treeSlug) : undefined;
+  const tree = useMemo(() => (found ? sayTree(found, say) : undefined), [found, say]);
   const branch = tree && branchSlug ? findBranch(tree, branchSlug) : undefined;
   // Deeper in the tree reads forward: a branch's content slides in from the reading side, and Back from the other.
   const depth = skill || bank || getPaid || contentRewards || platform ? 3 : branch ? 2 : tree ? 1 : 0;
@@ -216,7 +229,9 @@ function FindSetting({ installed, access, compact = false }: { installed: boolea
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
   const id = useId();
-  const hits = useMemo(() => searchSettings(query, installed, access).slice(0, MAX_HITS), [query, installed, access]);
+  // The settings' own words say Mac; someone with a Windows helper types PC.
+  const windows = useHelperComputer() === "windows";
+  const hits = useMemo(() => searchSettings(windows ? query.replace(/\bpc\b/gi, "mac") : query, installed, access).slice(0, MAX_HITS), [query, windows, installed, access]);
   const typed = query.trim().length > 0;
   const open = typed && hits.length > 0;
   const helpOn = useHelpSwitch() === "on";
@@ -335,6 +350,7 @@ function FindSetting({ installed, access, compact = false }: { installed: boolea
 }
 
 function FindResult({ id, hit, active, onOpen }: { id: string; hit: SearchHit; active: boolean; onOpen: () => void }) {
+  const say = useSay();
   return (
     // Picked with the pointer here, and with the keyboard from the search box (aria-activedescendant).
     <li id={id} role="option" aria-selected={active} className={`find-hit${active ? " is-active" : ""}`} onClick={onOpen}>
@@ -342,11 +358,11 @@ function FindResult({ id, hit, active, onOpen }: { id: string; hit: SearchHit; a
         <Icon name={hit.branch.icon} size={20} />
       </span>
       <span className="find-hit__text">
-        <span className="find-hit__name">{hit.apple.name}</span>
+        <span className="find-hit__name">{say(hit.apple.name)}</span>
         <span className="find-hit__path">
-          {hit.tree.name} › {hit.branch.name}
+          {hit.tree.name} › {say(hit.branch.name)}
         </span>
-        <span className={`find-hit__leaf${hit.found === "leaf" ? " is-match" : ""}`}>{hit.apple.leaf}</span>
+        <span className={`find-hit__leaf${hit.found === "leaf" ? " is-match" : ""}`}>{say(hit.apple.leaf)}</span>
       </span>
       <Icon name="chevronRight" size={20} className="icon find-hit__go" />
     </li>

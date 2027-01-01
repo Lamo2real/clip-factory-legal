@@ -5,9 +5,13 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { after, beforeEach, test } from "node:test";
+import { after, beforeEach, test as anyTest } from "node:test";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+
+// Mac and Linux only: its stand-in for macOS's security tool is a #!/bin/sh script, which Windows can't run.
+// Windows keeps these items with DPAPI instead (windows.test.js).
+const test = (title, fn) => anyTest(title, { skip: process.platform === "win32" && "Mac/Linux only: fakes a Mac shell tool" }, fn);
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cf-sign-in-kept-"));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));

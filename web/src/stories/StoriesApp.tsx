@@ -34,7 +34,8 @@ import { IconTile } from "./glass/reel/index.ts";
 import { useStNav } from "./nav.ts";
 import { setPrefs, usePrefs } from "../lib/prefs.ts";
 import { followStoriesClicks, storiesReduceMotion } from "./prefs.ts";
-import type { StoriesApi, Workspace } from "./api/types.ts";
+import type { StoriesApi, StoriesConfig, Workspace } from "./api/types.ts";
+import { noteHelperComputer } from "../lib/helperComputer.ts";
 import { storiesHref, type StoriesPage } from "./routes.ts";
 import { CarsScreen } from "./screens/Cars.tsx";
 import { CharactersScreen } from "./screens/Characters.tsx";
@@ -578,6 +579,7 @@ function StoriesShell({ page }: { page: StoriesPage }) {
   /** The setup opened by itself: it shows on its own until the owner leaves it. */
   const [alone, setAlone] = useState(false);
   const tried = useRef<Set<string>>(new Set());
+  const helperRead = useRef<Set<string>>(new Set());
   const main = useRef<HTMLElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const first = useRef(true);
@@ -642,7 +644,17 @@ function StoriesShell({ page }: { page: StoriesPage }) {
       const api = await loadStoriesApi();
       const list = await api.listWorkspaces();
       setKnownWorkspaces(list);
-      return chooseWorkspace(list, fromAddress, wantedStoriesWorkspace(), skip);
+      const id = chooseWorkspace(list, fromAddress, wantedStoriesWorkspace(), skip);
+      // Mac or PC (lib/helperComputer.ts), read early while this workspace's helper posts, so every page says it right.
+      const config = list.find((w) => w.workspaceId === id)?.configuration as Partial<StoriesConfig> | undefined;
+      if (id && config?.tiktokMac?.on && !helperRead.current.has(id)) {
+        helperRead.current.add(id);
+        void Promise.resolve()
+          .then(() => api.macStatus(id))
+          .then((s) => noteHelperComputer(s.helper))
+          .catch(() => undefined);
+      }
+      return id;
     },
     [fromAddress],
   );

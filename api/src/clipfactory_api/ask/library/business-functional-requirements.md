@@ -346,7 +346,7 @@ whatever steps i need to take for both the setup and creating and joining a camp
 as a member of the campaign and get paid for it, is all idiot proof, even an 8 year old should be able to understand
 how to navigate it". ([the steps](SETUP_POSTING.md#content-rewards),
 [CONTRACTS.md §38](CONTRACTS.md#38-content-rewards-campaigns-owner-request-2026-11-21),
-[ADR-62](DECISIONS.md#adr-62-content-rewards-the-official-sign-in-through-the-desktop-apps-loopback-door-sending-from-the-cloud-a-reminder-when-it-cant))
+ADR-62)
 - AC1: Settings › Posting › Set up posting shows a separate **Content Rewards** card under the five platforms ("Get
   paid by brands"), with a ring over 3 numbered steps and one state line. It never counts in "n of 5 ready" and is
   never in the floating setup list, which keeps exactly five rows.
@@ -404,7 +404,7 @@ how to navigate it". ([the steps](SETUP_POSTING.md#content-rewards),
 chronological and structured manner so the UX is better and the user has a better and pleasant experience on the app
 using eaither the content rewards way of videos or normal way we have done so far". ([CONTRACTS.md
 §39.1](CONTRACTS.md#391-connect-in-time-order-and-the-two-ways),
-[ADR-63](DECISIONS.md#adr-63-content-rewards-follow-ups-one-fit-check-a-new-copy-one-30-day-total),
+ADR-63,
 [UX_DESIGN_SYSTEM.md](UX_DESIGN_SYSTEM.md#the-two-ways))
 - AC1: **The normal way is frozen.** Home at `/` keeps exactly the form it had before Content Rewards (Paste a link or
   Pick a video, the link box with Paste and Clear, How many clips, Notes, "Make clips", "Nothing gets posted until you
@@ -440,7 +440,7 @@ using eaither the content rewards way of videos or normal way we have done so fa
 ### BR-27 All your money in one place
 "i also need to track how much i earn from all platforms including contentrewards". ([CONTRACTS.md
 §39.2](CONTRACTS.md#392-all-your-money-in-one-place),
-[ADR-63](DECISIONS.md#adr-63-content-rewards-follow-ups-one-fit-check-a-new-copy-one-30-day-total))
+ADR-63)
 - AC1: The Money page opens with **All your money**: one row per place (YouTube, TikTok, Instagram, Facebook, X, then
   Content Rewards while it is switched on), one period for the whole card (the same 30 days as the Monthly card), and
   under the rows one **Total** per currency with the places in it and whose numbers they are ("YouTube's estimate +
@@ -556,7 +556,7 @@ anything so I can't get paid even though I'm allowed to get paid then it should 
 that … I want to know exactly how much I earn per platform and that includes content rewards, and then I wanna know a
 total of my exact number that I've gotten into my bank account". ([CONTRACTS.md
 §40](CONTRACTS.md#40-get-paid-set-up-payouts-see-if-you-can-get-paid-and-what-reached-your-bank-owner-request-2026-11-21),
-[ADR-64](DECISIONS.md#adr-64-get-paid-payout-records-count-as-sent-to-your-bank-statuses-say-how-they-are-known-the-bank-waits-for-the-owner), the steps in [SETUP_POSTING.md](SETUP_POSTING.md#get-paid))
+ADR-64, the steps in [SETUP_POSTING.md](SETUP_POSTING.md#get-paid))
 - AC1: **Settings › Posting › Get paid**, right after Set up posting, has one card per place (YouTube, TikTok,
   Instagram, Facebook, X, then Content Rewards while it is on); each card opens a page of numbered step cards that
   walk the owner to that place's own payout pages in the order things happen, like Set up posting. The Money page has
@@ -594,7 +594,7 @@ I wanna know a total of my exact number that I've gotten into my bank account or
 those platforms meaning content rewards meaning U2 TikTok, Instagram, Facebook and X, all of them". Offered four bank
 sources (A Enable Banking, B his bank's file, C payout emails, D nothing new), he chose on 22 Nov 2026: "A: bank
 connection". ([CONTRACTS.md §40.5](CONTRACTS.md#405-your-bank-what-really-reached-it-read-through-enable-banking-owners-choice-a-2026-11-22),
-[ADR-82](DECISIONS.md#adr-82-your-bank-enable-banking-restricted-mode-read-once-a-day-keep-only-matched-app-money), the
+ADR-82, the
 steps in [SETUP_POSTING.md](SETUP_POSTING.md#your-bank))
 - AC1: A **Your bank** card under Get paid's place cards opens one page of step cards (an optional email to Enable
   Banking, then seven numbered steps) that walk him through his own Enable Banking account and app and connect each

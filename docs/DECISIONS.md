@@ -4243,3 +4243,15 @@ unreadable list is no answer. Asking the owner once more costs a tap; a second c
 - **Not chosen.** Caching the answer (the first read still throttles), one Query per day (more requests), a new table or
   index (infra and a migration).
 - **Limits.** The pace holds per Lambda container, not across containers.
+
+## ADR-193 One helper for Mac and PC
+
+Same helper, two computers.
+
+- **Context.** The owner wants TikTok posted from a Windows PC instead of the Mac
+  ([CONTRACTS §130](CONTRACTS.md#130-tiktok-from-a-windows-pc-owner-request-2027-01-01)).
+- **Decision.** The same Node code with a small platform layer: Task Scheduler for launchd, DPAPI for the Keychain.
+  Stored and wire names keep saying "Mac"; the device id's start (`pc-`) tells the computer.
+- **Not chosen.** A second Windows codebase (two copies of the never-twice rules), renaming "Mac" in stored data
+  (reasons are matched by text, and live items would need a migration), a cloud poster.
+- **Limits.** Each computer keeps its own ledger and the server keeps one helper item, so only one computer may run.

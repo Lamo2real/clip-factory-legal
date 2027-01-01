@@ -5,6 +5,7 @@
 // pieces and add screen-level ones in their own files. Click and deny sounds come from the app's global
 // click handler (web/src/lib/sound.ts): nothing here plays a tap sound itself. Every sound and calm-motion check here
 // follows Clips Funded's own device preferences (stories/prefs.ts: storiesSound, storiesReduceMotion).
+import { useSay } from "../lib/helperComputer.ts";
 import { keepRead, keepWrite, onForget } from "../lib/keep.ts";
 import { Component, Fragment, useEffect, useId, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from "react";
 import { friendlyMessage } from "./api/errors.ts";
@@ -702,6 +703,7 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
   const { data } = useDashboard(ws);
   const [gone, setGone] = useState<string | null>(null);
   const { leaveClass, leave } = useStLeave<string>();
+  const onPc = useSay();
   const top = data?.needsYou[0];
   if (!top) return null;
   const first = afterFix(top, data?.accounts);
@@ -711,7 +713,8 @@ export function NeedsYouBar({ ws, here }: { ws: string; here?: string }) {
   const onIt = here !== undefined && pathOf(first.href) === pathOf(here);
   // Social accounts or one platform's page there: the item's own page shows its card (the platform's page).
   const onSocial = onIt && isSocialHref(first.href);
-  const sentence = onSocial ? socialHere(first.sentence) : first.sentence;
+  const said = onSocial ? socialHere(first.sentence) : first.sentence;
+  const sentence = first.platform === "tiktok" ? onPc(said) : said;
   // One line (§79 C7): what is wrong and which account, with Fix it beside it. The how (the rest of the sentence) and
   // how many more wait sit in one fold, only while Fix it is there to do it (on its own page it all shows).
   const hasGo = !onIt;

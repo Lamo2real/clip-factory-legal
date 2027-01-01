@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { noteHelperComputer, setHelperAccount } from "../lib/helperComputer.ts";
 import { api } from "../api/index.ts";
 import { friendlyMessage } from "../api/errors.ts";
 import type { Me, Settings, SettingsPut } from "../api/types.ts";
@@ -217,6 +218,21 @@ export function SessionProvider({ children, onSignOut }: { children: ReactNode; 
     },
     [refresh, toast],
   );
+
+  // TikTok's words say Mac or PC by the computer the helper runs on (lib/helperComputer.ts). It is read once per
+  // account while the helper posts, so pages that don't read the helper say it right too.
+  const userId = me?.user.id;
+  const helperOn = me?.settings.tiktokMac?.on === true;
+  if (userId) setHelperAccount(userId);
+  const askedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!userId || !helperOn || askedFor.current === userId) return;
+    askedFor.current = userId;
+    void Promise.resolve()
+      .then(() => api().tiktokMacStatus())
+      .then((s) => noteHelperComputer(s.helper))
+      .catch(() => undefined);
+  }, [userId, helperOn]);
 
   const value = useMemo(() => ({ me, refresh, saveSettings, signOut: onSignOut }), [me, refresh, saveSettings, onSignOut]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

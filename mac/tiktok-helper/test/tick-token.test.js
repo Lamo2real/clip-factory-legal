@@ -9,7 +9,11 @@ import fs from "node:fs";
 import { registerHooks } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test as anyTest } from "node:test";
+
+// Mac and Linux only: its stand-in for the Keychain is a #!/bin/sh script, which Windows can't run.
+// Windows keeps these items with DPAPI instead (windows.test.js).
+const test = (title, fn) => anyTest(title, { skip: process.platform === "win32" && "Mac/Linux only: fakes a Mac shell tool" }, fn);
 
 const src = (name) => new URL(`../src/${name}`, import.meta.url).href;
 const FAKE_CHROME = new URL("./fake-chrome.js", import.meta.url).href;

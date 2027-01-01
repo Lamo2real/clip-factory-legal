@@ -1,4 +1,4 @@
-# Clip Factory TikTok helper (Mac)
+# Clip Factory TikTok helper (Mac and Windows)
 
 The owner asked for this on 22 Nov 2026: "everytime the clip factory wants upload to all platforms it saves the video
 to my downloads and then goes into tiktok and uploads it there for me, then deletes the video from downloads". He also
@@ -199,9 +199,9 @@ The owner shares the app with people he invites. Each person runs the helper on 
 - **Account claim.** After login the helper reads its TikTok handle and calls `POST /v1/tiktok/mac/account {handle}`.
   A 409 `account_taken` (the owner's TikTok, one of his helper handles, or someone else's) stops it before any upload and says so kindly
   (event `account_taken`). Only that person's own clips are fetched, and only for that handle.
-- **Mac only.** There is no Windows helper (it drives Chrome through macOS launchd and Keychain). The app tells
-  Windows and phone visitors "Mac only for now" and does not offer the download.
-- **Updates.** The helper's `VERSION` is 1.4.2. The server's `MAC_BRAND_FROM` stays 1.3.0 (1.4.0 changed no label
+- **Mac or Windows PC.** The app offers the download for the device in hand ([Windows](#windows-pc-150-contracts-130)).
+  Phones and Linux are told it needs a Mac or a Windows PC.
+- **Updates.** The helper's `VERSION` is 1.5.0. The server's `MAC_BRAND_FROM` stays 1.3.0 (1.4.0 changed no label
   behaviour), so the owner's 1.3.0 helper keeps working.
 
 ## Setup (the owner's own steps, on his command)
@@ -232,6 +232,25 @@ the helper keeps your saved sign-in and stops before opening Chrome. Try again w
 Since 1.4.2 a bad network or a slow Mac no longer signs you out so easily: the helper keeps the short access token in
 the login keychain too and swaps the sign-in about every 13 minutes, not every minute, and it asks again at once when
 a reply is lost.
+
+## Windows PC (1.5.0, CONTRACTS §130)
+
+The same code. The rest of this file says "Mac"; on a PC these differ:
+
+- **Install and update.** In the app: **Download for Windows**, open the zip, double-click
+  `Install TikTok on my PC.cmd`. Google Chrome is the only thing needed. Windows may say it protected your PC:
+  **More info**, then **Run anyway**.
+- **Folder.** `%LOCALAPPDATA%\Clip Factory TikTok\` (`app`, `node`, Chrome profiles, `videos`, `secrets`, logs).
+- **Timer.** Task Scheduler task `Clip Factory TikTok helper`, every minute while you are signed in. No window.
+- **Keychain.** Windows DPAPI, files in `secrets\`.
+- **Commands** (PowerShell): `& "$env:LOCALAPPDATA\Clip Factory TikTok\node\node.exe"
+  "$env:LOCALAPPDATA\Clip Factory TikTok\app\src\cli.js" status` (also `off`, `on`, `whoami`, `trial none`).
+- **Remove** (PowerShell; keeps the logins, add `-All` at the end to remove everything):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Clip Factory TikTok\app\windows\uninstall.ps1"`
+  The `-ExecutionPolicy Bypass` is for this one run; a home PC blocks the script without it.
+- **Keep it awake.** Windows Settings, System, Power: sleep to Never while plugged in. Stay signed in.
+- **Only one computer.** Moving from the Mac: [the switch steps](../../docs/CONTRACTS.md#130-tiktok-from-a-windows-pc-owner-request-2027-01-01).
+- **Tests.** `windows/smoke.ps1` runs only in CI (the `windows-helper` job).
 
 ## Clips Funded (1.2.0, §47.10)
 

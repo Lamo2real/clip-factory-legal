@@ -1,6 +1,7 @@
 // One big numbered step (docs/CONTRACTS.md §17.1): number, icon, title, a few short lines, then only what the step
 // needs (Open, Copy chips, paste boxes, the upload box, a shut "If you see…" fold) and I did this. A done step folds
 // to a leaf tick row; tapping it opens it again.
+import { useSay } from "../../../lib/helperComputer.ts";
 import { useState, type ReactNode } from "react";
 import { DrawIcon, Icon } from "../../../components/Icon.tsx";
 import { ActGlyph, Button } from "../../../components/ui.tsx";
@@ -41,6 +42,7 @@ export function StepCard({
   children?: ReactNode;
 }) {
   const bodyId = `step-${step.id}-body`;
+  const say = useSay();
   const download = useAction("download");
   // A step finished while the page is open draws its tick in (the moment it is done); one that was already done when
   // the page opened shows its tick at rest, so a page of done steps does not draw them all at once.
@@ -79,7 +81,7 @@ export function StepCard({
           <ul className="gstep__say">
             {step.say.map((line) => (
               <li key={line}>
-                <Rich text={line} />
+                <Rich text={/Your Mac posts|The Mac way|your Mac posts/.test(line) ? say(line) : line} />
               </li>
             ))}
           </ul>

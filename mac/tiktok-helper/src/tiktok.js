@@ -377,7 +377,7 @@ async function recheckAccount(page, opts, session) {
 // Uploading
 
 /**
- * Puts the video in TikTok's upload box. Chrome runs on this Mac, so it is given the file's path and reads the file
+ * Puts the video in TikTok's upload box. Chrome runs on this computer, so it is given the file's path and reads the file
  * itself (CDP DOM.setFileInputFiles): instant at any size. Playwright's setInputFiles over a CDP connection sends
  * the whole file through the connection instead, which timed out at 30 s for a 38 MB clip (22 Nov); it stays as the
  * fallback with a longer limit.
@@ -418,10 +418,13 @@ function postButton(page) {
   return page.locator('[data-e2e="post_video_button"], button:has-text("Post"):not(:has-text("Posts"))').first();
 }
 
+/** Select everything in a box: Command on a Mac, Control on Windows. */
+export const selectAllKey = (platform = process.platform) => (platform === "win32" ? "Control+A" : "Meta+A");
+
 /** Types the caption, line by line; a hashtag or mention list that opens is closed before each new line. */
 async function typeCaption(page, editor, caption, delay) {
   await editor.click();
-  await page.keyboard.press("Meta+A");
+  await page.keyboard.press(selectAllKey());
   await page.keyboard.press("Backspace");
   await sleep(300);
   const lines = String(caption).split("\n");

@@ -5,6 +5,7 @@
 // TikTok row in Library says what his Mac is doing. Every control saves the moment it changes (like My settings,
 // §36.2). GET /v1/autopost on open, on focus, every 60 s while open and after every change, and every 3 s for 30 s
 // after a test run.
+import { useSay } from "../../lib/helperComputer.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/index.ts";
 import { friendlyMessage } from "../../api/errors.ts";
@@ -173,6 +174,7 @@ function useClips(ids: readonly string[], version: unknown) {
 }
 
 export function AutoPostBranch() {
+  const say = useSay();
   const { me, refresh, saveSettings } = useSession();
   const toast = useToast();
   const { status, error, reload, burst } = useAutoPost(true);
@@ -306,7 +308,7 @@ export function AutoPostBranch() {
               {status.macPlaces?.includes("tiktok") ? (
                 <p className="autopost__left-row" data-mac="where">
                   <PlatformMark platform="tiktok" size={18} title={PLATFORM_LABEL.tiktok} />
-                  <span className="autopost__left-text">{MAC_WHERE_LINE}</span>
+                  <span className="autopost__left-text">{say(MAC_WHERE_LINE)}</span>
                 </p>
               ) : null}
               {status.leftOut.length ? (
@@ -314,7 +316,7 @@ export function AutoPostBranch() {
                   {status.leftOut.map((l) => (
                     <li key={l.platform} className="autopost__left-row">
                       <PlatformMark platform={l.platform} size={18} title={PLATFORM_LABEL[l.platform]} />
-                      <span className="autopost__left-text">{leftOutLine(l.platform, l.reason, macIsOn)}</span>
+                      <span className="autopost__left-text">{say(leftOutLine(l.platform, l.reason, macIsOn))}</span>
                       {l.reason === "not_set_up" ? (
                         <LinkButton href={settingsPath("posting", "setup") + `/${l.platform}`} size="sm" iconAfter="chevronRight">
                           Set up {PLATFORM_LABEL[l.platform]}
@@ -382,7 +384,7 @@ export function AutoPostBranch() {
                     <Cover url={c.coverUrl} />
                     <span className="autopost__text">
                       <span className="autopost__hook clamp-2 user-text">{c.hook}</span>
-                      <span className="autopost__why">{c.reason}</span>
+                      <span className="autopost__why">{say(c.reason)}</span>
                     </span>
                     <LinkButton href={`/review#clip-${c.clipId}`} size="sm" iconAfter="chevronRight" aria-label={`Open in Review, ${c.hook}`}>
                       Open in Review
@@ -411,7 +413,7 @@ export function AutoPostBranch() {
                     <span className="autopost__text">
                       <span className="autopost__name">{PLATFORM_LABEL[f.platform]}</span>
                       <span className="autopost__hook clamp-2 user-text">{f.hook}</span>
-                      <span className="autopost__why">{postError(f.error)}</span>
+                      <span className="autopost__why">{say(postError(f.error))}</span>
                     </span>
                     {/* The Library's own Try again for this place, once the clip's other places are done (§33). */}
                     {!clip ? (

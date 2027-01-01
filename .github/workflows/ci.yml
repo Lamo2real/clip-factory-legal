@@ -37,7 +37,8 @@ env:
 jobs:
   # What a change touches. web: the web checks (anything the app, its tests or its scripts read); e2e: the browser tests
   # (web, less the unit tests'-only files); agent and stories_agent: each agent's own inputs (the same folders as
-  # deploy.yml's image tags, plus the files their tests read from elsewhere); desktop: desktop/. A pull request is
+  # deploy.yml's image tags, plus the files their tests read from elsewhere); desktop: desktop/; windows_helper:
+  # mac/tiktok-helper/. A pull request is
   # compared with its merge base, a push with the commit before it. With no usable base, on the nightly run, by hand, or
   # when this file changed, everything runs.
   # e2e_mode (the owner on 23 Nov: "Yes, trim them"; scripts/e2e-shards.mjs MODES) is how much of the browser tests
@@ -54,6 +55,7 @@ jobs:
       agent: ${{ steps.diff.outputs.agent }}
       stories_agent: ${{ steps.diff.outputs.stories_agent }}
       desktop: ${{ steps.diff.outputs.desktop }}
+      windows_helper: ${{ steps.diff.outputs.windows_helper }}
     steps:
       # The whole history without file contents (blob:none): the diff below needs only commits and trees.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -75,7 +77,7 @@ jobs:
           # flag <area> <files>: true when the area has at least one changed file.
           flag() { if [ -n "$2" ]; then say "$1" true; else say "$1" false; fi; }
           # everything <why> <e2e mode>
-          everything() { echo "$1"; for a in web e2e agent stories_agent desktop; do say "$a" true; done; say e2e_mode "$2"; }
+          everything() { echo "$1"; for a in web e2e agent stories_agent desktop windows_helper; do say "$a" true; done; say e2e_mode "$2"; }
           case "$EVENT" in
             schedule | workflow_dispatch) everything "A full run (${EVENT}): every check runs, with every browser test." full; exit 0 ;;
           esac
@@ -88,7 +90,7 @@ jobs:
           if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
             if [ "$EVENT" = "push" ]; then
               echo "No usable base commit; the push to main runs its usual jobs and the desktop checks."
-              say web false; say e2e false; say e2e_mode core; say agent true; say stories_agent true; say desktop true
+              say web false; say e2e false; say e2e_mode core; say agent true; say stories_agent true; say desktop true; say windows_helper true
             else
               everything "No usable base commit: every check runs (the screenshots wait for the nightly run)." style
             fi
@@ -103,12 +105,14 @@ jobs:
           head -n 200 <<<"$changed"
           ci_changed="$(grep -x '.github/workflows/ci.yml' <<<"$changed" || [ $? -eq 1 ])"
           desktop="$(grep -E '^desktop/' <<<"$changed" || [ $? -eq 1 ])"
+          windows_helper="$(grep -E '^mac/tiktok-helper/' <<<"$changed" || [ $? -eq 1 ])"
           # A push to main never runs the web checks or browser tests again; agent and stories-agent always run, so
           # their image caches stay fresh (pull requests only read them).
           if [ "$EVENT" = "push" ]; then
             echo "Push to main: the pull request ran the web checks and browser tests; the nightly run checks main."
             say web false; say e2e false; say e2e_mode core; say agent true; say stories_agent true
             flag desktop "${desktop}${ci_changed}"
+            flag windows_helper "${windows_helper}${ci_changed}"
             exit 0
           fi
           if [ -n "$ci_changed" ]; then everything "ci.yml changed: every check runs (the screenshots wait for the nightly run)." style; exit 0; fi
@@ -151,6 +155,7 @@ jobs:
           flag agent "$agent"
           flag stories_agent "$stories_agent"
           flag desktop "$desktop"
+          flag windows_helper "$windows_helper"
 
   # The web checks are three jobs. Branch protection requires the check named `web`, which is the small gate at the
   # end: it passes only when web-checks and every web-e2e shard passed, or changes said they had nothing to check.
@@ -398,26 +403,28 @@ jobs:
   # have been skipped; every other must have passed. It also gates stories-agent and desktop, which are not required
   # checks of their own (branch protection requires only web, api, agent, infra and scripts), so a pull request whose
   # Clips Funded agent tests or desktop tests fail is held back too: its merge and auto-merge wait for this check (an
-  # admin can still merge past it, enforce_admins is off). Not on a push to main: nothing it gates
+  # admin can still merge past it, enforce_admins is off). The TikTok helper's Windows job is gated the same way. Not on a push to main: nothing it gates
   # runs there, and branch protection reads the pull request's run.
   web:
-    needs: [changes, web-checks, web-e2e, web-e2e-webkit, stories-agent, desktop]
+    needs: [changes, web-checks, web-e2e, web-e2e-webkit, stories-agent, desktop, windows-helper]
     if: always() && github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: web-checks, every web-e2e shard, stories-agent and desktop passed (or had nothing to check)
+      - name: web-checks, every web-e2e shard, stories-agent, desktop and windows-helper passed (or had nothing to check)
         env:
           CHANGES: ${{ needs.changes.result }}
           NEED_CHECKS: ${{ needs.changes.outputs.web }}
           NEED_E2E: ${{ needs.changes.outputs.e2e }}
           NEED_STORIES: ${{ needs.changes.outputs.stories_agent }}
           NEED_DESKTOP: ${{ needs.changes.outputs.desktop }}
+          NEED_WINDOWS: ${{ needs.changes.outputs.windows_helper }}
           CHECKS: ${{ needs.web-checks.result }}
           E2E: ${{ needs.web-e2e.result }}
           WEBKIT: ${{ needs.web-e2e-webkit.result }}
           STORIES: ${{ needs.stories-agent.result }}
           DESKTOP: ${{ needs.desktop.result }}
+          WINDOWS: ${{ needs.windows-helper.result }}
         run: |
           echo "changes: ${CHANGES} (web: ${NEED_CHECKS:-none}, e2e: ${NEED_E2E:-none}, stories_agent: ${NEED_STORIES:-none}, desktop: ${NEED_DESKTOP:-none})"
           echo "web-checks: ${CHECKS}"
@@ -425,6 +432,7 @@ jobs:
           echo "web-e2e (all WebKit shards): ${WEBKIT}"
           echo "stories-agent (the Clips Funded agent): ${STORIES}"
           echo "desktop: ${DESKTOP}"
+          echo "windows-helper (needed: ${NEED_WINDOWS:-none}): ${WINDOWS}"
           [ "$CHANGES" = "success" ] || { echo "::error::The changes job ended ${CHANGES}, so nothing may count as skipped."; exit 1; }
           ok=1
           # need <job> <needed> <result>
@@ -440,6 +448,7 @@ jobs:
           need web-e2e-webkit "$NEED_E2E" "$WEBKIT"
           need stories-agent "$NEED_STORIES" "$STORIES"
           need desktop "$NEED_DESKTOP" "$DESKTOP"
+          need windows-helper "$NEED_WINDOWS" "$WINDOWS"
           [ "$ok" = 1 ]
 
   # node_modules and the two browsers for the web-e2e jobs, which only read them (web-checks always runs a real
@@ -791,6 +800,37 @@ jobs:
         working-directory: mac/tiktok-helper
         run: shellcheck install.sh uninstall.sh
 
+  # The TikTok helper on Windows (mac/tiktok-helper, its windows/ folder): its tests, then a real install from this
+  # checkout, the Task Scheduler timer, one tick without a sign-in against a local stand-in, and uninstall. Not a
+  # required check itself: the web gate waits for it.
+  windows-helper:
+    needs: changes
+    if: needs.changes.outputs.windows_helper == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24"
+      - name: the TikTok helper on Windows (npm ci, npm test)
+        working-directory: mac/tiktok-helper
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+      - name: PSScriptAnalyzer (errors only, when the runner has it)
+        shell: powershell
+        run: |
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) { Write-Host 'PSScriptAnalyzer is not installed.'; exit 0 }
+          $found = @(Invoke-ScriptAnalyzer -Path mac/tiktok-helper/windows -Recurse -Severity Error)
+          $found | Format-List | Out-String | Write-Host
+          if ($found.Count -gt 0) { exit 1 }
+      # Windows PowerShell 5.1, which is what a person's PC runs.
+      - name: install, timer, one tick and uninstall (real, local stand-in for Clip Factory)
+        shell: powershell
+        run: ./mac/tiktok-helper/windows/smoke.ps1
+
   desktop:
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
@@ -839,7 +879,7 @@ jobs:
   # job names, and uses only the run's own token.
   nightly-failed:
     name: nightly alert (runs only at night)
-    needs: [changes, web-checks, web-e2e, web-e2e-webkit, web, web-cache, api, agent, stories-agent, infra, scripts, desktop]
+    needs: [changes, web-checks, web-e2e, web-e2e-webkit, web, web-cache, api, agent, stories-agent, infra, scripts, desktop, windows-helper]
     if: ${{ github.event_name == 'schedule' && !cancelled() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
